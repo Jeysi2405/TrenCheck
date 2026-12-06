@@ -27,6 +27,29 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+sealed interface RouteFlowStep {
+    data class BoardOrigin(
+        val station: StationEntity,
+    ) : RouteFlowStep
+
+    data class IntermediateStop(
+        val station: StationEntity,
+        val stopNumber: Int,
+        val isPreExitAlertStop: Boolean,
+    ) : RouteFlowStep
+
+    data class LineTransfer(
+        val fromStation: StationEntity,
+        val toStation: StationEntity,
+        val landmark: String,
+    ) : RouteFlowStep
+
+    data class ArriveDestination(
+        val station: StationEntity,
+        val totalStops: Int,
+    ) : RouteFlowStep
+}
+
 data class UndoableTripLog(
     val tripLogId: Long,
     val beepCardId: Long?,
@@ -43,16 +66,23 @@ data class RideSnackbarMessage(
 data class RideUiState(
     val preferences: UserTransitPreferences = UserTransitPreferences(),
     val activeBeepCard: BeepCardEntity? = null,
+    val selectedLineCode: String = "LRT-1",
     val stations: List<StationEntity> = emptyList(),
     val originStationId: String? = null,
     val destinationStationId: String? = null,
     val resolvedFare: ResolvedTripFare? = null,
+    val routeFlowSteps: List<RouteFlowStep> = emptyList(),
     val stopAlertState: StopAlertState = StopAlertState(),
     val needsLocationPermissionPrompt: Boolean = false,
     val snackbar: RideSnackbarMessage? = null,
 ) {
     val snackbarMessage: String?
         get() = snackbar?.message
+
+    val originLineStations: List<StationEntity>
+        get() = stations
+            .filter { it.lineCode == selectedLineCode }
+            .sortedBy { it.sequence }
 
     val originStation: StationEntity?
         get() = stations.firstOrNull { it.id == originStationId }
@@ -85,6 +115,7 @@ class RideViewModel(
     private val stopAlertController: StopAlertController,
 ) : ViewModel() {
 
+    private val selectedLine = MutableStateFlow("LRT-1")
     private val selectedOriginId = MutableStateFlow<String?>(null)
     private val selectedDestinationId = MutableStateFlow<String?>(null)
     private val initializedDefaults = MutableStateFlow(false)
@@ -122,7 +153,9 @@ class RideViewModel(
                 RideStreamSnapshot(prefs, card, stations, fares, alertState)
             }.collect { (prefs, card, stations, fares, alertState) ->
                 stationsById = stations.associateBy { it.id }
-                stationsByLine = stations.groupBy { it.lineCode }
+                stationsByLine = stations
+                    .groupBy { it.lineCode }
+                    .mapValues { (_, list) -> list.sortedBy { it.sequence } }
                 faresByPair = fares.associateBy { it.originStationId to it.destinationStationId }
 
                 if (!initializedDefaults.value && stations.isNotEmpty()) {
@@ -130,11 +163,12 @@ class RideViewModel(
                         ?: stations.firstOrNull { it.id == "LRT1-FPJ" }?.id
                         ?: stations.first().id
                     val originStation = stationsById.getValue(defaultOrigin)
-                    val defaultDest = stations
-                        .filter { it.lineCode == originStation.lineCode && it.id != originStation.id }
-                        .lastOrNull()?.id
-                        ?: stations.firstOrNull { it.id != defaultOrigin }?.id
+                    val defaultDest = defaultDestinationForLine(
+                        lineCode = originStation.lineCode,
+                        originId = defaultOrigin,
+                    )
 
+                    selectedLine.value = originStation.lineCode
                     selectedOriginId.value = defaultOrigin
                     selectedDestinationId.value = defaultDest
                     initializedDefaults.value = true
@@ -148,20 +182,50 @@ class RideViewModel(
                     ticketMode = prefs.defaultTicketMode,
                     commuterType = prefs.commuterType,
                 )
+                val flowSteps = buildRouteFlowSteps(resolved)
 
                 _uiState.update { state ->
                     state.copy(
                         preferences = prefs,
                         activeBeepCard = card,
+                        selectedLineCode = selectedLine.value,
                         stations = stations,
                         originStationId = originId,
                         destinationStationId = destId,
                         resolvedFare = resolved,
+                        routeFlowSteps = flowSteps,
                         stopAlertState = alertState,
                     )
                 }
             }
         }
+    }
+
+    /**
+     * Switches the starting train line pill (LRT-1 | LRT-2 | MRT-3), updating FROM to a
+     * valid origin on that line and resetting TO to a valid default destination on that same line.
+     */
+    fun onSelectLine(lineCode: String) {
+        if (selectedLine.value == lineCode &&
+            stationsById[selectedOriginId.value]?.lineCode == lineCode &&
+            stationsById[selectedDestinationId.value]?.lineCode == lineCode
+        ) {
+            return
+        }
+        selectedLine.value = lineCode
+
+        val lineStations = stationsByLine[lineCode].orEmpty()
+        if (lineStations.isNotEmpty()) {
+            val homeId = _uiState.value.preferences.homeStationId
+            val nextOrigin = homeId?.takeIf { id -> lineStations.any { it.id == id } }
+                ?: lineStations.first().id
+            val nextDest = defaultDestinationForLine(lineCode = lineCode, originId = nextOrigin)
+
+            selectedOriginId.value = nextOrigin
+            selectedDestinationId.value = nextDest
+        }
+
+        recalculateFareImmediately()
     }
 
     fun onToggleTicketMode(mode: TicketMode) {
@@ -195,7 +259,14 @@ class RideViewModel(
     }
 
     fun onSelectOrigin(station: StationEntity) {
+        selectedLine.value = station.lineCode
         selectedOriginId.value = station.id
+        if (selectedDestinationId.value == station.id) {
+            selectedDestinationId.value = defaultDestinationForLine(
+                lineCode = station.lineCode,
+                originId = station.id,
+            )
+        }
         recalculateFareImmediately()
     }
 
@@ -209,6 +280,9 @@ class RideViewModel(
         val currentDest = selectedDestinationId.value
         selectedOriginId.value = currentDest
         selectedDestinationId.value = currentOrigin
+        stationsById[currentDest]?.lineCode?.let { nextLine ->
+            selectedLine.value = nextLine
+        }
         recalculateFareImmediately()
     }
 
@@ -378,6 +452,12 @@ class RideViewModel(
         _uiState.update { it.copy(snackbar = null) }
     }
 
+    private fun defaultDestinationForLine(lineCode: String, originId: String): String? {
+        val lineStations = stationsByLine[lineCode].orEmpty()
+        return lineStations.lastOrNull { it.id != originId }?.id
+            ?: lineStations.firstOrNull { it.id != originId }?.id
+    }
+
     private fun resolveFareSync(
         originId: String?,
         destId: String?,
@@ -414,6 +494,7 @@ class RideViewModel(
     }
 
     private fun recalculateFareImmediately() {
+        val lineCode = selectedLine.value
         val originId = selectedOriginId.value
         val destId = selectedDestinationId.value
         val prefs = _uiState.value.preferences
@@ -425,11 +506,14 @@ class RideViewModel(
             commuterType = prefs.commuterType,
         )
         if (syncResolved != null) {
+            val flowSteps = buildRouteFlowSteps(syncResolved)
             _uiState.update {
                 it.copy(
+                    selectedLineCode = lineCode,
                     originStationId = originId,
                     destinationStationId = destId,
                     resolvedFare = syncResolved,
+                    routeFlowSteps = flowSteps,
                 )
             }
             return
@@ -446,13 +530,125 @@ class RideViewModel(
             } else {
                 null
             }
+            val flowSteps = buildRouteFlowSteps(resolved)
             _uiState.update {
                 it.copy(
+                    selectedLineCode = lineCode,
                     originStationId = originId,
                     destinationStationId = destId,
                     resolvedFare = resolved,
+                    routeFlowSteps = flowSteps,
                 )
             }
+        }
+    }
+
+    private fun buildRouteFlowSteps(resolved: ResolvedTripFare?): List<RouteFlowStep> {
+        if (resolved == null || resolved.origin.id == resolved.destination.id) return emptyList()
+        val transfer = resolved.transferBreakdown
+
+        if (transfer == null) {
+            val lineStations = stationsByLine[resolved.origin.lineCode].orEmpty()
+            val path = orderedStationSlice(lineStations, resolved.origin, resolved.destination)
+            if (path.size < 2) return emptyList()
+
+            return buildList {
+                add(RouteFlowStep.BoardOrigin(path.first()))
+                for (i in 1 until path.lastIndex) {
+                    add(
+                        RouteFlowStep.IntermediateStop(
+                            station = path[i],
+                            stopNumber = i,
+                            isPreExitAlertStop = i == path.lastIndex - 1,
+                        ),
+                    )
+                }
+                add(
+                    RouteFlowStep.ArriveDestination(
+                        station = path.last(),
+                        totalStops = resolved.stopCount,
+                    ),
+                )
+            }
+        }
+
+        // Cross-line 2-leg journey: Leg 1 stations -> Transfer walkway -> Leg 2 stations
+        val leg1Line = stationsByLine[transfer.leg1Origin.lineCode].orEmpty()
+        val leg2Line = stationsByLine[transfer.leg2Destination.lineCode].orEmpty()
+        val leg1Path = orderedStationSlice(leg1Line, transfer.leg1Origin, transfer.leg1TransferExit)
+        val leg2Path = orderedStationSlice(leg2Line, transfer.leg2TransferEntry, transfer.leg2Destination)
+        if (leg1Path.isEmpty() || leg2Path.isEmpty()) return emptyList()
+
+        return buildList {
+            var stopCounter = 0
+            add(RouteFlowStep.BoardOrigin(leg1Path.first()))
+
+            // Remaining Leg 1 stops up to and including the Leg 1 transfer exit station
+            for (i in 1 until leg1Path.size) {
+                stopCounter++
+                val isPreExit = leg2Path.size == 1 && i == leg1Path.lastIndex
+                add(
+                    RouteFlowStep.IntermediateStop(
+                        station = leg1Path[i],
+                        stopNumber = stopCounter,
+                        isPreExitAlertStop = isPreExit,
+                    ),
+                )
+            }
+
+            // Cross-line walkway connector
+            add(
+                RouteFlowStep.LineTransfer(
+                    fromStation = transfer.leg1TransferExit,
+                    toStation = transfer.leg2TransferEntry,
+                    landmark = transfer.walkwayLandmark,
+                ),
+            )
+
+            if (leg2Path.size == 1) {
+                // Destination is the Leg 2 transfer station itself
+                add(
+                    RouteFlowStep.ArriveDestination(
+                        station = leg2Path.first(),
+                        totalStops = resolved.stopCount,
+                    ),
+                )
+            } else {
+                // Leg 2 entry station + intermediate stops up to destination
+                for (i in 0 until leg2Path.lastIndex) {
+                    if (i > 0) stopCounter++
+                    add(
+                        RouteFlowStep.IntermediateStop(
+                            station = leg2Path[i],
+                            stopNumber = stopCounter,
+                            isPreExitAlertStop = i == leg2Path.lastIndex - 1,
+                        ),
+                    )
+                }
+                add(
+                    RouteFlowStep.ArriveDestination(
+                        station = leg2Path.last(),
+                        totalStops = resolved.stopCount,
+                    ),
+                )
+            }
+        }
+    }
+
+    private fun orderedStationSlice(
+        lineStations: List<StationEntity>,
+        start: StationEntity,
+        end: StationEntity,
+    ): List<StationEntity> {
+        if (start.id == end.id) return listOf(start)
+        val ordered = lineStations.sortedBy { it.sequence }
+        val startIdx = ordered.indexOfFirst { it.id == start.id }
+        val endIdx = ordered.indexOfFirst { it.id == end.id }
+        if (startIdx == -1 || endIdx == -1) return listOf(start, end)
+        return if (startIdx <= endIdx) {
+            ordered.subList(startIdx, endIdx + 1)
+        } else {
+            ordered.subList(endIdx, startIdx + 1).reversed()
         }
     }
 

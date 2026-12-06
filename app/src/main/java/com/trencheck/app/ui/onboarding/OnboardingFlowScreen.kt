@@ -35,6 +35,7 @@ import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.ui.components.MonochromeOutlinedButton
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.OnboardingStepProgressBar
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.theme.TrenCheckColors
 
 @Composable
@@ -198,11 +199,17 @@ private fun OnboardingFooter(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = "HOME: ${station.code} · ${station.name}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TrenCheckColors.PureWhite,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        TrainLineIcon(line = station.line, size = 20.dp)
+                        Text(
+                            text = "HOME: ${station.name}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TrenCheckColors.PureWhite,
+                        )
+                    }
                     Text(
                         text = station.line.code,
                         style = MaterialTheme.typography.labelSmall,

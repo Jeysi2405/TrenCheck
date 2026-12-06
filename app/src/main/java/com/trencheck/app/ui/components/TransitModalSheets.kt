@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -137,6 +138,7 @@ fun FlatStationSheetRow(
     isSelected: Boolean,
     showLineTag: Boolean,
     onClick: () -> Unit,
+    showLinePill: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -147,30 +149,12 @@ fun FlatStationSheetRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.width(52.dp)) {
-            Text(
-                text = station.code,
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
-                letterSpacing = 0.4.sp,
-                color = TrenCheckColors.PureWhite,
-            )
-            if (showLineTag) {
-                Text(
-                    text = station.lineCode,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 0.5.sp,
-                    color = TrenCheckColors.InactiveNavContent,
-                )
-            }
-        }
+        TrainLineIcon(
+            lineCode = station.lineCode,
+            size = 28.dp,
+        )
 
-        Spacer(modifier = Modifier.width(10.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -202,6 +186,28 @@ fun FlatStationSheetRow(
             }
         }
 
+        if (showLinePill) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(TrenCheckColors.PureBlack)
+                    .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = station.lineCode,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp,
+                    letterSpacing = 0.5.sp,
+                    color = TrenCheckColors.SecondaryText,
+                    maxLines = 1,
+                )
+            }
+        }
+
         if (isSelected) {
             Spacer(modifier = Modifier.width(10.dp))
             Icon(
@@ -210,6 +216,297 @@ fun FlatStationSheetRow(
                 tint = TrenCheckColors.PureWhite,
                 modifier = Modifier.size(18.dp),
             )
+        }
+    }
+}
+
+/**
+ * Strict single-line Origin station picker sheet ("Select [Line] Origin") with zero cross-line tabs.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun OriginLineStationPickerSheet(
+    lineCode: String,
+    stations: List<StationEntity>,
+    selectedStationId: String?,
+    onSelectStation: (StationEntity) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filtered = remember(stations, searchQuery) {
+        val query = searchQuery.trim().lowercase(Locale.ROOT)
+        if (query.isEmpty()) {
+            stations
+        } else {
+            stations.filter { station ->
+                station.name.lowercase(Locale.ROOT).contains(query) ||
+                    station.code.lowercase(Locale.ROOT).contains(query) ||
+                    (station.segmentNote?.lowercase(Locale.ROOT)?.contains(query) == true) ||
+                    (station.transferNote?.lowercase(Locale.ROOT)?.contains(query) == true)
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
+        contentColor = TrenCheckColors.PureWhite,
+        dragHandle = { MonochromeSheetDragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.84f),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Select $lineCode Origin",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = TrenCheckColors.PureWhite,
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.SecondaryText,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                CompactSheetSearchBar(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it.take(40) },
+                    placeholder = "Search $lineCode station or code",
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                    FlatStationSheetRow(
+                        station = station,
+                        isSelected = station.id == selectedStationId,
+                        showLineTag = false,
+                        onClick = {
+                            onSelectStation(station)
+                            onDismiss()
+                        },
+                    )
+                    if (index < filtered.lastIndex) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = TrenCheckColors.SubtleDivider,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Smart Destination picker sheet:
+ * - Pre-selects [activeLineCode] so same-line stations appear immediately at the top.
+ * - Includes compact 2-pill toggle: [activeLineCode] | All Lines.
+ * - Typing any search query automatically searches across all 51 stations, surfacing
+ *   cross-line matches with clear monochrome line pills (LRT-1, LRT-2, MRT-3).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DestinationStationPickerSheet(
+    activeLineCode: String,
+    allStations: List<StationEntity>,
+    selectedStationId: String?,
+    onSelectStation: (StationEntity) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var showAllLines by remember(activeLineCode) { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val trimmedQuery = searchQuery.trim()
+    val isCrossLineView = showAllLines || trimmedQuery.isNotEmpty()
+
+    val filtered = remember(allStations, activeLineCode, showAllLines, trimmedQuery) {
+        val query = trimmedQuery.lowercase(Locale.ROOT)
+        val candidates = if (query.isNotEmpty()) {
+            // Search across all 51 stations automatically, placing active-line matches first
+            allStations
+                .filter { station ->
+                    station.name.lowercase(Locale.ROOT).contains(query) ||
+                        station.code.lowercase(Locale.ROOT).contains(query) ||
+                        station.lineCode.lowercase(Locale.ROOT).contains(query) ||
+                        (station.segmentNote?.lowercase(Locale.ROOT)?.contains(query) == true) ||
+                        (station.transferNote?.lowercase(Locale.ROOT)?.contains(query) == true)
+                }
+                .sortedWith(
+                    compareBy<StationEntity> { it.lineCode != activeLineCode }
+                        .thenBy { it.lineCode }
+                        .thenBy { it.sequence },
+                )
+        } else if (showAllLines) {
+            allStations.sortedWith(
+                compareBy<StationEntity> { it.lineCode != activeLineCode }
+                    .thenBy { it.lineCode }
+                    .thenBy { it.sequence },
+            )
+        } else {
+            allStations
+                .filter { it.lineCode == activeLineCode }
+                .sortedBy { it.sequence }
+        }
+        candidates
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
+        contentColor = TrenCheckColors.PureWhite,
+        dragHandle = { MonochromeSheetDragHandle() },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.84f),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Select Destination",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        color = TrenCheckColors.PureWhite,
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.SecondaryText,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                CompactSheetSearchBar(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it.take(40) },
+                    placeholder = "Search any station or code",
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Compact 2-pill filter bar: [Active Line] | All Lines
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MonochromeChip(
+                        label = activeLineCode,
+                        selected = !showAllLines && trimmedQuery.isEmpty(),
+                        onClick = {
+                            showAllLines = false
+                            searchQuery = ""
+                        },
+                        leadingIcon = {
+                            TrainLineIcon(lineCode = activeLineCode, size = 20.dp)
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MonochromeChip(
+                        label = "All Lines",
+                        selected = showAllLines || trimmedQuery.isNotEmpty(),
+                        onClick = { showAllLines = true },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+
+            if (filtered.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "No matching station found.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TrenCheckColors.SecondaryText,
+                    )
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                ) {
+                    itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                        FlatStationSheetRow(
+                            station = station,
+                            isSelected = station.id == selectedStationId,
+                            showLineTag = false,
+                            showLinePill = isCrossLineView,
+                            onClick = {
+                                onSelectStation(station)
+                                onDismiss()
+                            },
+                        )
+                        if (index < filtered.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = TrenCheckColors.SubtleDivider,
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -306,6 +603,9 @@ fun StationPickerModalSheet(
                             label = lineCode ?: "ALL",
                             selected = selectedLine == lineCode,
                             onClick = { selectedLine = lineCode },
+                            leadingIcon = lineCode?.let { code ->
+                                { TrainLineIcon(lineCode = code, size = 20.dp) }
+                            },
                         )
                     }
                 }

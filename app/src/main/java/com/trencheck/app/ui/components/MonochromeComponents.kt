@@ -266,6 +266,7 @@ fun MonochromeChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
@@ -279,15 +280,27 @@ fun MonochromeChip(
             )
             .semantics { this.selected = selected }
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(
+                horizontal = if (leadingIcon != null) 10.dp else 14.dp,
+                vertical = 10.dp,
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
-            maxLines = 1,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (leadingIcon != null) {
+                leadingIcon()
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 

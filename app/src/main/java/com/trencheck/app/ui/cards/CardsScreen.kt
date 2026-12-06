@@ -77,6 +77,7 @@ import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.StationPickerModalSheet
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
@@ -252,23 +253,32 @@ fun CardsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "HOME STATION",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = TrenCheckColors.SecondaryText,
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        val home = uiState.homeStation
-                        Text(
-                            text = if (home != null) {
-                                "${home.code} · ${home.name} (${home.lineCode})"
-                            } else {
-                                "Not set"
-                            },
-                            style = MaterialTheme.typography.titleSmall,
-                            color = TrenCheckColors.PureWhite,
-                        )
+                    val home = uiState.homeStation
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (home != null) {
+                            TrainLineIcon(lineCode = home.lineCode, size = 26.dp)
+                            Spacer(modifier = Modifier.width(12.dp))
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "HOME STATION",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TrenCheckColors.SecondaryText,
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = if (home != null) {
+                                    "${home.name} (${home.lineCode})"
+                                } else {
+                                    "Not set"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                color = TrenCheckColors.PureWhite,
+                            )
+                        }
                     }
                     Text(
                         text = "Change",

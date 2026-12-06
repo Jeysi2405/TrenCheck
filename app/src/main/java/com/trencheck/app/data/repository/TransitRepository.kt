@@ -13,6 +13,17 @@ import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.Flow
 
+data class TransferRouteBreakdown(
+    val hubName: String,
+    val walkwayLandmark: String,
+    val leg1Origin: StationEntity,
+    val leg1TransferExit: StationEntity,
+    val leg1FareCentavos: Long,
+    val leg2TransferEntry: StationEntity,
+    val leg2Destination: StationEntity,
+    val leg2FareCentavos: Long,
+)
+
 data class ResolvedTripFare(
     val origin: StationEntity,
     val destination: StationEntity,
@@ -24,6 +35,7 @@ data class ResolvedTripFare(
     val lineSummary: String,
     val transferNotes: List<String>,
     val alertTriggerStation: StationEntity?,
+    val transferBreakdown: TransferRouteBreakdown? = null,
 )
 
 interface TransitRepository {
@@ -150,18 +162,9 @@ object FareCalculator {
             )
         }
 
-        val transferHubPair: Pair<String, String> = when (origin.lineCode to destination.lineCode) {
-            "LRT-1" to "LRT-2" -> "LRT1-DJO" to "LRT2-REC"
-            "LRT-2" to "LRT-1" -> "LRT2-REC" to "LRT1-DJO"
-            "LRT-1" to "MRT-3" -> "LRT1-EDS" to "MRT3-TAF"
-            "MRT-3" to "LRT-1" -> "MRT3-TAF" to "LRT1-EDS"
-            "LRT-2" to "MRT-3" -> "LRT2-CUB" to "MRT3-CUB"
-            "MRT-3" to "LRT-2" -> "MRT3-CUB" to "LRT2-CUB"
-            else -> return null
-        }
-
-        val exitTransfer = stationsById[transferHubPair.first] ?: return null
-        val entryTransfer = stationsById[transferHubPair.second] ?: return null
+        val transferRule = resolveTransferRule(origin.lineCode, destination.lineCode) ?: return null
+        val exitTransfer = stationsById[transferRule.exitStationId] ?: return null
+        val entryTransfer = stationsById[transferRule.entryStationId] ?: return null
 
         val leg1Base = if (origin.id == exitTransfer.id) {
             0L
@@ -184,6 +187,11 @@ object FareCalculator {
         val leg1Stops = abs(exitTransfer.sequence - origin.sequence)
         val leg2Stops = abs(destination.sequence - entryTransfer.sequence)
         val destLineStations = stationsByLine[destination.lineCode].orEmpty()
+        val hubName = if (exitTransfer.name == entryTransfer.name) {
+            exitTransfer.name.replace("-", "–")
+        } else {
+            "${exitTransfer.name} ↔ ${entryTransfer.name}"
+        }
 
         return ResolvedTripFare(
             origin = origin,
@@ -202,7 +210,59 @@ object FareCalculator {
                 destination = destination,
                 sameLineStations = destLineStations,
             ) ?: destination,
+            transferBreakdown = TransferRouteBreakdown(
+                hubName = hubName,
+                walkwayLandmark = transferRule.walkwayLandmark,
+                leg1Origin = origin,
+                leg1TransferExit = exitTransfer,
+                leg1FareCentavos = leg1Final,
+                leg2TransferEntry = entryTransfer,
+                leg2Destination = destination,
+                leg2FareCentavos = leg2Final,
+            ),
         )
+    }
+
+    internal data class TransferHubRule(
+        val exitStationId: String,
+        val entryStationId: String,
+        val walkwayLandmark: String,
+    )
+
+    internal fun resolveTransferRule(originLine: String, destLine: String): TransferHubRule? {
+        return when (originLine to destLine) {
+            "LRT-1" to "LRT-2" -> TransferHubRule(
+                exitStationId = "LRT1-DJO",
+                entryStationId = "LRT2-REC",
+                walkwayLandmark = "Covered footbridge / street-level walkway",
+            )
+            "LRT-2" to "LRT-1" -> TransferHubRule(
+                exitStationId = "LRT2-REC",
+                entryStationId = "LRT1-DJO",
+                walkwayLandmark = "Covered footbridge / street-level walkway",
+            )
+            "LRT-1" to "MRT-3" -> TransferHubRule(
+                exitStationId = "LRT1-EDS",
+                entryStationId = "MRT3-TAF",
+                walkwayLandmark = "Metropoint Mall connecting bridge",
+            )
+            "MRT-3" to "LRT-1" -> TransferHubRule(
+                exitStationId = "MRT3-TAF",
+                entryStationId = "LRT1-EDS",
+                walkwayLandmark = "Metropoint Mall connecting bridge",
+            )
+            "LRT-2" to "MRT-3" -> TransferHubRule(
+                exitStationId = "LRT2-CUB",
+                entryStationId = "MRT3-CUB",
+                walkwayLandmark = "Gateway Mall / Farmers Plaza walkway",
+            )
+            "MRT-3" to "LRT-2" -> TransferHubRule(
+                exitStationId = "MRT3-CUB",
+                entryStationId = "LRT2-CUB",
+                walkwayLandmark = "Gateway Mall / Farmers Plaza walkway",
+            )
+            else -> null
+        }
     }
 }
 
@@ -298,18 +358,10 @@ class DefaultTransitRepository(
         }
 
         // Case 2: Cross-line transfer via Metro Manila interchanges
-        val transferHubPair: Pair<String, String> = when (origin.lineCode to destination.lineCode) {
-            "LRT-1" to "LRT-2" -> "LRT1-DJO" to "LRT2-REC"
-            "LRT-2" to "LRT-1" -> "LRT2-REC" to "LRT1-DJO"
-            "LRT-1" to "MRT-3" -> "LRT1-EDS" to "MRT3-TAF"
-            "MRT-3" to "LRT-1" -> "MRT3-TAF" to "LRT1-EDS"
-            "LRT-2" to "MRT-3" -> "LRT2-CUB" to "MRT3-CUB"
-            "MRT-3" to "LRT-2" -> "MRT3-CUB" to "LRT2-CUB"
-            else -> return null
-        }
-
-        val exitTransfer = byId[transferHubPair.first] ?: return null
-        val entryTransfer = byId[transferHubPair.second] ?: return null
+        val transferRule = FareCalculator.resolveTransferRule(origin.lineCode, destination.lineCode)
+            ?: return null
+        val exitTransfer = byId[transferRule.exitStationId] ?: return null
+        val entryTransfer = byId[transferRule.entryStationId] ?: return null
 
         val leg1Base = if (origin.id == exitTransfer.id) {
             0L
@@ -332,6 +384,11 @@ class DefaultTransitRepository(
         val leg1Stops = abs(exitTransfer.sequence - origin.sequence)
         val leg2Stops = abs(destination.sequence - entryTransfer.sequence)
         val destLineStations = allStations.filter { it.lineCode == destination.lineCode }
+        val hubName = if (exitTransfer.name == entryTransfer.name) {
+            exitTransfer.name.replace("-", "–")
+        } else {
+            "${exitTransfer.name} ↔ ${entryTransfer.name}"
+        }
 
         return ResolvedTripFare(
             origin = origin,
@@ -350,6 +407,16 @@ class DefaultTransitRepository(
                 destination = destination,
                 sameLineStations = destLineStations,
             ) ?: destination,
+            transferBreakdown = TransferRouteBreakdown(
+                hubName = hubName,
+                walkwayLandmark = transferRule.walkwayLandmark,
+                leg1Origin = origin,
+                leg1TransferExit = exitTransfer,
+                leg1FareCentavos = leg1Final,
+                leg2TransferEntry = entryTransfer,
+                leg2Destination = destination,
+                leg2FareCentavos = leg2Final,
+            ),
         )
     }
 

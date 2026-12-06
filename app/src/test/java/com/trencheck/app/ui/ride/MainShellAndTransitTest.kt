@@ -268,6 +268,137 @@ class MainShellAndTransitTest {
     }
 
     @Test
+    fun rideViewModel_lineSelectorAndCrossLineTransferRoutingAndSplitFare() = runTest {
+        val card = BeepCardEntity(id = 1L, label = "Daily Beep", balanceCentavos = 20_000L)
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.REGULAR,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                activeBeepCardId = 1L,
+                homeStationId = "LRT1-FPJ",
+                onboardingCompleted = true,
+            ),
+        )
+        val cardRepo = FakeBeepCardRepository(listOf(card))
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = true)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        // 1. Strict line filtering for FROM: LRT-1 (25), LRT-2 (13), MRT-3 (13)
+        assertEquals("LRT-1", vm.uiState.value.selectedLineCode)
+        assertEquals(25, vm.uiState.value.originLineStations.size)
+        assertTrue(vm.uiState.value.originLineStations.all { it.lineCode == "LRT-1" })
+
+        vm.onSelectLine("LRT-2")
+        assertEquals("LRT-2", vm.uiState.value.selectedLineCode)
+        assertEquals(13, vm.uiState.value.originLineStations.size)
+        assertEquals("LRT-2", vm.uiState.value.originStation?.lineCode)
+        assertEquals("LRT-2", vm.uiState.value.destinationStation?.lineCode)
+
+        vm.onSelectLine("MRT-3")
+        assertEquals("MRT-3", vm.uiState.value.selectedLineCode)
+        assertEquals(13, vm.uiState.value.originLineStations.size)
+        assertEquals("MRT-3", vm.uiState.value.originStation?.lineCode)
+        assertEquals("MRT-3", vm.uiState.value.destinationStation?.lineCode)
+
+        // 2. Select LRT-1 -> FPJ to MRT-3 Ayala (cross-line transfer via EDSA <-> Taft Avenue)
+        vm.onSelectLine("LRT-1")
+        val ayala = TransitOfflineSeedData.stations.first { it.id == "MRT3-AYA" }
+        vm.onSelectDestination(ayala)
+
+        val resolved = vm.uiState.value.resolvedFare
+        assertNotNull(resolved)
+        val transfer = resolved!!.transferBreakdown
+        assertNotNull(transfer)
+        assertEquals("EDSA ↔ Taft Avenue", transfer!!.hubName)
+        assertEquals("Metropoint Mall connecting bridge", transfer.walkwayLandmark)
+        assertEquals("LRT1-EDS", transfer.leg1TransferExit.id)
+        assertEquals("MRT3-TAF", transfer.leg2TransferEntry.id)
+        // LRT-1 FPJ -> EDSA (₱42.00) + MRT-3 Taft -> Ayala (₱16.00) = ₱58.00
+        assertEquals(4_200L, transfer.leg1FareCentavos)
+        assertEquals(1_600L, transfer.leg2FareCentavos)
+        assertEquals(5_800L, resolved.finalFareCentavos)
+
+        // 3. Log cross-line trip deducts combined totalFare and Undo restores exact amount
+        vm.onLogTrip()
+        advanceUntilIdle()
+        assertEquals(14_200L, cardRepo.getCardById(1L)?.balanceCentavos)
+        val undo = vm.uiState.value.snackbar?.undoPayload
+        assertNotNull(undo)
+        vm.onUndoLoggedTrip(undo!!)
+        advanceUntilIdle()
+        assertEquals(20_000L, cardRepo.getCardById(1L)?.balanceCentavos)
+
+        // 4. Swap cross-line trip updates starting line pill to MRT-3
+        vm.onSwapStations()
+        assertEquals("MRT-3", vm.uiState.value.selectedLineCode)
+        assertEquals("MRT3-AYA", vm.uiState.value.originStationId)
+        assertEquals("LRT1-FPJ", vm.uiState.value.destinationStationId)
+        assertEquals("Taft Avenue ↔ EDSA", vm.uiState.value.resolvedFare?.transferBreakdown?.hubName)
+
+        // 5. LRT-1 -> LRT-2 (Doroteo Jose <-> Recto) & LRT-2 -> MRT-3 (Araneta Center–Cubao)
+        vm.onSelectLine("LRT-1")
+        val katipunan = TransitOfflineSeedData.stations.first { it.id == "LRT2-KAT" }
+        vm.onSelectDestination(katipunan)
+        val lrt1ToLrt2 = vm.uiState.value.resolvedFare?.transferBreakdown
+        assertNotNull(lrt1ToLrt2)
+        assertEquals("Doroteo Jose ↔ Recto", lrt1ToLrt2!!.hubName)
+        assertEquals("Covered footbridge / street-level walkway", lrt1ToLrt2.walkwayLandmark)
+
+        vm.onSelectLine("LRT-2")
+        vm.onSelectDestination(ayala)
+        val lrt2ToMrt3 = vm.uiState.value.resolvedFare?.transferBreakdown
+        assertNotNull(lrt2ToMrt3)
+        assertEquals("Araneta Center–Cubao", lrt2ToMrt3!!.hubName)
+        assertEquals("Gateway Mall / Farmers Plaza walkway", lrt2ToMrt3.walkwayLandmark)
+    }
+
+    @Test
+    fun rideViewModel_routeFlowSteps_buildsSameLineAndCrossLineSequencesWithPreExitFlag() = runTest {
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                homeStationId = "LRT1-FPJ",
+                onboardingCompleted = true,
+            ),
+        )
+        val cardRepo = FakeBeepCardRepository()
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = true)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        // Same-line LRT-1 FPJ -> Dr. Santos: BoardOrigin + 23 IntermediateStops + ArriveDestination = 25 steps
+        val sameLineSteps = vm.uiState.value.routeFlowSteps
+        assertEquals(25, sameLineSteps.size)
+        assertEquals("LRT1-FPJ", (sameLineSteps.first() as RouteFlowStep.BoardOrigin).station.id)
+        val preExitSameLine = sameLineSteps[sameLineSteps.lastIndex - 1] as RouteFlowStep.IntermediateStop
+        assertEquals("LRT1-NIN", preExitSameLine.station.id)
+        assertTrue(preExitSameLine.isPreExitAlertStop)
+        val arriveSameLine = sameLineSteps.last() as RouteFlowStep.ArriveDestination
+        assertEquals("LRT1-DRS", arriveSameLine.station.id)
+        assertEquals(24, arriveSameLine.totalStops)
+
+        // Cross-line LRT-1 FPJ -> MRT-3 Ayala: includes LineTransfer (EDSA -> Taft) and pre-exit Magallanes
+        val ayala = TransitOfflineSeedData.stations.first { it.id == "MRT3-AYA" }
+        vm.onSelectDestination(ayala)
+        val crossSteps = vm.uiState.value.routeFlowSteps
+        assertEquals("LRT1-FPJ", (crossSteps.first() as RouteFlowStep.BoardOrigin).station.id)
+        val transferStep = crossSteps.filterIsInstance<RouteFlowStep.LineTransfer>().single()
+        assertEquals("LRT1-EDS", transferStep.fromStation.id)
+        assertEquals("MRT3-TAF", transferStep.toStation.id)
+        assertEquals("Metropoint Mall connecting bridge", transferStep.landmark)
+        val preExitCross = crossSteps[crossSteps.lastIndex - 1] as RouteFlowStep.IntermediateStop
+        assertEquals("MRT3-MAG", preExitCross.station.id)
+        assertTrue(preExitCross.isPreExitAlertStop)
+        val arriveCross = crossSteps.last() as RouteFlowStep.ArriveDestination
+        assertEquals("MRT3-AYA", arriveCross.station.id)
+        assertEquals(20, arriveCross.totalStops)
+    }
+
+    @Test
     fun rideViewModel_stopAlertRequestsPermissionWhenMissing_andArmsWhenGranted() = runTest {
         val prefsRepo = FakeUserTransitPreferencesRepository(
             UserTransitPreferences(homeStationId = "LRT1-FPJ", onboardingCompleted = true),

@@ -45,6 +45,7 @@ import com.trencheck.app.data.model.RailStation
 import com.trencheck.app.ui.components.MonochromeCheckIndicator
 import com.trencheck.app.ui.components.MonochromeChip
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.theme.TrenCheckColors
@@ -150,6 +151,9 @@ fun OnboardingHomeStationStep(
                     label = "${line.code} ($count)",
                     selected = selectedLineFilter == line,
                     onClick = { onLineFilterSelected(line) },
+                    leadingIcon = {
+                        TrainLineIcon(line = line, size = 20.dp)
+                    },
                 )
             }
         }
@@ -230,30 +234,28 @@ private fun StationRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier.width(58.dp),
-            horizontalAlignment = Alignment.Start,
-        ) {
-            Text(
-                text = station.code,
-                style = MaterialTheme.typography.titleMedium,
-                color = TrenCheckColors.PureWhite,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            MonochromeTag(
-                text = station.line.code,
-                inverted = selected,
-            )
-        }
+        TrainLineIcon(
+            line = station.line,
+            size = 28.dp,
+        )
 
         Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = station.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = TrenCheckColors.PureWhite,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = station.name,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TrenCheckColors.PureWhite,
+                )
+                MonochromeTag(
+                    text = station.line.code,
+                    inverted = selected,
+                )
+            }
             val secondaryNote = station.transferNote ?: station.segmentNote
             if (secondaryNote != null) {
                 Spacer(modifier = Modifier.height(2.dp))

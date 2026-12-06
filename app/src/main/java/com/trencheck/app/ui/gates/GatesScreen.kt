@@ -40,6 +40,7 @@ import com.trencheck.app.data.local.GateGuideEntity
 import com.trencheck.app.data.local.InterchangeGuide
 import com.trencheck.app.ui.components.MonochromeChip
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.theme.TrenCheckColors
@@ -129,10 +130,19 @@ fun GatesScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GateFilter.entries.forEach { filter ->
+                val lineLogoCode = when (filter) {
+                    GateFilter.LRT_1 -> "LRT-1"
+                    GateFilter.LRT_2 -> "LRT-2"
+                    GateFilter.MRT_3 -> "MRT-3"
+                    else -> null
+                }
                 MonochromeChip(
                     label = filter.label,
                     selected = uiState.selectedFilter == filter,
                     onClick = { viewModel.onSelectFilter(filter) },
+                    leadingIcon = lineLogoCode?.let { code ->
+                        { TrainLineIcon(lineCode = code, size = 20.dp) }
+                    },
                 )
             }
         }
@@ -209,13 +219,10 @@ private fun StationGateCard(gate: GateGuideEntity) {
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f),
             ) {
-                Text(
-                    text = gate.stationCode,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TrenCheckColors.PureWhite,
-                )
+                TrainLineIcon(lineCode = gate.lineCode, size = 24.dp)
                 Text(
                     text = gate.stationName,
                     style = MaterialTheme.typography.titleSmall,

@@ -3,7 +3,14 @@ package com.trencheck.app.ui.ride
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -64,7 +72,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -78,12 +89,15 @@ import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.data.repository.ResolvedTripFare
+import com.trencheck.app.data.repository.TransferRouteBreakdown
 import com.trencheck.app.domain.geofence.StopAlertState
 import com.trencheck.app.ui.components.BalanceSyncModalSheet
+import com.trencheck.app.ui.components.DestinationStationPickerSheet
 import com.trencheck.app.ui.components.MonochromeOptionCard
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
-import com.trencheck.app.ui.components.StationPickerModalSheet
+import com.trencheck.app.ui.components.OriginLineStationPickerSheet
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
@@ -97,6 +111,8 @@ private val DisabledActionFill = Color(0xFF161616)
 private val DisabledActionText = Color(0xFF666666)
 private val ExitGateSurfaceColor = Color(0xFF1A1A1A)
 private val ExitGateBorderColor = Color(0xFF404040)
+private val TransferStripSurfaceColor = Color(0xFF0A0A0A)
+private val RIDE_TRAIN_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 
 @Composable
 fun RideScreen(
@@ -113,6 +129,7 @@ fun RideScreen(
     var showBalanceSheet by remember { mutableStateOf(false) }
     var showCommuterTypeSheet by remember { mutableStateOf(false) }
     var showQuickAddCardSheet by remember { mutableStateOf(false) }
+    var showRouteFlowSheet by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -240,16 +257,23 @@ fun RideScreen(
                 )
             }
 
-            // Chunk 2: Origin–Destination & Fare Card
+            // Chunk 2: Starting Train Line Pill + Origin–Destination & Fare Card
             item {
                 TripAndFareCard(
+                    selectedLineCode = uiState.selectedLineCode,
                     origin = uiState.originStation,
                     destination = uiState.destinationStation,
                     resolvedFare = uiState.resolvedFare,
                     stopAlertState = uiState.stopAlertState,
+                    onSelectLine = viewModel::onSelectLine,
                     onPickOrigin = { showOriginPicker = true },
                     onPickDestination = { showDestinationPicker = true },
                     onSwap = viewModel::onSwapStations,
+                    onOpenRouteFlow = {
+                        if (uiState.routeFlowSteps.isNotEmpty()) {
+                            showRouteFlowSheet = true
+                        }
+                    },
                     onViewExitGate = {
                         uiState.destinationStation?.let { onViewDestinationGate(it.name) }
                     },
@@ -421,9 +445,9 @@ fun RideScreen(
     }
 
     if (showOriginPicker) {
-        StationPickerModalSheet(
-            title = "Select Origin",
-            stations = uiState.stations,
+        OriginLineStationPickerSheet(
+            lineCode = uiState.selectedLineCode,
+            stations = uiState.originLineStations,
             selectedStationId = uiState.originStationId,
             onSelectStation = viewModel::onSelectOrigin,
             onDismiss = { showOriginPicker = false },
@@ -431,9 +455,9 @@ fun RideScreen(
     }
 
     if (showDestinationPicker) {
-        StationPickerModalSheet(
-            title = "Select Destination",
-            stations = uiState.stations,
+        DestinationStationPickerSheet(
+            activeLineCode = uiState.selectedLineCode,
+            allStations = uiState.stations,
             selectedStationId = uiState.destinationStationId,
             onSelectStation = viewModel::onSelectDestination,
             onDismiss = { showDestinationPicker = false },
@@ -468,6 +492,17 @@ fun RideScreen(
                 showQuickAddCardSheet = false
             },
             onDismiss = { showQuickAddCardSheet = false },
+        )
+    }
+
+    val flowFare = uiState.resolvedFare
+    if (showRouteFlowSheet && flowFare != null && uiState.routeFlowSteps.isNotEmpty()) {
+        StationFlowSheet(
+            origin = flowFare.origin,
+            destination = flowFare.destination,
+            totalStops = flowFare.stopCount,
+            steps = uiState.routeFlowSteps,
+            onDismiss = { showRouteFlowSheet = false },
         )
     }
 }
@@ -670,35 +705,49 @@ private fun SegmentedToggleCell(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier
             .clip(CircleShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack)
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            fontFamily = UrbanistFontFamily,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            fontSize = 12.sp,
-            letterSpacing = 0.3.sp,
-            color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
-            maxLines = 1,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (leadingIcon != null) {
+                leadingIcon()
+            }
+            Text(
+                text = label,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                fontSize = 12.sp,
+                letterSpacing = 0.2.sp,
+                color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
     }
 }
 
 @Composable
 private fun TripAndFareCard(
+    selectedLineCode: String,
     origin: StationEntity?,
     destination: StationEntity?,
     resolvedFare: ResolvedTripFare?,
     stopAlertState: StopAlertState,
+    onSelectLine: (String) -> Unit,
     onPickOrigin: () -> Unit,
     onPickDestination: () -> Unit,
     onSwap: () -> Unit,
+    onOpenRouteFlow: () -> Unit,
     onViewExitGate: () -> Unit,
     onCancelStopAlert: () -> Unit,
 ) {
@@ -710,6 +759,37 @@ private fun TripAndFareCard(
             .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
             .padding(16.dp),
     ) {
+        // 48.dp Pill-Rounded 3-Segment Starting Train Line Selector (LRT-1 | LRT-2 | MRT-3) with mini logos
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(CircleShape)
+                .background(TrenCheckColors.PureBlack)
+                .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            RIDE_TRAIN_LINES.forEach { lineCode ->
+                SegmentedToggleCell(
+                    label = lineCode,
+                    selected = selectedLineCode == lineCode,
+                    onClick = { onSelectLine(lineCode) },
+                    leadingIcon = {
+                        TrainLineIcon(
+                            lineCode = lineCode,
+                            size = 20.dp,
+                        )
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
         // Non-overlapping FROM / TO rows (≥ 48.dp each) + 8.dp gap + 48.dp × 48.dp Swap button
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -755,17 +835,32 @@ private fun TripAndFareCard(
             }
         }
 
+        // Compact Animated Route Flow Preview Strip (Miller's Law + Fitts's Law >= 48.dp)
+        if (resolvedFare != null && resolvedFare.origin.id != resolvedFare.destination.id) {
+            Spacer(modifier = Modifier.height(12.dp))
+            RouteFlowPreviewStrip(
+                resolvedFare = resolvedFare,
+                onClick = onOpenRouteFlow,
+            )
+        }
+
         Spacer(modifier = Modifier.height(14.dp))
         HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
         Spacer(modifier = Modifier.height(14.dp))
 
         // Clean Fare Footer
         if (resolvedFare != null && resolvedFare.origin.id != resolvedFare.destination.id) {
+            val transfer = resolvedFare.transferBreakdown
             val modeText = when (resolvedFare.ticketMode) {
                 TicketMode.BEEP_CARD -> "Stored Value"
                 TicketMode.SJT -> "Single Journey"
             }
             val stopsLabel = "${resolvedFare.stopCount} ${if (resolvedFare.stopCount == 1) "stop" else "stops"}"
+            val fareSubtitle = if (transfer != null) {
+                "2 trains · Transfer at ${transfer.hubName}"
+            } else {
+                "$stopsLabel · $modeText"
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -784,11 +879,13 @@ private fun TripAndFareCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "$stopsLabel · $modeText",
+                        text = fareSubtitle,
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 13.sp,
                         color = TrenCheckColors.SecondaryText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
 
@@ -836,15 +933,10 @@ private fun TripAndFareCard(
                 }
             }
 
-            if (resolvedFare.transferNotes.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = resolvedFare.transferNotes.first(),
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
-                    color = TrenCheckColors.SecondaryText,
-                )
+            // Monochrome 2-Leg Transfer Breakdown Strip (shown ONLY when cross-line)
+            if (transfer != null) {
+                Spacer(modifier = Modifier.height(12.dp))
+                TransferBreakdownStrip(breakdown = transfer)
             }
         } else {
             Text(
@@ -907,6 +999,252 @@ private fun TripAndFareCard(
 }
 
 @Composable
+private fun RouteFlowPreviewStrip(
+    resolvedFare: ResolvedTripFare,
+    onClick: () -> Unit,
+) {
+    val transfer = resolvedFare.transferBreakdown
+    val stopsLabel = "${resolvedFare.stopCount} ${if (resolvedFare.stopCount == 1) "stop" else "stops"}"
+    val conciseLabel = if (transfer != null) {
+        val shortHub = when {
+            transfer.hubName.contains("Taft") -> "EDSA ↔ Taft"
+            transfer.hubName.contains("Cubao") -> "Cubao"
+            else -> transfer.hubName
+        }
+        "$stopsLabel · Transfer at $shortHub"
+    } else {
+        "$stopsLabel · Direct ${resolvedFare.origin.lineCode}"
+    }
+
+    val infiniteTransition = rememberInfiniteTransition(label = "route_preview_pulse")
+    val pulseProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "pulse_progress",
+    )
+
+    val stripShape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(stripShape)
+            .background(TransferStripSurfaceColor)
+            .border(1.dp, TrenCheckColors.HairlineBorder, stripShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            // Horizontal animated monochrome transit track
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp),
+            ) {
+                val cy = size.height / 2f
+                val startX = 6.dp.toPx()
+                val endX = (size.width - 6.dp.toPx()).coerceAtLeast(startX + 1f)
+                val trackLength = endX - startX
+                val midX = startX + trackLength * 0.5f
+                val pulseX = startX + trackLength * pulseProgress
+                val strokePx = 2.dp.toPx()
+
+                // Base track
+                drawLine(
+                    color = TrenCheckColors.HairlineBorder,
+                    start = Offset(startX, cy),
+                    end = Offset(endX, cy),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round,
+                )
+
+                // Illuminated trail behind pulse
+                val trailStart = (pulseX - trackLength * 0.24f).coerceAtLeast(startX)
+                drawLine(
+                    color = TrenCheckColors.PureWhite.copy(alpha = 0.75f),
+                    start = Offset(trailStart, cy),
+                    end = Offset(pulseX, cy),
+                    strokeWidth = strokePx,
+                    cap = StrokeCap.Round,
+                )
+
+                // Glowing moving pulse dot
+                drawCircle(
+                    color = TrenCheckColors.PureWhite.copy(alpha = 0.28f),
+                    radius = 7.dp.toPx(),
+                    center = Offset(pulseX, cy),
+                )
+                drawCircle(
+                    color = TrenCheckColors.PureWhite,
+                    radius = 3.2.dp.toPx(),
+                    center = Offset(pulseX, cy),
+                )
+
+                // Origin solid white dot
+                drawCircle(
+                    color = TrenCheckColors.PureWhite,
+                    radius = 3.8.dp.toPx(),
+                    center = Offset(startX, cy),
+                )
+
+                // Hollow transfer ring at midpoint (only when cross-line)
+                if (transfer != null) {
+                    drawCircle(
+                        color = TransferStripSurfaceColor,
+                        radius = 4.5.dp.toPx(),
+                        center = Offset(midX, cy),
+                    )
+                    drawCircle(
+                        color = TrenCheckColors.PureWhite,
+                        radius = 4.5.dp.toPx(),
+                        center = Offset(midX, cy),
+                        style = Stroke(width = 1.8.dp.toPx()),
+                    )
+                }
+
+                // Destination solid white target dot
+                drawCircle(
+                    color = TransferStripSurfaceColor,
+                    radius = 5.dp.toPx(),
+                    center = Offset(endX, cy),
+                )
+                drawCircle(
+                    color = TrenCheckColors.PureWhite,
+                    radius = 5.dp.toPx(),
+                    center = Offset(endX, cy),
+                    style = Stroke(width = 1.6.dp.toPx()),
+                )
+                drawCircle(
+                    color = TrenCheckColors.PureWhite,
+                    radius = 2.2.dp.toPx(),
+                    center = Offset(endX, cy),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = conciseLabel,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                color = TrenCheckColors.SecondaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Surface(
+            shape = CircleShape,
+            color = ExitGateSurfaceColor,
+            border = BorderStroke(1.dp, ExitGateBorderColor),
+        ) {
+            Text(
+                text = "Flow ▾",
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.sp,
+                color = TrenCheckColors.PureWhite,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransferBreakdownStrip(
+    breakdown: TransferRouteBreakdown,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(TransferStripSurfaceColor)
+            .border(1.dp, TrenCheckColors.HairlineBorder, shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // Leg 1
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${breakdown.leg1Origin.lineCode} ${breakdown.leg1Origin.name} → ${breakdown.leg1TransferExit.name}",
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = BeepCardEntity.formatPesoFromCentavos(breakdown.leg1FareCentavos),
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+            )
+        }
+
+        // Walk instruction
+        Text(
+            text = "↔ Transfer via ${breakdown.walkwayLandmark} to ${breakdown.leg2TransferEntry.lineCode} ${breakdown.leg2TransferEntry.name}",
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = TrenCheckColors.SecondaryText,
+        )
+
+        HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+
+        // Leg 2
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "${breakdown.leg2TransferEntry.lineCode} ${breakdown.leg2TransferEntry.name} → ${breakdown.leg2Destination.name}",
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = BeepCardEntity.formatPesoFromCentavos(breakdown.leg2FareCentavos),
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+@Composable
 private fun BorderlessStationRow(
     microLabel: String,
     station: StationEntity?,
@@ -922,32 +1260,25 @@ private fun BorderlessStationRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (station != null) {
+            TrainLineIcon(
+                lineCode = station.lineCode,
+                size = 28.dp,
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+
         Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = microLabel,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 0.5.sp,
-                    color = TrenCheckColors.InactiveNavContent,
-                )
-                if (station != null) {
-                    Text(
-                        text = "${station.lineCode} · ${station.code}",
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 10.sp,
-                        lineHeight = 14.sp,
-                        letterSpacing = 0.5.sp,
-                        color = TrenCheckColors.SecondaryText,
-                    )
-                }
-            }
+            Text(
+                text = if (station != null) "$microLabel · ${station.lineCode}" else microLabel,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                letterSpacing = 0.5.sp,
+                color = TrenCheckColors.InactiveNavContent,
+                maxLines = 1,
+            )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = station?.name ?: "Select station",

@@ -57,6 +57,7 @@ import com.trencheck.app.ui.components.FlatStationSheetRow
 import com.trencheck.app.ui.components.MonochromeChip
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.theme.TrenCheckColors
@@ -132,16 +133,19 @@ fun FaresScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Line Selector Pills: LRT-1 (25), LRT-2 (13), MRT-3 (13) (CircleShape, 48.dp min height, 8.dp spacing)
+        // Line Selector Pills with official mini emblems (CircleShape, 48.dp min height, 8.dp spacing)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            RAIL_LINES.forEach { (lineCode, count) ->
+            RAIL_LINES.forEach { (lineCode, _) ->
                 MonochromeChip(
-                    label = "$lineCode ($count)",
+                    label = lineCode,
                     selected = uiState.selectedLineCode == lineCode,
                     onClick = { viewModel.onSelectLine(lineCode) },
+                    leadingIcon = {
+                        TrainLineIcon(lineCode = lineCode, size = 20.dp)
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -306,21 +310,30 @@ private fun OriginSelectorDropdown(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "ORIGIN",
-                style = MaterialTheme.typography.labelSmall,
-                color = TrenCheckColors.SecondaryText,
-            )
-            Text(
-                text = if (origin != null) "${origin.code} · ${origin.name}" else "Select origin station",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                color = TrenCheckColors.PureWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (origin != null) {
+                TrainLineIcon(lineCode = origin.lineCode, size = 26.dp)
+                Spacer(modifier = Modifier.width(10.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ORIGIN",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TrenCheckColors.SecondaryText,
+                )
+                Text(
+                    text = origin?.name ?: "Select origin station",
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp,
+                    color = TrenCheckColors.PureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Spacer(modifier = Modifier.width(8.dp))
         Row(
@@ -556,15 +569,12 @@ private fun FareMatrixRowItem(
         modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = row.destination.code,
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            letterSpacing = 0.4.sp,
-            color = TrenCheckColors.PureWhite,
-            modifier = Modifier.width(48.dp),
+        TrainLineIcon(
+            lineCode = row.destination.lineCode,
+            size = 26.dp,
         )
+
+        Spacer(modifier = Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -736,15 +746,11 @@ private fun SchematicMapStationNode(
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = row.destination.code,
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        letterSpacing = 0.4.sp,
-                        color = TrenCheckColors.PureWhite,
+                    TrainLineIcon(
+                        lineCode = row.destination.lineCode,
+                        size = 26.dp,
                     )
                     Text(
                         text = row.destination.name,
