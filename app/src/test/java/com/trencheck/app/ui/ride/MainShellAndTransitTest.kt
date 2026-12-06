@@ -140,6 +140,13 @@ class MainShellAndTransitTest {
         assertEquals(1_250L, fpjDiscSjt.fareCentavos)
         assertEquals(1_200L, fpjDiscSjt.storedValueFareCentavos)
         assertEquals(1_250L, fpjDiscSjt.sjtFareCentavos)
+
+        // Tapping any station row sets it as new Origin synchronously (< 100ms, Doherty Threshold)
+        vm.onTapStationRow("LRT1-FPJ")
+        assertEquals("LRT1-FPJ", vm.uiState.value.originStationId)
+        val drsFromFpjDiscSjt = vm.uiState.value.fareRows.first { it.destination.id == "LRT1-DRS" }
+        assertEquals(2_750L, drsFromFpjDiscSjt.fareCentavos) // 50% of ₱55.00 SJT
+        assertEquals(24, drsFromFpjDiscSjt.stopCount)
     }
 
     @Test

@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,7 +58,6 @@ import com.trencheck.app.ui.components.MonochromeChip
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
-import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
@@ -88,31 +87,33 @@ fun FaresScreen(
     ) {
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Header + List/Map View Mode Toggle
+        // Header + Pill-Rounded List/Map View Mode Toggle (48.dp height, CircleShape)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Fares & Line Map",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     color = TrenCheckColors.PureWhite,
                 )
                 Text(
-                    text = "Offline station fare table",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Tap any station to set origin",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = TrenCheckColors.SecondaryText,
                 )
             }
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Row(
                 modifier = Modifier
                     .height(48.dp)
-                    .clip(TrenCheckButtonShape)
+                    .clip(CircleShape)
                     .background(TrenCheckColors.CardSurface)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+                    .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -129,9 +130,9 @@ fun FaresScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        // Line Tabs: LRT-1 (25), LRT-2 (13), MRT-3 (13)
+        // Line Selector Pills: LRT-1 (25), LRT-2 (13), MRT-3 (13) (CircleShape, 48.dp min height, 8.dp spacing)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -148,7 +149,7 @@ fun FaresScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Filter Bar: 1-tap Tappable CommuterType Switcher + Stored Value | Single Journey Toggle (48.dp)
+        // Filter Bar: 1-tap CommuterType Pill + Stored Value | Single Journey Pill Toggle (48.dp, CircleShape)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -161,7 +162,7 @@ fun FaresScreen(
                     .background(TrenCheckColors.CardSurface)
                     .border(1.dp, TrenCheckColors.PureWhite, CircleShape)
                     .clickable(onClick = viewModel::onToggleCommuterType)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -169,7 +170,10 @@ fun FaresScreen(
                         CommuterType.REGULAR -> "REGULAR ⇄"
                         CommuterType.DISCOUNTED -> "50% DISC ⇄"
                     },
-                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 11.sp,
+                    letterSpacing = 0.5.sp,
                     color = TrenCheckColors.PureWhite,
                     maxLines = 1,
                 )
@@ -179,9 +183,9 @@ fun FaresScreen(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(TrenCheckButtonShape)
+                    .clip(CircleShape)
                     .background(TrenCheckColors.CardSurface)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+                    .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -204,9 +208,9 @@ fun FaresScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // Full-Width Origin Station Dropdown Card (52.dp height)
+        // Full-Width Pill-Rounded Origin Station Selector Button (CircleShape, 52.dp height)
         OriginSelectorDropdown(
             origin = uiState.originStation,
             onClick = { showOriginPickerSheet = true },
@@ -214,39 +218,33 @@ fun FaresScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Tapped Station Preview Card (shows both Stored Value & SJT fares + Set Origin + Exit Gate)
-        val preview = uiState.previewRow
-        val origin = uiState.originStation
-        if (preview != null && origin != null) {
-            StationFarePreviewCard(
-                origin = origin,
-                row = preview,
-                commuterType = uiState.commuterType,
-                onSetAsOrigin = { viewModel.onSelectOriginStation(preview.destination.id) },
-                onViewExitGate = { onViewStationGate(preview.destination.name) },
-                onDismiss = viewModel::onDismissPreview,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-        }
-
         when (uiState.viewMode) {
             FaresViewMode.LIST -> {
+                // Miller's Law: clean flat rows separated by 1.dp #1F1F1F dividers;
+                // rounded 1.5.dp #FFFFFF outline ONLY on the active ORIGIN row.
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 104.dp),
                 ) {
                     itemsIndexed(
                         items = uiState.fareRows,
                         key = { _, row -> row.destination.id },
-                    ) { _, row ->
+                    ) { index, row ->
                         val isOrigin = row.destination.id == uiState.originStationId
+                        val nextIsOrigin = uiState.fareRows.getOrNull(index + 1)?.destination?.id == uiState.originStationId
+
                         FareMatrixRowItem(
                             row = row,
                             isOrigin = isOrigin,
-                            isPreviewed = row.destination.id == uiState.previewStationId,
-                            onClick = { viewModel.onTapStationRow(row.destination.id) },
+                            onClick = { viewModel.onSelectOriginStation(row.destination.id) },
                         )
+
+                        if (index < uiState.fareRows.lastIndex && !isOrigin && !nextIsOrigin) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = TrenCheckColors.SubtleDivider,
+                            )
+                        }
                     }
                 }
             }
@@ -268,9 +266,8 @@ fun FaresScreen(
                             isFirst = index == 0,
                             isLast = index == uiState.fareRows.lastIndex,
                             isOrigin = row.destination.id == uiState.originStationId,
-                            isPreviewed = row.destination.id == uiState.previewStationId,
                             isHome = row.destination.id == uiState.homeStationId,
-                            onClick = { viewModel.onTapStationRow(row.destination.id) },
+                            onClick = { viewModel.onSelectOriginStation(row.destination.id) },
                         )
                     }
                 }
@@ -301,11 +298,11 @@ private fun OriginSelectorDropdown(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .clip(TrenCheckCardShape)
+            .clip(CircleShape)
             .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
+            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -319,18 +316,29 @@ private fun OriginSelectorDropdown(
                 text = if (origin != null) "${origin.code} · ${origin.name}" else "Select origin station",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = "Change ▾",
-            style = MaterialTheme.typography.labelLarge,
-            color = TrenCheckColors.PureWhite,
-        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "Change",
+                style = MaterialTheme.typography.labelLarge,
+                color = TrenCheckColors.PureWhite,
+            )
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = TrenCheckColors.SecondaryText,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -449,16 +457,20 @@ private fun ViewModePill(
         modifier = Modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
             .fillMaxHeight()
-            .clip(TrenCheckButtonShape)
+            .clip(CircleShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            fontSize = 12.sp,
+            letterSpacing = 0.4.sp,
             color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+            maxLines = 1,
         )
     }
 }
@@ -473,15 +485,18 @@ private fun TicketFilterCell(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-            .clip(TrenCheckButtonShape)
+            .clip(CircleShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            fontSize = 11.sp,
+            letterSpacing = 0.3.sp,
             color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
             maxLines = 1,
         )
@@ -495,10 +510,10 @@ private fun TransferHubPill(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(TrenCheckColors.PureBlack)
-            .border(1.dp, TrenCheckColors.HairlineBorder, RoundedCornerShape(4.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .clip(CircleShape)
+            .background(TrenCheckColors.CardSurface)
+            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
             text = "↔ $transferTarget",
@@ -513,29 +528,42 @@ private fun TransferHubPill(
 private fun FareMatrixRowItem(
     row: StationFareRow,
     isOrigin: Boolean,
-    isPreviewed: Boolean,
     onClick: () -> Unit,
 ) {
-    val isHighlighted = isOrigin || isPreviewed
-    Row(
-        modifier = Modifier
+    val rowModifier = if (isOrigin) {
+        Modifier
             .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .defaultMinSize(minHeight = 56.dp)
             .clip(TrenCheckCardShape)
             .background(TrenCheckColors.CardSurface)
             .border(
-                width = if (isOrigin) 1.5.dp else 1.dp,
-                color = if (isHighlighted) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                width = 1.5.dp,
+                color = TrenCheckColors.PureWhite,
                 shape = TrenCheckCardShape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp)
+    }
+
+    Row(
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = row.destination.code,
-            style = MaterialTheme.typography.titleMedium,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 15.sp,
+            letterSpacing = 0.4.sp,
             color = TrenCheckColors.PureWhite,
-            modifier = Modifier.width(46.dp),
+            modifier = Modifier.width(48.dp),
         )
 
         Column(modifier = Modifier.weight(1f)) {
@@ -545,6 +573,8 @@ private fun FareMatrixRowItem(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             val subtitle = buildList {
                 if (!isOrigin) {
@@ -573,153 +603,11 @@ private fun FareMatrixRowItem(
         } else {
             Text(
                 text = BeepCardEntity.formatPesoFromCentavos(row.fareCentavos),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
                 color = TrenCheckColors.PureWhite,
             )
-        }
-    }
-}
-
-@Composable
-private fun StationFarePreviewCard(
-    origin: StationEntity,
-    row: StationFareRow,
-    commuterType: CommuterType,
-    onSetAsOrigin: () -> Unit,
-    onViewExitGate: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val rateTag = when (commuterType) {
-        CommuterType.REGULAR -> "REGULAR"
-        CommuterType.DISCOUNTED -> "50% DISC"
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(TrenCheckCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.5.dp, TrenCheckColors.PureWhite, TrenCheckCardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${origin.code} → ${row.destination.code} · ${row.stopCount} ${if (row.stopCount == 1) "STOP" else "STOPS"} · $rateTag",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TrenCheckColors.SecondaryText,
-                )
-                Text(
-                    text = "${origin.name} to ${row.destination.name}",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = TrenCheckColors.PureWhite,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(
-                onClick = onDismiss,
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Close preview",
-                    tint = TrenCheckColors.SecondaryText,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(TrenCheckButtonShape)
-                    .background(TrenCheckColors.PureBlack)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = "STORED VALUE",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TrenCheckColors.SecondaryText,
-                )
-                Text(
-                    text = BeepCardEntity.formatPesoFromCentavos(row.storedValueFareCentavos),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TrenCheckColors.PureWhite,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(TrenCheckButtonShape)
-                    .background(TrenCheckColors.PureBlack)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = "SINGLE JOURNEY",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = TrenCheckColors.SecondaryText,
-                )
-                Text(
-                    text = BeepCardEntity.formatPesoFromCentavos(row.sjtFareCentavos),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TrenCheckColors.PureWhite,
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(TrenCheckButtonShape)
-                    .background(TrenCheckColors.PureWhite)
-                    .clickable(onClick = onSetAsOrigin)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Set ${row.destination.code} as Origin",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TrenCheckColors.PureBlack,
-                    maxLines = 1,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(TrenCheckButtonShape)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                    .clickable(onClick = onViewExitGate)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Exit Gate →",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TrenCheckColors.PureWhite,
-                    maxLines = 1,
-                )
-            }
         }
     }
 }
@@ -757,16 +645,15 @@ private fun SchematicMapStationNode(
     isFirst: Boolean,
     isLast: Boolean,
     isOrigin: Boolean,
-    isPreviewed: Boolean,
     isHome: Boolean,
     onClick: () -> Unit,
 ) {
     val isTransfer = row.destination.transferStationId != null
-    val isHighlighted = isOrigin || isPreviewed
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
             .clickable(onClick = onClick)
             .padding(vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -800,12 +687,12 @@ private fun SchematicMapStationNode(
 
             val outerRadius = when {
                 isTransfer -> 9.dp.toPx()
-                isOrigin || isPreviewed -> 8.dp.toPx()
+                isOrigin -> 8.dp.toPx()
                 else -> 6.dp.toPx()
             }
 
             drawCircle(
-                color = if (isOrigin || isPreviewed) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack,
+                color = if (isOrigin) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack,
                 radius = outerRadius,
                 center = Offset(cx, cy),
             )
@@ -817,7 +704,7 @@ private fun SchematicMapStationNode(
             )
             if (isTransfer) {
                 drawCircle(
-                    color = if (isOrigin || isPreviewed) TrenCheckColors.PureBlack else TrenCheckColors.PureWhite,
+                    color = if (isOrigin) TrenCheckColors.PureBlack else TrenCheckColors.PureWhite,
                     radius = 3.5.dp.toPx(),
                     center = Offset(cx, cy),
                 )
@@ -830,11 +717,17 @@ private fun SchematicMapStationNode(
             modifier = Modifier
                 .weight(1f)
                 .clip(TrenCheckCardShape)
-                .background(if (isHighlighted) TrenCheckColors.CardSurface else TrenCheckColors.PureBlack)
-                .border(
-                    width = if (isOrigin) 1.5.dp else if (isPreviewed) 1.dp else 0.dp,
-                    color = if (isHighlighted) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack,
-                    shape = TrenCheckCardShape,
+                .background(if (isOrigin) TrenCheckColors.CardSurface else TrenCheckColors.PureBlack)
+                .then(
+                    if (isOrigin) {
+                        Modifier.border(
+                            width = 1.5.dp,
+                            color = TrenCheckColors.PureWhite,
+                            shape = TrenCheckCardShape,
+                        )
+                    } else {
+                        Modifier
+                    },
                 )
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -894,7 +787,9 @@ private fun SchematicMapStationNode(
             } else {
                 Text(
                     text = BeepCardEntity.formatPesoFromCentavos(row.fareCentavos),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
                     color = TrenCheckColors.PureWhite,
                 )
             }

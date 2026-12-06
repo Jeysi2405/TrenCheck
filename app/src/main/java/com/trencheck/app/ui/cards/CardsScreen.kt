@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -213,9 +214,9 @@ fun CardsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
-                        .clip(TrenCheckButtonShape)
+                        .clip(CircleShape)
                         .background(TrenCheckColors.CardSurface)
-                        .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+                        .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
                         .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -302,10 +303,10 @@ fun CardsScreen(
                 Row(
                     modifier = Modifier
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                        .clip(TrenCheckButtonShape)
+                        .clip(CircleShape)
                         .background(TrenCheckColors.PureWhite)
                         .clickable { showAddCardSheet = true }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -514,7 +515,7 @@ private fun AppUpdateCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = TrenCheckButtonShape,
+            shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = TrenCheckColors.PureWhite,
                 contentColor = TrenCheckColors.PureBlack,
@@ -788,7 +789,7 @@ private fun UpdateSecondaryButton(
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.height(50.dp),
-        shape = TrenCheckButtonShape,
+        shape = CircleShape,
         border = BorderStroke(1.dp, TrenCheckColors.PureWhite),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = TrenCheckColors.PureBlack,
@@ -812,7 +813,7 @@ private fun ModeCell(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-            .clip(TrenCheckButtonShape)
+            .clip(CircleShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -918,11 +919,11 @@ private fun BeepCardManagerRow(
             Row(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clip(TrenCheckButtonShape)
+                    .clip(CircleShape)
                     .background(TrenCheckColors.PureBlack)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+                    .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
                     .clickable(onClick = onReloadOrSync)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {

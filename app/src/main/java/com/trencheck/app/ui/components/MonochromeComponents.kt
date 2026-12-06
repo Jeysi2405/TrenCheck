@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -74,7 +75,7 @@ fun MonochromePrimaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(52.dp),
-        shape = TrenCheckButtonShape,
+        shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = TrenCheckColors.PureWhite,
             contentColor = TrenCheckColors.PureBlack,
@@ -105,7 +106,7 @@ fun MonochromeOutlinedButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(52.dp),
-        shape = TrenCheckButtonShape,
+        shape = CircleShape,
         border = BorderStroke(
             width = 1.dp,
             color = if (enabled) TrenCheckColors.HairlineBorder else TrenCheckColors.DisabledContent,
@@ -269,16 +270,16 @@ fun MonochromeChip(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .clip(TrenCheckChipShape)
+            .clip(CircleShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .border(
                 width = 1.dp,
                 color = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                shape = TrenCheckChipShape,
+                shape = CircleShape,
             )
             .semantics { this.selected = selected }
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
