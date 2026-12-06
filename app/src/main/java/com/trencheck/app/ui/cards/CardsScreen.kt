@@ -71,8 +71,10 @@ import com.trencheck.app.data.update.ReleaseInfo
 import com.trencheck.app.ui.components.BalanceSyncModalSheet
 import com.trencheck.app.ui.components.MonochromeOptionCard
 import com.trencheck.app.ui.components.MonochromePrimaryButton
+import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.StationPickerModalSheet
+import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.components.filterPesoText
@@ -567,16 +569,15 @@ private fun UpdatePromptModalSheet(
     ModalBottomSheet(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         sheetState = sheetState,
+        shape = TrenCheckBottomSheetShape,
         containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrenCheckColors.CardSurface)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1022,16 +1023,15 @@ private fun CardEditorModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = TrenCheckColors.PureBlack,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,12 +25,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,25 +54,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
+import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.domain.geofence.StopAlertState
 import com.trencheck.app.ui.components.BalanceSyncModalSheet
 import com.trencheck.app.ui.components.MonochromeOptionCard
 import com.trencheck.app.ui.components.MonochromePrimaryButton
-import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.StationPickerModalSheet
+import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.components.TrenCheckLogo
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.theme.CodaFontFamily
+import com.trencheck.app.ui.theme.TomorrowFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 
 @Composable
@@ -120,11 +127,11 @@ fun RideScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = 14.dp,
-                bottom = 96.dp,
+                bottom = 104.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Top Status Row: TrenCheckLogo + Wordmark + CommuterType pill
+            // 1. Top Bar: Logo (28.dp) + TrenCheck (20.sp Tomorrow Bold) + CommuterType pill
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -135,10 +142,13 @@ fun RideScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TrenCheckLogo(size = 34.dp, contentDescriptionText = "TrenCheck")
+                        TrenCheckLogo(size = 28.dp, contentDescriptionText = "TrenCheck")
                         Text(
                             text = "TrenCheck",
-                            style = MaterialTheme.typography.titleLarge,
+                            fontFamily = TomorrowFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 24.sp,
                             color = TrenCheckColors.PureWhite,
                         )
                     }
@@ -153,27 +163,20 @@ fun RideScreen(
                     ) {
                         Text(
                             text = when (uiState.preferences.commuterType) {
-                                CommuterType.REGULAR -> "REGULAR"
-                                CommuterType.DISCOUNTED -> "DISCOUNTED 50%"
+                                CommuterType.REGULAR -> "REGULAR ⇄"
+                                CommuterType.DISCOUNTED -> "50% DISC ⇄"
                             },
-                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = CodaFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
                             color = TrenCheckColors.PureWhite,
                         )
                     }
                 }
             }
 
-            // Active Stop Alert Tracking Banner (if active or triggered)
-            if (uiState.stopAlertState.isActive || uiState.stopAlertState.alertTriggered) {
-                item {
-                    StopAlertActiveBanner(
-                        alertState = uiState.stopAlertState,
-                        onCancel = viewModel::onCancelStopAlert,
-                    )
-                }
-            }
-
-            // Inline Location Permission Request Banner (non-blocking)
+            // Inline Location Permission Request Banner (non-blocking, only when needed)
             if (uiState.needsLocationPermissionPrompt) {
                 item {
                     LocationPermissionInlineBanner(
@@ -190,9 +193,9 @@ fun RideScreen(
                 }
             }
 
-            // Active Card / Ticket Status Card
+            // 2. Compact Ticket & Card Strip
             item {
-                TicketStatusCard(
+                TicketStatusStrip(
                     ticketMode = uiState.preferences.defaultTicketMode,
                     commuterType = uiState.preferences.commuterType,
                     activeCard = uiState.activeBeepCard,
@@ -202,57 +205,54 @@ fun RideScreen(
                 )
             }
 
-            // Trip Planner & Fare Resolver Card
+            // 3. Uncluttered Trip & Fare Card
             item {
-                TripPlannerCard(
+                TripAndFareCard(
                     origin = uiState.originStation,
                     destination = uiState.destinationStation,
                     resolvedFare = uiState.resolvedFare,
+                    stopAlertState = uiState.stopAlertState,
                     onPickOrigin = { showOriginPicker = true },
                     onPickDestination = { showDestinationPicker = true },
                     onSwap = viewModel::onSwapStations,
                     onViewExitGate = {
                         uiState.destinationStation?.let { onViewDestinationGate(it.name) }
                     },
+                    onCancelStopAlert = viewModel::onCancelStopAlert,
                 )
             }
 
-            // Primary & Secondary Action Buttons
+            // 4. Balanced Side-by-Side Action Row (48.dp height)
             item {
                 val resolved = uiState.resolvedFare
                 val fareLabel = resolved?.let {
                     BeepCardEntity.formatPesoFromCentavos(it.finalFareCentavos)
                 } ?: "₱0.00"
+                val needsBeepCard = uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD &&
+                    uiState.activeBeepCard == null
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val primaryCtaText = when (uiState.preferences.defaultTicketMode) {
-                        TicketMode.BEEP_CARD -> "Log Trip & Deduct $fareLabel"
-                        TicketMode.SJT -> "Log SJT Trip ($fareLabel)"
-                    }
-
-                    MonochromePrimaryButton(
-                        text = primaryCtaText,
-                        onClick = viewModel::onLogTrip,
-                        enabled = uiState.canLogTrip,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val alertActive = uiState.stopAlertState.isActive
                     OutlinedButton(
                         onClick = {
-                            if (uiState.stopAlertState.isActive) {
+                            if (alertActive) {
                                 viewModel.onCancelStopAlert()
                             } else {
                                 viewModel.onStartStopAlertClicked()
                             }
                         },
-                        enabled = uiState.canStartStopAlert || uiState.stopAlertState.isActive,
+                        enabled = uiState.canStartStopAlert || alertActive,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
+                            .weight(1f)
+                            .height(48.dp),
                         shape = TrenCheckButtonShape,
                         border = BorderStroke(
                             width = 1.dp,
-                            color = if (uiState.canStartStopAlert || uiState.stopAlertState.isActive) {
+                            color = if (uiState.canStartStopAlert || alertActive) {
                                 TrenCheckColors.PureWhite
                             } else {
                                 TrenCheckColors.HairlineBorder
@@ -264,33 +264,63 @@ fun RideScreen(
                             disabledContainerColor = TrenCheckColors.PureBlack,
                             disabledContentColor = TrenCheckColors.DisabledContent,
                         ),
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Vibration,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(16.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (uiState.stopAlertState.isActive) {
-                                "Cancel Stop Alert"
+                            text = if (alertActive) "Cancel Alert" else "Stop Alert",
+                            fontFamily = TomorrowFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            if (needsBeepCard) {
+                                showQuickAddCardSheet = true
                             } else {
-                                "Start Stop Alert"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
+                                viewModel.onLogTrip()
+                            }
+                        },
+                        enabled = needsBeepCard || uiState.canLogTrip,
+                        modifier = Modifier
+                            .weight(1.25f)
+                            .height(48.dp),
+                        shape = TrenCheckButtonShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = TrenCheckColors.PureWhite,
+                            contentColor = TrenCheckColors.PureBlack,
+                            disabledContainerColor = TrenCheckColors.HairlineBorder,
+                            disabledContentColor = TrenCheckColors.SecondaryText,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 14.dp),
+                    ) {
+                        Text(
+                            text = if (needsBeepCard) "+ Add Card" else "Log Trip · $fareLabel",
+                            fontFamily = TomorrowFontFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            maxLines = 1,
                         )
                     }
                 }
             }
         }
 
-        // Snackbar positioned above floating nav bar
+        // Snackbar positioned cleanly above floating nav bar
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 92.dp),
+                .padding(bottom = 96.dp),
         ) { data ->
             Snackbar(
                 containerColor = TrenCheckColors.PureWhite,
@@ -299,7 +329,7 @@ fun RideScreen(
             ) {
                 Text(
                     text = data.visuals.message,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = TrenCheckColors.PureBlack,
                 )
             }
@@ -343,10 +373,6 @@ fun RideScreen(
                 viewModel.onSelectCommuterType(type)
                 showCommuterTypeSheet = false
             },
-            onOpenAllSettings = {
-                showCommuterTypeSheet = false
-                onOpenCardsSettings()
-            },
             onDismiss = { showCommuterTypeSheet = false },
         )
     }
@@ -363,7 +389,7 @@ fun RideScreen(
 }
 
 @Composable
-private fun TicketStatusCard(
+private fun TicketStatusStrip(
     ticketMode: TicketMode,
     commuterType: CommuterType,
     activeCard: BeepCardEntity?,
@@ -377,12 +403,13 @@ private fun TicketStatusCard(
             .clip(TrenCheckCardShape)
             .background(TrenCheckColors.CardSurface)
             .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-            .padding(16.dp),
+            .padding(12.dp),
     ) {
-        // 1-tap TicketMode Segmented Toggle
+        // 36.dp Segmented Mode Switcher
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .height(36.dp)
                 .clip(TrenCheckButtonShape)
                 .background(TrenCheckColors.PureBlack)
                 .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
@@ -393,17 +420,21 @@ private fun TicketStatusCard(
                 label = "Beep Card",
                 selected = ticketMode == TicketMode.BEEP_CARD,
                 onClick = { onToggleTicketMode(TicketMode.BEEP_CARD) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             )
             SegmentedToggleCell(
                 label = "SJT (No Card)",
                 selected = ticketMode == TicketMode.SJT,
                 onClick = { onToggleTicketMode(TicketMode.SJT) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         when (ticketMode) {
             TicketMode.BEEP_CARD -> {
@@ -413,62 +444,59 @@ private fun TicketStatusCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
-                            Text(
-                                text = activeCard.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TrenCheckColors.SecondaryText,
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = activeCard.formattedBalance(),
-                                style = MaterialTheme.typography.displaySmall,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                        }
+                        Text(
+                            text = activeCard.label,
+                            fontFamily = CodaFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.sp,
+                            color = TrenCheckColors.SecondaryText,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
 
                         Row(
-                            modifier = Modifier
-                                .clip(TrenCheckButtonShape)
-                                .background(TrenCheckColors.PureBlack)
-                                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                                .clickable(onClick = onSyncBalance)
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Sync,
-                                contentDescription = null,
-                                tint = TrenCheckColors.PureWhite,
-                                modifier = Modifier.size(16.dp),
+                            Text(
+                                text = activeCard.formattedBalance(),
+                                fontFamily = TomorrowFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                color = TrenCheckColors.PureWhite,
                             )
                             Text(
-                                text = "Sync / Adjust",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "Sync",
+                                fontFamily = CodaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
                                 color = TrenCheckColors.PureWhite,
+                                modifier = Modifier
+                                    .clip(TrenCheckButtonShape)
+                                    .background(TrenCheckColors.PureBlack)
+                                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+                                    .clickable(onClick = onSyncBalance)
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                     }
 
                     if (activeCard.isLowBalance) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "! Low balance (≤ ${BeepCardEntity.formatPesoFromCentavos(activeCard.lowBalanceThresholdCentavos)}). Reload before entering.",
+                            fontFamily = CodaFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 11.sp,
+                            color = TrenCheckColors.PureWhite,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(TrenCheckButtonShape)
                                 .background(TrenCheckColors.PureBlack)
                                 .border(1.dp, TrenCheckColors.PureWhite, TrenCheckButtonShape)
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "! Low balance (threshold ${BeepCardEntity.formatPesoFromCentavos(activeCard.lowBalanceThresholdCentavos)}). Reload before entering.",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                        }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
                     }
                 } else {
                     Row(
@@ -476,38 +504,28 @@ private fun TicketStatusCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "No Beep Card Saved",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Add a card to deduct stored-value fares.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TrenCheckColors.SecondaryText,
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Row(
+                        Text(
+                            text = "No card linked — tap + Add Card or switch to SJT",
+                            fontFamily = CodaFontFamily,
+                            fontWeight = FontWeight.Normal,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = TrenCheckColors.SecondaryText,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Box(
                             modifier = Modifier
-                                .clip(TrenCheckButtonShape)
+                                .clip(CircleShape)
                                 .background(TrenCheckColors.PureWhite)
                                 .clickable(onClick = onAddCard)
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
+                                .padding(horizontal = 10.dp, vertical = 5.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = null,
-                                tint = TrenCheckColors.PureBlack,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Add Beep Card",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "+ Add Card",
+                                fontFamily = CodaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
                                 color = TrenCheckColors.PureBlack,
                             )
                         }
@@ -521,8 +539,10 @@ private fun TicketStatusCard(
                     CommuterType.DISCOUNTED -> "50% Discounted"
                 }
                 Text(
-                    text = "Single Journey Ticket mode. Fares reflect $rateLabel teller rates. Card balance will not be deducted.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "SJT mode · $rateLabel teller rate. No Beep card deduction.",
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
                     color = TrenCheckColors.SecondaryText,
                 )
             }
@@ -541,27 +561,31 @@ private fun SegmentedToggleCell(
         modifier = modifier
             .clip(TrenCheckButtonShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack)
-            .clickable(onClick = onClick)
-            .padding(vertical = 9.dp),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            fontFamily = CodaFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
             color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun TripPlannerCard(
+private fun TripAndFareCard(
     origin: StationEntity?,
     destination: StationEntity?,
-    resolvedFare: com.trencheck.app.data.repository.ResolvedTripFare?,
+    resolvedFare: ResolvedTripFare?,
+    stopAlertState: StopAlertState,
     onPickOrigin: () -> Unit,
     onPickDestination: () -> Unit,
     onSwap: () -> Unit,
     onViewExitGate: () -> Unit,
+    onCancelStopAlert: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -571,39 +595,35 @@ private fun TripPlannerCard(
             .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
             .padding(16.dp),
     ) {
-        Text(
-            text = "TRIP PLANNER",
-            style = MaterialTheme.typography.labelMedium,
-            color = TrenCheckColors.SecondaryText,
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StationSelectorField(
-                    label = "FROM",
+        // Borderless FROM / TO rows with floating 36.dp circular Swap button on right of divider
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                BorderlessStationRow(
+                    microLabel = "FROM",
                     station = origin,
                     onClick = onPickOrigin,
+                    trailingReserve = 44.dp,
                 )
-                StationSelectorField(
-                    label = "TO",
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    thickness = 1.dp,
+                    color = TrenCheckColors.HairlineBorder,
+                )
+
+                BorderlessStationRow(
+                    microLabel = "TO",
                     station = destination,
                     onClick = onPickDestination,
+                    trailingReserve = 44.dp,
                 )
             }
 
             IconButton(
                 onClick = onSwap,
                 modifier = Modifier
-                    .size(44.dp)
+                    .align(Alignment.CenterEnd)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .background(TrenCheckColors.PureBlack)
                     .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape),
@@ -612,6 +632,7 @@ private fun TripPlannerCard(
                     imageVector = Icons.Rounded.SwapVert,
                     contentDescription = "Swap origin and destination",
                     tint = TrenCheckColors.PureWhite,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -620,175 +641,165 @@ private fun TripPlannerCard(
         HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
         Spacer(modifier = Modifier.height(14.dp))
 
+        // Clean Fare Footer
         if (resolvedFare != null && resolvedFare.origin.id != resolvedFare.destination.id) {
+            val modeText = when (resolvedFare.ticketMode) {
+                TicketMode.BEEP_CARD -> "Stored Value"
+                TicketMode.SJT -> "Single Journey"
+            }
+            val stopsLabel = "${resolvedFare.stopCount} ${if (resolvedFare.stopCount == 1) "stop" else "stops"}"
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${resolvedFare.lineSummary} · ${resolvedFare.stopCount} ${if (resolvedFare.stopCount == 1) "STOP" else "STOPS"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TrenCheckColors.SecondaryText,
+                        text = BeepCardEntity.formatPesoFromCentavos(resolvedFare.finalFareCentavos),
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 32.sp,
+                        lineHeight = 36.sp,
+                        color = TrenCheckColors.PureWhite,
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = BeepCardEntity.formatPesoFromCentavos(resolvedFare.finalFareCentavos),
-                        style = MaterialTheme.typography.displaySmall,
-                        color = TrenCheckColors.PureWhite,
+                        text = "$stopsLabel · $modeText",
+                        fontFamily = CodaFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.sp,
+                        color = TrenCheckColors.SecondaryText,
                     )
                 }
 
-                Column(horizontalAlignment = Alignment.End) {
-                    val modeTag = when (resolvedFare.ticketMode) {
-                        TicketMode.BEEP_CARD -> "STORED VALUE"
-                        TicketMode.SJT -> "SJT RATE"
-                    }
-                    MonochromeTag(text = modeTag)
-                    Spacer(modifier = Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(TrenCheckColors.PureBlack)
+                        .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                        .clickable(onClick = onViewExitGate)
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                ) {
                     Text(
                         text = "Exit Gate →",
-                        style = MaterialTheme.typography.labelLarge,
+                        fontFamily = CodaFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
                         color = TrenCheckColors.PureWhite,
-                        modifier = Modifier
-                            .clickable(onClick = onViewExitGate)
-                            .padding(vertical = 2.dp),
                     )
                 }
             }
 
             if (resolvedFare.transferNotes.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                resolvedFare.transferNotes.forEach { note ->
-                    Text(
-                        text = note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TrenCheckColors.SecondaryText,
-                    )
-                }
-            }
-
-            val trigger = resolvedFare.alertTriggerStation
-            if (trigger != null) {
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = if (trigger.id == resolvedFare.destination.id) {
-                        "Stop alert triggers approaching ${resolvedFare.destination.name}."
-                    } else {
-                        "Stop alert triggers at ${trigger.name} (1 stop ahead)."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
+                    text = resolvedFare.transferNotes.first(),
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 11.sp,
                     color = TrenCheckColors.SecondaryText,
                 )
             }
         } else {
             Text(
                 text = "Select different origin and destination stations.",
-                style = MaterialTheme.typography.bodyMedium,
+                fontFamily = CodaFontFamily,
+                fontSize = 12.sp,
                 color = TrenCheckColors.SecondaryText,
             )
+        }
+
+        // Stop Alert Status Bar — ONLY rendered when active or triggered
+        if (stopAlertState.isActive || stopAlertState.alertTriggered) {
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            val triggerName = stopAlertState.triggerStation?.name ?: "destination"
+            val alertLine = if (stopAlertState.alertTriggered) {
+                "Approaching $triggerName · Prepare to exit"
+            } else {
+                val distSuffix = stopAlertState.distanceToTriggerMeters?.let { " (${it}m)" }.orEmpty()
+                "Alert active · 1 stop before: $triggerName$distSuffix"
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = alertLine,
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = TrenCheckColors.PureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Cancel",
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    color = TrenCheckColors.SecondaryText,
+                    modifier = Modifier.clickable(onClick = onCancelStopAlert),
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun StationSelectorField(
-    label: String,
+private fun BorderlessStationRow(
+    microLabel: String,
     station: StationEntity?,
     onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(TrenCheckButtonShape)
-            .background(TrenCheckColors.PureBlack)
-            .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = TrenCheckColors.SecondaryText,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = station?.name ?: "Select station",
-                style = MaterialTheme.typography.titleSmall,
-                color = TrenCheckColors.PureWhite,
-            )
-        }
-        if (station != null) {
-            MonochromeTag(text = "${station.lineCode} · ${station.code}")
-        }
-    }
-}
-
-@Composable
-private fun StopAlertActiveBanner(
-    alertState: StopAlertState,
-    onCancel: () -> Unit,
+    trailingReserve: androidx.compose.ui.unit.Dp,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TrenCheckCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.5.dp, TrenCheckColors.PureWhite, TrenCheckCardShape)
-            .padding(14.dp),
+            .clickable(onClick = onClick)
+            .padding(end = trailingReserve, top = 2.dp, bottom = 2.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Vibration,
-                    contentDescription = null,
-                    tint = TrenCheckColors.PureWhite,
-                    modifier = Modifier.size(18.dp),
-                )
+            Text(
+                text = microLabel,
+                fontFamily = CodaFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 10.sp,
+                lineHeight = 13.sp,
+                color = TrenCheckColors.InactiveNavContent,
+            )
+            if (station != null) {
                 Text(
-                    text = if (alertState.alertTriggered) "ALERT TRIGGERED" else "STOP ALERT ACTIVE",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TrenCheckColors.PureWhite,
+                    text = "${station.lineCode} · ${station.code}",
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = TrenCheckColors.SecondaryText,
                 )
             }
-
-            Text(
-                text = "Cancel Alert",
-                style = MaterialTheme.typography.labelLarge,
-                color = TrenCheckColors.PureBlack,
-                modifier = Modifier
-                    .clip(TrenCheckButtonShape)
-                    .background(TrenCheckColors.PureWhite)
-                    .clickable(onClick = onCancel)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-            )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(3.dp))
         Text(
-            text = alertState.statusMessage,
-            style = MaterialTheme.typography.bodyMedium,
+            text = station?.name ?: "Select station",
+            fontFamily = TomorrowFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 18.sp,
+            lineHeight = 22.sp,
             color = TrenCheckColors.PureWhite,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
-        alertState.distanceToTriggerMeters?.let { meters ->
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Distance to alert station: ${meters}m",
-                style = MaterialTheme.typography.bodySmall,
-                color = TrenCheckColors.SecondaryText,
-            )
-        }
     }
 }
 
@@ -818,11 +829,11 @@ private fun LocationPermissionInlineBanner(
                     imageVector = Icons.Rounded.MyLocation,
                     contentDescription = null,
                     tint = TrenCheckColors.PureWhite,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
                 Text(
                     text = "Location Required for Stop Alert",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     color = TrenCheckColors.PureWhite,
                 )
             }
@@ -840,7 +851,7 @@ private fun LocationPermissionInlineBanner(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Allow location access to detect when you reach 1 station before your stop. Fare lookup works offline without it.",
+            text = "Allow location access to vibrate 1 station before your stop. Fare lookup works offline without it.",
             style = MaterialTheme.typography.bodySmall,
             color = TrenCheckColors.SecondaryText,
         )
@@ -858,28 +869,28 @@ private fun LocationPermissionInlineBanner(
 private fun CommuterTypeQuickSheet(
     currentType: CommuterType,
     onSelectType: (CommuterType) -> Unit,
-    onOpenAllSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = TrenCheckColors.PureBlack,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "Commuter Fare Type",
-                style = MaterialTheme.typography.titleLarge,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
                 color = TrenCheckColors.PureWhite,
             )
             MonochromeOptionCard(
@@ -895,15 +906,6 @@ private fun CommuterTypeQuickSheet(
                 badge = "50% OFF",
                 selected = currentType == CommuterType.DISCOUNTED,
                 onClick = { onSelectType(CommuterType.DISCOUNTED) },
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Manage Cards & Settings →",
-                style = MaterialTheme.typography.labelLarge,
-                color = TrenCheckColors.PureWhite,
-                modifier = Modifier
-                    .clickable(onClick = onOpenAllSettings)
-                    .padding(vertical = 6.dp),
             )
         }
     }
@@ -923,21 +925,22 @@ private fun QuickAddBeepCardSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = TrenCheckColors.PureBlack,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
                 text = "Add Beep Card",
-                style = MaterialTheme.typography.titleLarge,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp,
                 color = TrenCheckColors.PureWhite,
             )
             OutlinedTextField(
@@ -951,8 +954,8 @@ private fun QuickAddBeepCardSheet(
                     focusedTextColor = TrenCheckColors.PureWhite,
                     unfocusedTextColor = TrenCheckColors.PureWhite,
                     cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.CardSurface,
-                    unfocusedContainerColor = TrenCheckColors.CardSurface,
+                    focusedContainerColor = TrenCheckColors.PureBlack,
+                    unfocusedContainerColor = TrenCheckColors.PureBlack,
                     focusedBorderColor = TrenCheckColors.PureWhite,
                     unfocusedBorderColor = TrenCheckColors.HairlineBorder,
                 ),
@@ -976,8 +979,8 @@ private fun QuickAddBeepCardSheet(
                     focusedTextColor = TrenCheckColors.PureWhite,
                     unfocusedTextColor = TrenCheckColors.PureWhite,
                     cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.CardSurface,
-                    unfocusedContainerColor = TrenCheckColors.CardSurface,
+                    focusedContainerColor = TrenCheckColors.PureBlack,
+                    unfocusedContainerColor = TrenCheckColors.PureBlack,
                     focusedBorderColor = TrenCheckColors.PureWhite,
                     unfocusedBorderColor = TrenCheckColors.HairlineBorder,
                 ),

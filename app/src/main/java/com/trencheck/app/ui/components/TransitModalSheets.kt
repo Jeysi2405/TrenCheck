@@ -5,10 +5,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,13 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,16 +44,174 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.theme.CodaFontFamily
+import com.trencheck.app.ui.theme.TomorrowFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
+
+@Composable
+fun CompactSheetSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .clip(TrenCheckButtonShape)
+            .background(TrenCheckColors.PureBlack)
+            .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Search,
+            contentDescription = null,
+            tint = TrenCheckColors.SecondaryText,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Box(
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = TrenCheckColors.SecondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 13.sp,
+                    color = TrenCheckColors.PureWhite,
+                ),
+                cursorBrush = SolidColor(TrenCheckColors.PureWhite),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (value.isNotEmpty()) {
+            IconButton(
+                onClick = { onValueChange("") },
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Clear search",
+                    tint = TrenCheckColors.PureWhite,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun FlatStationSheetRow(
+    station: StationEntity,
+    isSelected: Boolean,
+    showLineTag: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
+            .background(if (isSelected) TrenCheckColors.SelectedCardSurface else TrenCheckColors.CardSurface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.width(52.dp)) {
+            Text(
+                text = station.code,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                lineHeight = 18.sp,
+                color = TrenCheckColors.PureWhite,
+            )
+            if (showLineTag) {
+                Text(
+                    text = station.lineCode,
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = TrenCheckColors.InactiveNavContent,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(10.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = station.name,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            val subtitle = when {
+                station.transferNote != null -> "↔ ${station.transferNote}"
+                station.segmentNote != null -> station.segmentNote
+                else -> null
+            }
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    fontFamily = CodaFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    color = TrenCheckColors.SecondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        if (isSelected) {
+            Spacer(modifier = Modifier.width(10.dp))
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = "Selected",
+                tint = TrenCheckColors.PureWhite,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,153 +243,96 @@ fun StationPickerModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = TrenCheckColors.PureBlack,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.84f)
-                .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .fillMaxHeight(0.84f),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TrenCheckColors.PureWhite,
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = TrenCheckColors.PureWhite,
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it.take(40) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = TrenCheckButtonShape,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = TrenCheckColors.SecondaryText,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
-                                tint = TrenCheckColors.PureWhite,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                },
-                placeholder = {
-                    Text(
-                        text = "Search station or code",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TrenCheckColors.SecondaryText,
-                    )
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TrenCheckColors.PureWhite,
-                    unfocusedTextColor = TrenCheckColors.PureWhite,
-                    cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.CardSurface,
-                    unfocusedContainerColor = TrenCheckColors.CardSurface,
-                    focusedBorderColor = TrenCheckColors.PureWhite,
-                    unfocusedBorderColor = TrenCheckColors.HairlineBorder,
-                ),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
+            // Header + search + line chips
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(horizontal = 20.dp),
             ) {
-                LINE_FILTERS.forEach { lineCode ->
-                    val label = lineCode ?: "ALL"
-                    MonochromeChip(
-                        label = label,
-                        selected = selectedLine == lineCode,
-                        onClick = { selectedLine = lineCode },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = TrenCheckColors.PureWhite,
                     )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.SecondaryText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                CompactSheetSearchBar(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it.take(40) },
+                    placeholder = "Search station or code",
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LINE_FILTERS.forEach { lineCode ->
+                        MonochromeChip(
+                            label = lineCode ?: "ALL",
+                            selected = selectedLine == lineCode,
+                            onClick = { selectedLine = lineCode },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(filtered, key = { it.id }) { station ->
-                    val isSelected = station.id == selectedStationId
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(TrenCheckCardShape)
-                            .background(TrenCheckColors.CardSurface)
-                            .border(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                                shape = TrenCheckCardShape,
-                            )
-                            .clickable {
-                                onSelectStation(station)
-                                onDismiss()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.width(56.dp)) {
-                            Text(
-                                text = station.code,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                            MonochromeTag(text = station.lineCode, inverted = isSelected)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = station.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                            val note = station.transferNote ?: station.segmentNote
-                            if (note != null) {
-                                Text(
-                                    text = note,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TrenCheckColors.SecondaryText,
-                                )
-                            }
-                        }
-                        MonochromeCheckIndicator(selected = isSelected)
+                itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                    FlatStationSheetRow(
+                        station = station,
+                        isSelected = station.id == selectedStationId,
+                        showLineTag = true,
+                        onClick = {
+                            onSelectStation(station)
+                            onDismiss()
+                        },
+                    )
+                    if (index < filtered.lastIndex) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = TrenCheckColors.SubtleDivider,
+                        )
                     }
                 }
             }
@@ -251,16 +357,15 @@ fun BalanceSyncModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = TrenCheckColors.PureBlack,
+        shape = TrenCheckBottomSheetShape,
+        containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(horizontal = 20.dp, vertical = 20.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -270,7 +375,9 @@ fun BalanceSyncModalSheet(
                 Column {
                     Text(
                         text = "Sync / Reload Balance",
-                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     Text(
@@ -279,11 +386,15 @@ fun BalanceSyncModalSheet(
                         color = TrenCheckColors.SecondaryText,
                     )
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(32.dp),
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
-                        tint = TrenCheckColors.PureWhite,
+                        tint = TrenCheckColors.SecondaryText,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }
@@ -348,8 +459,8 @@ fun BalanceSyncModalSheet(
                     focusedTextColor = TrenCheckColors.PureWhite,
                     unfocusedTextColor = TrenCheckColors.PureWhite,
                     cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.CardSurface,
-                    unfocusedContainerColor = TrenCheckColors.CardSurface,
+                    focusedContainerColor = TrenCheckColors.PureBlack,
+                    unfocusedContainerColor = TrenCheckColors.PureBlack,
                     focusedBorderColor = TrenCheckColors.PureWhite,
                     unfocusedBorderColor = TrenCheckColors.HairlineBorder,
                 ),

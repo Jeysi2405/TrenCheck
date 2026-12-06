@@ -18,10 +18,11 @@ private val GoogleFontProvider = GoogleFont.Provider(
 )
 
 private val TomorrowGoogleFont = GoogleFont("Tomorrow")
+private val CodaGoogleFont = GoogleFont("Coda")
 
 /**
- * Google Font "Tomorrow" via com.google.android.gms.fonts downloadable font provider
- * with synchronous local system fallback for offline-first launches and previews.
+ * Primary display/heading font ("Tomorrow") for app header, screen & sheet titles,
+ * large ₱ fare amounts, Beep card balances, station names, station codes, and primary CTA labels.
  */
 val TomorrowFontFamily = FontFamily(
     GoogleFontEntry(
@@ -44,7 +45,7 @@ val TomorrowFontFamily = FontFamily(
         fontProvider = GoogleFontProvider,
         weight = FontWeight.Bold,
     ),
-    // Local fallback entries when offline or Play Services fonts are unavailable
+    // Local fallback when offline / GMS unavailable
     Font(
         familyName = DeviceFontFamilyName("sans-serif"),
         weight = FontWeight.Normal,
@@ -63,6 +64,64 @@ val TomorrowFontFamily = FontFamily(
     ),
 )
 
+/**
+ * Secondary supporting font ("Coda") for micro-labels, status badges/pills,
+ * helper subtitles, search placeholders, and bottom navigation labels.
+ */
+val CodaFontFamily = FontFamily(
+    GoogleFontEntry(
+        googleFont = CodaGoogleFont,
+        fontProvider = GoogleFontProvider,
+        weight = FontWeight.Normal,
+    ),
+    GoogleFontEntry(
+        googleFont = CodaGoogleFont,
+        fontProvider = GoogleFontProvider,
+        weight = FontWeight.Medium,
+    ),
+    GoogleFontEntry(
+        googleFont = CodaGoogleFont,
+        fontProvider = GoogleFontProvider,
+        weight = FontWeight.SemiBold,
+    ),
+    GoogleFontEntry(
+        googleFont = CodaGoogleFont,
+        fontProvider = GoogleFontProvider,
+        weight = FontWeight.Bold,
+    ),
+    GoogleFontEntry(
+        googleFont = CodaGoogleFont,
+        fontProvider = GoogleFontProvider,
+        weight = FontWeight.ExtraBold,
+    ),
+    // Local fallback when offline / GMS unavailable
+    Font(
+        familyName = DeviceFontFamilyName("sans-serif"),
+        weight = FontWeight.Normal,
+    ),
+    Font(
+        familyName = DeviceFontFamilyName("sans-serif-medium"),
+        weight = FontWeight.Medium,
+    ),
+    Font(
+        familyName = DeviceFontFamilyName("sans-serif-medium"),
+        weight = FontWeight.SemiBold,
+    ),
+    Font(
+        familyName = DeviceFontFamilyName("sans-serif"),
+        weight = FontWeight.Bold,
+    ),
+    Font(
+        familyName = DeviceFontFamilyName("sans-serif"),
+        weight = FontWeight.ExtraBold,
+    ),
+)
+
+/**
+ * Dual-font Material 3 typography scale:
+ * - TomorrowFontFamily: displayLarge..titleMedium (large/primary text)
+ * - CodaFontFamily: titleSmall..labelSmall (small/supporting text)
+ */
 val TrenCheckTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = TomorrowFontFamily,
@@ -81,8 +140,8 @@ val TrenCheckTypography = Typography(
     displaySmall = TextStyle(
         fontFamily = TomorrowFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
+        fontSize = 32.sp,
+        lineHeight = 38.sp,
     ),
     headlineLarge = TextStyle(
         fontFamily = TomorrowFontFamily,
@@ -117,49 +176,49 @@ val TrenCheckTypography = Typography(
         letterSpacing = 0.1.sp,
     ),
     titleSmall = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = CodaFontFamily,
+        fontWeight = FontWeight.Bold,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.2.sp,
+        letterSpacing = 0.1.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = TomorrowFontFamily,
+        fontFamily = CodaFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
+        fontSize = 15.sp,
+        lineHeight = 21.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = TomorrowFontFamily,
+        fontFamily = CodaFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = TomorrowFontFamily,
+        fontFamily = CodaFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.4.sp,
+        fontFamily = CodaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.3.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
+        fontFamily = CodaFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 11.sp,
+        lineHeight = 15.sp,
+        letterSpacing = 0.4.sp,
     ),
     labelSmall = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 14.sp,
-        letterSpacing = 0.6.sp,
+        fontFamily = CodaFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 10.sp,
+        lineHeight = 13.sp,
+        letterSpacing = 0.5.sp,
     ),
 )

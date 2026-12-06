@@ -31,12 +31,36 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.trencheck.app.ui.theme.TomorrowFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 
-val TrenCheckCardShape = RoundedCornerShape(10.dp)
-val TrenCheckButtonShape = RoundedCornerShape(8.dp)
-val TrenCheckChipShape = RoundedCornerShape(6.dp)
+val TrenCheckCardShape = RoundedCornerShape(12.dp)
+val TrenCheckButtonShape = RoundedCornerShape(10.dp)
+val TrenCheckChipShape = RoundedCornerShape(8.dp)
+val TrenCheckBottomSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
+@Composable
+fun MonochromeSheetDragHandle(
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(36.dp)
+                .height(4.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(TrenCheckColors.HairlineBorder),
+        )
+    }
+}
 
 @Composable
 fun MonochromePrimaryButton(
@@ -60,7 +84,10 @@ fun MonochromePrimaryButton(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            fontFamily = TomorrowFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
         )
     }
 }
@@ -91,7 +118,10 @@ fun MonochromeOutlinedButton(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            fontFamily = TomorrowFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
+            lineHeight = 18.sp,
         )
     }
 }
@@ -107,12 +137,13 @@ fun MonochromeOptionCard(
 ) {
     val borderColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder
     val borderWidth = if (selected) 1.5.dp else 1.dp
+    val backgroundColor = if (selected) TrenCheckColors.SelectedCardSurface else TrenCheckColors.CardSurface
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(TrenCheckCardShape)
-            .background(TrenCheckColors.CardSurface)
+            .background(backgroundColor)
             .border(width = borderWidth, color = borderColor, shape = TrenCheckCardShape)
             .semantics { this.selected = selected }
             .clickable(role = Role.RadioButton, onClick = onClick)
@@ -140,9 +171,15 @@ fun MonochromeOptionCard(
             )
         }
 
-        Spacer(modifier = Modifier.width(12.dp))
-
-        MonochromeCheckIndicator(selected = selected)
+        if (selected) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = "Selected",
+                tint = TrenCheckColors.PureWhite,
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 
@@ -223,8 +260,9 @@ fun MonochromeChip(
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
             color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+            maxLines = 1,
         )
     }
 }

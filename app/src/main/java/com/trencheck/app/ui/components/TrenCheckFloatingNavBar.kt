@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -19,9 +20,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DirectionsTransit
@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trencheck.app.ui.theme.TomorrowFontFamily
+import com.trencheck.app.ui.theme.CodaFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckTheme
 
@@ -88,10 +88,10 @@ enum class TrenCheckTab(
 
 /**
  * Floating 4-tab capsule bottom navigation bar suspended above system navigation bars.
- * - Outer bar: 64.dp height, #111111 fill, 1.dp #2E2E2E hairline border, CircleShape, 8.dp shadow.
- * - Every tab slot occupies an equal Modifier.weight(1f).fillMaxHeight() Role.Tab hitbox.
- * - Active tab renders a sleek inner #FFFFFF CircleShape pill inset with 6.dp bar padding and
- *   padding(horizontal = 12.dp, vertical = 6.dp) around the #000000 icon + Tomorrow Bold label.
+ * - Outer bar: 66.dp height, #111111 fill, 1.dp #2E2E2E hairline border, RoundedCornerShape(33.dp).
+ * - Each tab uses an equal Modifier.weight(1f).fillMaxHeight() hitbox with vertical Column:
+ *   20.dp icon on top, 2.dp spacing, 10.sp Coda label directly below.
+ * - Active tab: inner #FFFFFF RoundedCornerShape(24.dp) capsule inset with 4.dp padding.
  */
 @Composable
 fun TrenCheckFloatingNavBar(
@@ -109,8 +109,8 @@ fun TrenCheckFloatingNavBar(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
-            shape = CircleShape,
+                .height(66.dp),
+            shape = RoundedCornerShape(33.dp),
             color = TrenCheckColors.CardSurface,
             border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
             shadowElevation = 8.dp,
@@ -118,7 +118,7 @@ fun TrenCheckFloatingNavBar(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp),
+                    .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TrenCheckTab.entries.forEach { tab ->
@@ -164,30 +164,29 @@ private fun FloatingNavItem(
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
-            ),
+            )
+            .padding(4.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(pillColor),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(pillColor)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                 contentDescription = tab.label,
                 tint = contentColor,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(20.dp),
             )
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = tab.label,
-                fontFamily = TomorrowFontFamily,
+                fontFamily = CodaFontFamily,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false,

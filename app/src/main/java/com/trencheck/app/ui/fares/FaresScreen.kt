@@ -19,22 +19,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -48,19 +43,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
-import com.trencheck.app.ui.components.MonochromeCheckIndicator
+import com.trencheck.app.ui.components.CompactSheetSearchBar
+import com.trencheck.app.ui.components.FlatStationSheetRow
 import com.trencheck.app.ui.components.MonochromeChip
+import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
+import com.trencheck.app.ui.theme.TomorrowFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import java.util.Locale
 
@@ -310,7 +309,9 @@ private fun OriginSelectorDropdown(
             )
             Text(
                 text = if (origin != null) "${origin.code} · ${origin.name}" else "Select origin station",
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -354,131 +355,75 @@ private fun LineOriginPickerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
+        shape = TrenCheckBottomSheetShape,
         containerColor = TrenCheckColors.CardSurface,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = null,
+        dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.78f)
-                .background(TrenCheckColors.CardSurface)
-                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .fillMaxHeight(0.78f),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
             ) {
-                Text(
-                    text = "Select $lineCode Origin",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TrenCheckColors.PureWhite,
-                )
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = TrenCheckColors.PureWhite,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Select $lineCode Origin",
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = TrenCheckColors.PureWhite,
                     )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(32.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.SecondaryText,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                CompactSheetSearchBar(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it.take(40) },
+                    placeholder = "Search station name or code...",
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it.take(40) },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = TrenCheckButtonShape,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = TrenCheckColors.SecondaryText,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear",
-                                tint = TrenCheckColors.PureWhite,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
-                    }
-                },
-                placeholder = {
-                    Text(
-                        text = "Search station name or code...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TrenCheckColors.SecondaryText,
-                    )
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TrenCheckColors.PureWhite,
-                    unfocusedTextColor = TrenCheckColors.PureWhite,
-                    cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.PureBlack,
-                    unfocusedContainerColor = TrenCheckColors.PureBlack,
-                    focusedBorderColor = TrenCheckColors.PureWhite,
-                    unfocusedBorderColor = TrenCheckColors.HairlineBorder,
-                ),
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
+                contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(filtered, key = { it.id }) { station ->
-                    val isSelected = station.id == selectedOriginId
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(TrenCheckCardShape)
-                            .background(TrenCheckColors.PureBlack)
-                            .border(
-                                width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                                shape = TrenCheckCardShape,
-                            )
-                            .clickable { onSelectStation(station) }
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = station.code,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TrenCheckColors.PureWhite,
-                            modifier = Modifier.width(48.dp),
+                itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                    FlatStationSheetRow(
+                        station = station,
+                        isSelected = station.id == selectedOriginId,
+                        showLineTag = false,
+                        onClick = { onSelectStation(station) },
+                    )
+                    if (index < filtered.lastIndex) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = TrenCheckColors.SubtleDivider,
                         )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = station.name,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                            if (station.transferNote != null) {
-                                Spacer(modifier = Modifier.height(3.dp))
-                                TransferHubPill(transferTarget = station.transferNote)
-                            } else if (station.segmentNote != null) {
-                                Text(
-                                    text = station.segmentNote,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TrenCheckColors.SecondaryText,
-                                )
-                            }
-                        }
-                        MonochromeCheckIndicator(selected = isSelected)
                     }
                 }
             }
@@ -584,7 +529,9 @@ private fun FareMatrixRowItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = row.destination.name,
-                style = MaterialTheme.typography.titleSmall,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
             )
             val subtitle = buildList {
@@ -873,12 +820,16 @@ private fun SchematicMapStationNode(
                 ) {
                     Text(
                         text = row.destination.code,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     Text(
                         text = row.destination.name,
-                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = TomorrowFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 14.sp,
                         color = TrenCheckColors.PureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

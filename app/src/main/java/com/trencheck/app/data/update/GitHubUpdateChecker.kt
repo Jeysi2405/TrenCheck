@@ -158,6 +158,8 @@ class GitHubUpdateChecker(
         private const val USER_AGENT = "TrenCheck-Android"
 
         private val TAG_PATH_REGEX = Regex("""/releases/tag/([^/?#]+)""")
+        private val SEMVER_REGEX = Regex("""(\d+(?:\.\d+)*)""")
+        private val PREFIX_REGEX = Regex("""^(?i)trencheck[-_]?""")
         private val MARKDOWN_BODY_REGEX = Regex(
             pattern = """<div[^>]*class="[^"]*markdown-body[^"]*"[^>]*>(.*?)</div>""",
             options = setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
@@ -180,12 +182,17 @@ class GitHubUpdateChecker(
         }
 
         fun normalizeVersion(raw: String): String {
-            return raw.trim()
+            val trimmed = raw.trim()
+            val stripped = trimmed
+                .replace(PREFIX_REGEX, "")
                 .removePrefix("v")
                 .removePrefix("V")
                 .substringBefore('-')
                 .substringBefore('+')
                 .trim()
+            return SEMVER_REGEX.find(stripped)?.groupValues?.getOrNull(1)
+                ?: SEMVER_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+                ?: stripped
         }
 
         /**

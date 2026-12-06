@@ -72,9 +72,16 @@ class GitHubUpdateCheckerTest {
 
     @Test
     fun semanticVersionComparison_handlesMultiDigitAndPrefixVariants() {
+        assertEquals("1.3", GitHubUpdateChecker.normalizeVersion("TrenCheck-v1.3"))
+        assertEquals("1.3", GitHubUpdateChecker.normalizeVersion("TrenCheck-1.3"))
+        assertEquals("1.3.1", GitHubUpdateChecker.normalizeVersion("TrenCheck-v1.3.1-beta"))
+        assertEquals("1.3", GitHubUpdateChecker.normalizeVersion("v1.3"))
+        assertTrue(GitHubUpdateChecker.compareSemanticVersions("TrenCheck-v1.3", "1.2") > 0)
+        assertTrue(GitHubUpdateChecker.compareSemanticVersions("TrenCheck-1.3", "v1.2") > 0)
         assertTrue(GitHubUpdateChecker.compareSemanticVersions("v1.2", "1.1") > 0)
         assertTrue(GitHubUpdateChecker.compareSemanticVersions("1.10", "1.2") > 0)
         assertTrue(GitHubUpdateChecker.compareSemanticVersions("1.1.1", "1.1") > 0)
+        assertEquals(0, GitHubUpdateChecker.compareSemanticVersions("TrenCheck-v1.3", "1.3.0"))
         assertEquals(0, GitHubUpdateChecker.compareSemanticVersions("v1.1", "1.1.0"))
         assertTrue(GitHubUpdateChecker.compareSemanticVersions("1.0", "1.1") < 0)
     }
