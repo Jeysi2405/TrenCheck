@@ -254,17 +254,25 @@ class MainShellAndTransitTest {
 
         assertEquals(7_400L, cardRepo.getCardById(1L)?.balanceCentavos)
         assertEquals(1, transitRepo.loggedTrips.size)
+        assertEquals(1, vm.uiState.value.recentTrips.size)
         val undoPayload = vm.uiState.value.snackbar?.undoPayload
         assertNotNull(undoPayload)
         assertEquals("Undo", vm.uiState.value.snackbar?.actionLabel)
-        assertEquals("Logged FPJ → Dr. Santos (-₱26.00)", vm.uiState.value.snackbar?.message)
+        assertTrue(vm.uiState.value.snackbar?.showHistoryAction == true)
+        assertEquals("Trip logged · ₱26.00", vm.uiState.value.snackbar?.message)
 
-        // Undo restores balance to ₱100.00 and removes trip log
+        // 1-tap commuter toggle recalculates fare synchronously (< 100ms)
+        vm.onToggleCommuterType()
+        assertEquals(CommuterType.REGULAR, vm.uiState.value.preferences.commuterType)
+        assertEquals(5_200L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+
+        // Undo restores balance to ₱100.00 and removes trip log from history
         vm.onUndoLoggedTrip(undoPayload!!)
         advanceUntilIdle()
 
         assertEquals(10_000L, cardRepo.getCardById(1L)?.balanceCentavos)
         assertEquals(0, transitRepo.loggedTrips.size)
+        assertEquals(0, vm.uiState.value.recentTrips.size)
     }
 
     @Test

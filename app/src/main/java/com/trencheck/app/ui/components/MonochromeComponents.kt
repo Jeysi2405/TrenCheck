@@ -1,18 +1,27 @@
 package com.trencheck.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,22 +36,129 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.tactileClickable
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
 val TrenCheckButtonShape = RoundedCornerShape(10.dp)
 val TrenCheckChipShape = RoundedCornerShape(8.dp)
 val TrenCheckBottomSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+
+data class SlidingSegmentOption(
+    val label: String,
+    val leadingIcon: (@Composable () -> Unit)? = null,
+)
+
+/**
+ * Reusable pill-rounded segmented control with a smoothly gliding #FFFFFF CircleShape thumb
+ * driven by TrenCheckMotion.PillSlideSpring, animated label color crossfades, and haptic clicks.
+ */
+@Composable
+fun SlidingPillSegmentedControl(
+    options: List<SlidingSegmentOption>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 48.dp,
+    trackColor: Color = TrenCheckColors.PureBlack,
+    cellSpacing: Dp = 6.dp,
+    fontSizeSp: Int = 12,
+) {
+    if (options.isEmpty()) return
+    val clampedIndex = selectedIndex.coerceIn(0, options.lastIndex)
+
+    BoxWithConstraints(
+        modifier = modifier
+            .height(height)
+            .clip(CircleShape)
+            .background(trackColor)
+            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+            .padding(4.dp),
+    ) {
+        val count = options.size
+        val totalGap = cellSpacing * (count - 1)
+        val slotWidth = ((maxWidth - totalGap) / count).coerceAtLeast(1.dp)
+        val indicatorOffset by animateDpAsState(
+            targetValue = (slotWidth + cellSpacing) * clampedIndex,
+            animationSpec = TrenCheckMotion.PillSlideSpring,
+            label = "sliding_pill_offset",
+        )
+
+        // Sliding white capsule thumb
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(slotWidth)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(TrenCheckColors.PureWhite),
+        )
+
+        // Foreground clickable segment labels
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(cellSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            options.forEachIndexed { index, option ->
+                val isSelected = index == clampedIndex
+                val textColor by animateColorAsState(
+                    targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                    animationSpec = tween(180),
+                    label = "segment_text_color_$index",
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .semantics { this.selected = isSelected }
+                        .clip(CircleShape)
+                        .tactileClickable(role = Role.Tab, pressedScale = 0.97f) {
+                            onSelect(index)
+                        }
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        option.leadingIcon?.invoke()
+                        Text(
+                            text = option.label,
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            fontSize = fontSizeSp.sp,
+                            letterSpacing = 0.2.sp,
+                            color = textColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun MonochromeSheetDragHandle(
@@ -71,10 +187,28 @@ fun MonochromePrimaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.96f else 1.0f,
+        animationSpec = TrenCheckMotion.TactileBounceSpring,
+        label = "primary_btn_scale",
+    )
+
     Button(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
-        modifier = modifier.height(52.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = TrenCheckColors.PureWhite,
@@ -102,10 +236,28 @@ fun MonochromeOutlinedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val haptic = LocalHapticFeedback.current
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) 0.96f else 1.0f,
+        animationSpec = TrenCheckMotion.TactileBounceSpring,
+        label = "outlined_btn_scale",
+    )
+
     OutlinedButton(
-        onClick = onClick,
+        onClick = {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onClick()
+        },
         enabled = enabled,
-        modifier = modifier.height(52.dp),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .height(52.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         shape = CircleShape,
         border = BorderStroke(
             width = 1.dp,
@@ -139,10 +291,26 @@ fun MonochromeOptionCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder
-    val backgroundColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface
-    val titleColor = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText
-    val subtitleColor = if (selected) TrenCheckColors.HairlineBorder else TrenCheckColors.InactiveNavContent
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        animationSpec = tween(180),
+        label = "option_card_border",
+    )
+    val backgroundColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface,
+        animationSpec = tween(180),
+        label = "option_card_bg",
+    )
+    val titleColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+        animationSpec = tween(180),
+        label = "option_card_title",
+    )
+    val subtitleColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.HairlineBorder else TrenCheckColors.InactiveNavContent,
+        animationSpec = tween(180),
+        label = "option_card_subtitle",
+    )
 
     Row(
         modifier = modifier
@@ -152,7 +320,7 @@ fun MonochromeOptionCard(
             .background(backgroundColor)
             .border(width = 1.dp, color = borderColor, shape = TrenCheckCardShape)
             .semantics { this.selected = selected }
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .tactileClickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -194,14 +362,25 @@ fun MonochromeCheckIndicator(
     selected: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack,
+        animationSpec = tween(160),
+        label = "check_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        animationSpec = tween(160),
+        label = "check_border",
+    )
+
     Box(
         modifier = modifier
             .size(22.dp)
             .clip(RoundedCornerShape(4.dp))
-            .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack)
+            .background(bgColor)
             .border(
                 width = 1.dp,
-                color = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                color = borderColor,
                 shape = RoundedCornerShape(4.dp),
             ),
         contentAlignment = Alignment.Center,
@@ -268,18 +447,34 @@ fun MonochromeChip(
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
+    val bgColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface,
+        animationSpec = tween(180),
+        label = "chip_bg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        animationSpec = tween(180),
+        label = "chip_border",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+        animationSpec = tween(180),
+        label = "chip_content",
+    )
+
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
-            .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
+            .background(bgColor)
             .border(
                 width = 1.dp,
-                color = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                color = borderColor,
                 shape = CircleShape,
             )
             .semantics { this.selected = selected }
-            .clickable(onClick = onClick)
+            .tactileClickable(role = Role.Button, onClick = onClick)
             .padding(
                 horizontal = if (leadingIcon != null) 10.dp else 14.dp,
                 vertical = 10.dp,
@@ -296,7 +491,7 @@ fun MonochromeChip(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                color = contentColor,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -310,21 +505,27 @@ fun OnboardingStepProgressBar(
     totalSteps: Int,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    val targetFraction = (currentStep.toFloat() / totalSteps.coerceAtLeast(1).toFloat())
+        .coerceIn(0f, 1f)
+    val animatedFraction by animateFloatAsState(
+        targetValue = targetFraction,
+        animationSpec = TrenCheckMotion.ProgressSlideSpring,
+        label = "onboarding_step_progress",
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(CircleShape)
+            .background(TrenCheckColors.HairlineBorder),
     ) {
-        for (step in 1..totalSteps) {
-            val isActive = step <= currentStep
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(
-                        if (isActive) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                    ),
-            )
-        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(animatedFraction)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(TrenCheckColors.PureWhite),
+        )
     }
 }

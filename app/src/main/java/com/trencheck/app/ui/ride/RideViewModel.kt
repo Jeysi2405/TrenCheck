@@ -60,6 +60,7 @@ data class RideSnackbarMessage(
     val id: Long = System.nanoTime(),
     val message: String,
     val actionLabel: String? = null,
+    val showHistoryAction: Boolean = false,
     val undoPayload: UndoableTripLog? = null,
 )
 
@@ -72,6 +73,7 @@ data class RideUiState(
     val destinationStationId: String? = null,
     val resolvedFare: ResolvedTripFare? = null,
     val routeFlowSteps: List<RouteFlowStep> = emptyList(),
+    val recentTrips: List<TripLogEntity> = emptyList(),
     val stopAlertState: StopAlertState = StopAlertState(),
     val needsLocationPermissionPrompt: Boolean = false,
     val snackbar: RideSnackbarMessage? = null,
@@ -139,6 +141,12 @@ class RideViewModel(
                 beepCardRepository.observeCardById(id)
             } else {
                 flowOf(null)
+            }
+        }
+
+        viewModelScope.launch {
+            transitRepository.observeRecentTrips(limit = 50).collect { trips ->
+                _uiState.update { it.copy(recentTrips = trips) }
             }
         }
 
@@ -258,6 +266,14 @@ class RideViewModel(
         }
     }
 
+    fun onToggleCommuterType() {
+        val next = when (_uiState.value.preferences.commuterType) {
+            CommuterType.REGULAR -> CommuterType.DISCOUNTED
+            CommuterType.DISCOUNTED -> CommuterType.REGULAR
+        }
+        onSelectCommuterType(next)
+    }
+
     fun onSelectOrigin(station: StationEntity) {
         selectedLine.value = station.lineCode
         selectedOriginId.value = station.id
@@ -356,8 +372,9 @@ class RideViewModel(
                         ),
                     )
                     showSnackbar(
-                        message = "Logged $originLabel → $destLabel (-$fareFormatted)",
+                        message = "Trip logged · $fareFormatted",
                         actionLabel = "Undo",
+                        showHistoryAction = true,
                         undoPayload = UndoableTripLog(
                             tripLogId = tripLogId,
                             beepCardId = card.id,
@@ -380,8 +397,9 @@ class RideViewModel(
                         ),
                     )
                     showSnackbar(
-                        message = "Logged SJT $originLabel → $destLabel ($fareFormatted)",
+                        message = "Trip logged · $fareFormatted",
                         actionLabel = "Undo",
+                        showHistoryAction = true,
                         undoPayload = UndoableTripLog(
                             tripLogId = tripLogId,
                             beepCardId = null,
@@ -655,6 +673,7 @@ class RideViewModel(
     private fun showSnackbar(
         message: String,
         actionLabel: String? = null,
+        showHistoryAction: Boolean = false,
         undoPayload: UndoableTripLog? = null,
     ) {
         _uiState.update {
@@ -662,6 +681,7 @@ class RideViewModel(
                 snackbar = RideSnackbarMessage(
                     message = message,
                     actionLabel = actionLabel,
+                    showHistoryAction = showHistoryAction,
                     undoPayload = undoPayload,
                 ),
             )

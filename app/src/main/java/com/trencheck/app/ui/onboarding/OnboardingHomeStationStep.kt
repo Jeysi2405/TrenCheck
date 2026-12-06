@@ -1,5 +1,7 @@
 package com.trencheck.app.ui.onboarding
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +53,7 @@ import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckTheme
+import com.trencheck.app.ui.theme.tactileClickable
 
 @Composable
 fun OnboardingHomeStationStep(
@@ -220,7 +224,11 @@ private fun StationRow(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val borderColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        animationSpec = tween(180),
+        label = "onboarding_station_border",
+    )
     val borderWidth = if (selected) 1.5.dp else 1.dp
 
     Row(
@@ -230,7 +238,7 @@ private fun StationRow(
             .background(TrenCheckColors.CardSurface)
             .border(width = borderWidth, color = borderColor, shape = TrenCheckCardShape)
             .semantics { this.selected = selected }
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .tactileClickable(role = Role.RadioButton, pressedScale = 0.98f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

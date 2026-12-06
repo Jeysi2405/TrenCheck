@@ -2,6 +2,14 @@ package com.trencheck.app.ui.cards
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -76,6 +85,8 @@ import com.trencheck.app.ui.components.MonochromeOptionCard
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.SlidingPillSegmentedControl
+import com.trencheck.app.ui.components.SlidingSegmentOption
 import com.trencheck.app.ui.components.StationPickerModalSheet
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
@@ -84,6 +95,8 @@ import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.TrenCheckMotion
+import com.trencheck.app.ui.theme.tactileClickable
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -211,33 +224,23 @@ fun CardsScreen(
                     color = TrenCheckColors.SecondaryText,
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .clip(CircleShape)
-                        .background(TrenCheckColors.CardSurface)
-                        .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ModeCell(
-                        label = "Beep Card",
-                        selected = uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD,
-                        onClick = { viewModel.onSelectDefaultTicketMode(TicketMode.BEEP_CARD) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
-                    )
-                    ModeCell(
-                        label = "SJT Only",
-                        selected = uiState.preferences.defaultTicketMode == TicketMode.SJT,
-                        onClick = { viewModel.onSelectDefaultTicketMode(TicketMode.SJT) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(),
+                val ticketModeOptions = remember {
+                    listOf(
+                        SlidingSegmentOption(label = "Beep Card"),
+                        SlidingSegmentOption(label = "SJT Only"),
                     )
                 }
+                SlidingPillSegmentedControl(
+                    options = ticketModeOptions,
+                    selectedIndex = if (uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD) 0 else 1,
+                    onSelect = { idx ->
+                        viewModel.onSelectDefaultTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 48.dp,
+                    trackColor = TrenCheckColors.CardSurface,
+                    cellSpacing = 8.dp,
+                )
 
                 Spacer(modifier = Modifier.height(2.dp))
 
@@ -248,7 +251,7 @@ fun CardsScreen(
                         .clip(TrenCheckCardShape)
                         .background(TrenCheckColors.CardSurface)
                         .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
-                        .clickable { showHomeStationPicker = true }
+                        .tactileClickable(role = Role.Button) { showHomeStationPicker = true }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
@@ -315,7 +318,7 @@ fun CardsScreen(
                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(CircleShape)
                         .background(TrenCheckColors.PureWhite)
-                        .clickable { showAddCardSheet = true }
+                        .tactileClickable(role = Role.Button) { showAddCardSheet = true }
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -693,8 +696,13 @@ private fun UpdatePromptModalSheet(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     if (downloadState.totalBytes > 0L) {
+                        val animatedProgress by animateFloatAsState(
+                            targetValue = (downloadState.percentage / 100f).coerceIn(0f, 1f),
+                            animationSpec = tween(220),
+                            label = "apk_download_progress",
+                        )
                         LinearProgressIndicator(
-                            progress = { (downloadState.percentage / 100f).coerceIn(0f, 1f) },
+                            progress = { animatedProgress },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp),
@@ -814,29 +822,6 @@ private fun UpdateSecondaryButton(
 }
 
 @Composable
-private fun ModeCell(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
-            .clip(CircleShape)
-            .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
-        )
-    }
-}
-
-@Composable
 private fun BeepCardManagerRow(
     card: BeepCardEntity,
     isActive: Boolean,
@@ -845,17 +830,39 @@ private fun BeepCardManagerRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    // Subtle breathing #FFFFFF border pulse when balance is <= lowBalanceThreshold
+    val lowBalancePulseAlpha = if (card.isLowBalance) {
+        val infiniteTransition = rememberInfiniteTransition(label = "low_balance_pulse_${card.id}")
+        infiniteTransition.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 1.0f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "low_balance_alpha",
+        ).value
+    } else {
+        1.0f
+    }
+
+    val borderColor = when {
+        card.isLowBalance -> TrenCheckColors.PureWhite.copy(alpha = lowBalancePulseAlpha)
+        isActive -> TrenCheckColors.PureWhite
+        else -> TrenCheckColors.HairlineBorder
+    }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(TrenCheckCardShape)
             .background(TrenCheckColors.CardSurface)
             .border(
-                width = if (isActive) 1.5.dp else 1.dp,
-                color = if (isActive) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                width = if (isActive || card.isLowBalance) 1.5.dp else 1.dp,
+                color = borderColor,
                 shape = TrenCheckCardShape,
             )
-            .clickable(onClick = onSetActive)
+            .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSetActive)
             .padding(14.dp),
     ) {
         Row(
@@ -914,11 +921,19 @@ private fun BeepCardManagerRow(
             verticalAlignment = Alignment.Bottom,
         ) {
             Column {
-                Text(
-                    text = card.formattedBalance(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TrenCheckColors.PureWhite,
-                )
+                AnimatedContent(
+                    targetState = card.balanceCentavos,
+                    transitionSpec = {
+                        TrenCheckMotion.rollingAmountTransitionSpec(targetState, initialState)
+                    },
+                    label = "card_balance_roll_${card.id}",
+                ) { centavos ->
+                    Text(
+                        text = BeepCardEntity.formatPesoFromCentavos(centavos),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = TrenCheckColors.PureWhite,
+                    )
+                }
                 Text(
                     text = "Low-balance alert ≤ ${BeepCardEntity.formatPesoFromCentavos(card.lowBalanceThresholdCentavos)}",
                     style = MaterialTheme.typography.bodySmall,
@@ -932,7 +947,7 @@ private fun BeepCardManagerRow(
                     .clip(CircleShape)
                     .background(TrenCheckColors.PureBlack)
                     .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
-                    .clickable(onClick = onReloadOrSync)
+                    .tactileClickable(role = Role.Button, onClick = onReloadOrSync)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),

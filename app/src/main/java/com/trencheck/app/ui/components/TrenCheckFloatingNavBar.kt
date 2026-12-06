@@ -1,14 +1,14 @@
 package com.trencheck.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -36,12 +38,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -52,8 +55,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.TrenCheckTheme
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.tactileClickable
 
 enum class TrenCheckTab(
     val route: String,
@@ -90,10 +95,10 @@ enum class TrenCheckTab(
 /**
  * Floating 4-tab capsule bottom navigation bar suspended above system navigation bars.
  * - Outer bar: 66.dp height, CircleShape, #111111 fill, 1.dp #2E2E2E hairline border.
- * - Inner active tab: Modifier.padding(5.dp) inside each tab slot + CircleShape #FFFFFF fill,
- *   producing a mathematically concentric inner radius (28.dp = 33.dp - 5.dp) with the outer ends.
- * - Active tab renders #000000 20.dp icon + #000000 Urbanist SemiBold 11.sp label;
- *   inactive tabs render #737373 outline icons + #737373 Urbanist Medium 11.sp labels.
+ * - Sliding white capsule: glides across all 4 slots via TrenCheckMotion.PillSlideSpring
+ *   with 5.dp inset padding for concentric CircleShape curvature (28.dp = 33.dp - 5.dp).
+ * - Active tab icon pops (1.0f -> 1.12f -> 1.0f via TactileBounceSpring) and smoothly
+ *   crossfades icon/label colors between #737373 (inactive) and #000000 (active).
  */
 @Composable
 fun TrenCheckFloatingNavBar(
@@ -101,6 +106,9 @@ fun TrenCheckFloatingNavBar(
     onSelectTab: (TrenCheckTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val tabs = TrenCheckTab.entries
+    val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -117,21 +125,42 @@ fun TrenCheckFloatingNavBar(
             border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
             shadowElevation = 8.dp,
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TrenCheckTab.entries.forEach { tab ->
-                    val isSelected = tab == currentTab
-                    FloatingNavItem(
-                        tab = tab,
-                        selected = isSelected,
-                        onClick = { onSelectTab(tab) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
-                    )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val tabWidth = maxWidth / tabs.size
+                val indicatorOffsetX by animateDpAsState(
+                    targetValue = tabWidth * selectedIndex,
+                    animationSpec = TrenCheckMotion.PillSlideSpring,
+                    label = "floating_nav_pill_slide",
+                )
+
+                // Sliding concentric #FFFFFF capsule indicator
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffsetX)
+                        .width(tabWidth)
+                        .fillMaxHeight()
+                        .padding(5.dp)
+                        .clip(CircleShape)
+                        .background(TrenCheckColors.PureWhite),
+                )
+
+                // Interactive 4-tab overlay
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEach { tab ->
+                        val isSelected = tab == currentTab
+                        FloatingNavItem(
+                            tab = tab,
+                            selected = isSelected,
+                            onClick = { onSelectTab(tab) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                        )
+                    }
                 }
             }
         }
@@ -145,30 +174,34 @@ private fun FloatingNavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pillColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureWhite else Color.Transparent,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "nav_pill_bg",
-    )
     val contentColor by animateColorAsState(
         targetValue = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.InactiveNavContent,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = tween(180),
         label = "nav_pill_content",
     )
-    val interactionSource = remember { MutableInteractionSource() }
+    val iconScale = remember { Animatable(1.0f) }
+
+    LaunchedEffect(selected) {
+        if (selected) {
+            iconScale.snapTo(1.0f)
+            iconScale.animateTo(
+                targetValue = 1.12f,
+                animationSpec = tween(90),
+            )
+            iconScale.animateTo(
+                targetValue = 1.0f,
+                animationSpec = TrenCheckMotion.TactileBounceSpring,
+            )
+        } else {
+            iconScale.snapTo(1.0f)
+        }
+    }
 
     Box(
         modifier = modifier
             .semantics { this.selected = selected }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(5.dp)
-            .clip(CircleShape)
-            .background(pillColor),
+            .tactileClickable(role = Role.Tab, pressedScale = 0.96f, onClick = onClick)
+            .padding(5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -179,7 +212,12 @@ private fun FloatingNavItem(
                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                 contentDescription = tab.label,
                 tint = contentColor,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier
+                    .size(20.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale.value
+                        scaleY = iconScale.value
+                    },
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(

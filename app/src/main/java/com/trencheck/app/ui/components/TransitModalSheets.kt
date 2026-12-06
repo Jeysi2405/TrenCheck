@@ -58,6 +58,7 @@ import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
@@ -145,7 +146,7 @@ fun FlatStationSheetRow(
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
             .background(if (isSelected) TrenCheckColors.SelectedCardSurface else TrenCheckColors.CardSurface)
-            .clickable(onClick = onClick)
+            .tactileClickable(pressedScale = 0.985f, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
