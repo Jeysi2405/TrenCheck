@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trencheck.app.ui.theme.TomorrowFontFamily
+import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
@@ -84,10 +85,11 @@ fun MonochromePrimaryButton(
     ) {
         Text(
             text = text,
-            fontFamily = TomorrowFontFamily,
+            fontFamily = QuestrialFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             lineHeight = 18.sp,
+            letterSpacing = 0.2.sp,
         )
     }
 }
@@ -118,10 +120,11 @@ fun MonochromeOutlinedButton(
     ) {
         Text(
             text = text,
-            fontFamily = TomorrowFontFamily,
+            fontFamily = QuestrialFontFamily,
             fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             lineHeight = 18.sp,
+            letterSpacing = 0.2.sp,
         )
     }
 }
@@ -136,15 +139,17 @@ fun MonochromeOptionCard(
     modifier: Modifier = Modifier,
 ) {
     val borderColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder
-    val borderWidth = if (selected) 1.5.dp else 1.dp
-    val backgroundColor = if (selected) TrenCheckColors.SelectedCardSurface else TrenCheckColors.CardSurface
+    val backgroundColor = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface
+    val titleColor = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText
+    val subtitleColor = if (selected) TrenCheckColors.HairlineBorder else TrenCheckColors.InactiveNavContent
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 56.dp)
             .clip(TrenCheckCardShape)
             .background(backgroundColor)
-            .border(width = borderWidth, color = borderColor, shape = TrenCheckCardShape)
+            .border(width = 1.dp, color = borderColor, shape = TrenCheckCardShape)
             .semantics { this.selected = selected }
             .clickable(role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -159,15 +164,15 @@ fun MonochromeOptionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    color = TrenCheckColors.PureWhite,
+                    color = titleColor,
                 )
-                MonochromeTag(text = badge, inverted = selected)
+                MonochromeTag(text = badge, inverted = false, onLightSurface = selected)
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = TrenCheckColors.SecondaryText,
+                color = subtitleColor,
             )
         }
 
@@ -176,7 +181,7 @@ fun MonochromeOptionCard(
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = "Selected",
-                tint = TrenCheckColors.PureWhite,
+                tint = TrenCheckColors.PureBlack,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -215,15 +220,32 @@ fun MonochromeCheckIndicator(
 fun MonochromeTag(
     text: String,
     inverted: Boolean = false,
+    onLightSurface: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
+    val bgColor = when {
+        onLightSurface -> TrenCheckColors.PureBlack
+        inverted -> TrenCheckColors.PureWhite
+        else -> TrenCheckColors.PureBlack
+    }
+    val borderColor = when {
+        onLightSurface -> TrenCheckColors.PureBlack
+        inverted -> TrenCheckColors.PureWhite
+        else -> TrenCheckColors.HairlineBorder
+    }
+    val textColor = when {
+        onLightSurface -> TrenCheckColors.PureWhite
+        inverted -> TrenCheckColors.PureBlack
+        else -> TrenCheckColors.SecondaryText
+    }
+
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(if (inverted) TrenCheckColors.PureWhite else TrenCheckColors.PureBlack)
+            .background(bgColor)
             .border(
                 width = 1.dp,
-                color = if (inverted) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                color = borderColor,
                 shape = RoundedCornerShape(4.dp),
             )
             .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -232,7 +254,7 @@ fun MonochromeTag(
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = if (inverted) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+            color = textColor,
         )
     }
 }
@@ -246,6 +268,7 @@ fun MonochromeChip(
 ) {
     Box(
         modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(TrenCheckChipShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .border(
@@ -255,12 +278,12 @@ fun MonochromeChip(
             )
             .semantics { this.selected = selected }
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium,
             color = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
             maxLines = 1,
         )

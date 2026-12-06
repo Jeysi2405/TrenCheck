@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -210,23 +212,28 @@ fun CardsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(48.dp)
                         .clip(TrenCheckButtonShape)
                         .background(TrenCheckColors.CardSurface)
                         .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     ModeCell(
                         label = "Beep Card",
                         selected = uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD,
                         onClick = { viewModel.onSelectDefaultTicketMode(TicketMode.BEEP_CARD) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                     ModeCell(
                         label = "SJT Only",
                         selected = uiState.preferences.defaultTicketMode == TicketMode.SJT,
                         onClick = { viewModel.onSelectDefaultTicketMode(TicketMode.SJT) },
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
                     )
                 }
 
@@ -294,10 +301,11 @@ fun CardsScreen(
                 )
                 Row(
                     modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         .clip(TrenCheckButtonShape)
                         .background(TrenCheckColors.PureWhite)
                         .clickable { showAddCardSheet = true }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -803,10 +811,10 @@ private fun ModeCell(
 ) {
     Box(
         modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
             .clip(TrenCheckButtonShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -861,10 +869,10 @@ private fun BeepCardManagerRow(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IconButton(
                     onClick = onEdit,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Edit,
@@ -875,7 +883,7 @@ private fun BeepCardManagerRow(
                 }
                 IconButton(
                     onClick = onDelete,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
@@ -909,13 +917,14 @@ private fun BeepCardManagerRow(
 
             Row(
                 modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(TrenCheckButtonShape)
                     .background(TrenCheckColors.PureBlack)
                     .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
                     .clickable(onClick = onReloadOrSync)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Sync,

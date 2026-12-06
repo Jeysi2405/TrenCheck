@@ -54,6 +54,8 @@ interface TransitRepository {
 
     suspend fun logTrip(trip: TripLogEntity): Long
 
+    suspend fun deleteTripById(tripId: Long)
+
     suspend fun clearAllTrips()
 }
 
@@ -91,6 +93,116 @@ object FareCalculator {
         }
         val triggerIdx = if (delta > 0) destIdx - 1 else destIdx + 1
         return ordered.getOrNull(triggerIdx)
+    }
+
+    /**
+     * Synchronous pure in-memory fare resolution (< 1ms) for instant UI updates on station
+     * selection, swap, commuter-type toggle, or ticket-mode switch (Doherty Threshold).
+     */
+    fun resolveFareInMemory(
+        stationsById: Map<String, StationEntity>,
+        stationsByLine: Map<String, List<StationEntity>>,
+        faresByPair: Map<Pair<String, String>, FareMatrixEntity>,
+        originStationId: String,
+        destinationStationId: String,
+        ticketMode: TicketMode,
+        commuterType: CommuterType,
+    ): ResolvedTripFare? {
+        val origin = stationsById[originStationId] ?: return null
+        val destination = stationsById[destinationStationId] ?: return null
+
+        if (origin.id == destination.id) {
+            val sameFare = faresByPair[origin.id to destination.id] ?: return null
+            val base = selectBaseCentavos(sameFare, ticketMode)
+            return ResolvedTripFare(
+                origin = origin,
+                destination = destination,
+                ticketMode = ticketMode,
+                commuterType = commuterType,
+                baseFareCentavos = base,
+                finalFareCentavos = applyDiscount(base, commuterType),
+                stopCount = 0,
+                lineSummary = origin.lineCode,
+                transferNotes = emptyList(),
+                alertTriggerStation = null,
+            )
+        }
+
+        if (origin.lineCode == destination.lineCode) {
+            val fareEntry = faresByPair[origin.id to destination.id] ?: return null
+            val base = selectBaseCentavos(fareEntry, ticketMode)
+            val lineStations = stationsByLine[origin.lineCode].orEmpty()
+            return ResolvedTripFare(
+                origin = origin,
+                destination = destination,
+                ticketMode = ticketMode,
+                commuterType = commuterType,
+                baseFareCentavos = base,
+                finalFareCentavos = applyDiscount(base, commuterType),
+                stopCount = abs(destination.sequence - origin.sequence),
+                lineSummary = origin.lineCode,
+                transferNotes = emptyList(),
+                alertTriggerStation = resolveAlertTriggerStation(
+                    approachStation = origin,
+                    destination = destination,
+                    sameLineStations = lineStations,
+                ),
+            )
+        }
+
+        val transferHubPair: Pair<String, String> = when (origin.lineCode to destination.lineCode) {
+            "LRT-1" to "LRT-2" -> "LRT1-DJO" to "LRT2-REC"
+            "LRT-2" to "LRT-1" -> "LRT2-REC" to "LRT1-DJO"
+            "LRT-1" to "MRT-3" -> "LRT1-EDS" to "MRT3-TAF"
+            "MRT-3" to "LRT-1" -> "MRT3-TAF" to "LRT1-EDS"
+            "LRT-2" to "MRT-3" -> "LRT2-CUB" to "MRT3-CUB"
+            "MRT-3" to "LRT-2" -> "MRT3-CUB" to "LRT2-CUB"
+            else -> return null
+        }
+
+        val exitTransfer = stationsById[transferHubPair.first] ?: return null
+        val entryTransfer = stationsById[transferHubPair.second] ?: return null
+
+        val leg1Base = if (origin.id == exitTransfer.id) {
+            0L
+        } else {
+            val leg1Entry = faresByPair[origin.id to exitTransfer.id] ?: return null
+            selectBaseCentavos(leg1Entry, ticketMode)
+        }
+        val leg2Base = if (entryTransfer.id == destination.id) {
+            0L
+        } else {
+            val leg2Entry = faresByPair[entryTransfer.id to destination.id] ?: return null
+            selectBaseCentavos(leg2Entry, ticketMode)
+        }
+
+        val leg1Final = applyDiscount(leg1Base, commuterType)
+        val leg2Final = applyDiscount(leg2Base, commuterType)
+        val totalBase = leg1Base + leg2Base
+        val totalFinal = leg1Final + leg2Final
+
+        val leg1Stops = abs(exitTransfer.sequence - origin.sequence)
+        val leg2Stops = abs(destination.sequence - entryTransfer.sequence)
+        val destLineStations = stationsByLine[destination.lineCode].orEmpty()
+
+        return ResolvedTripFare(
+            origin = origin,
+            destination = destination,
+            ticketMode = ticketMode,
+            commuterType = commuterType,
+            baseFareCentavos = totalBase,
+            finalFareCentavos = totalFinal,
+            stopCount = leg1Stops + leg2Stops,
+            lineSummary = "${origin.lineCode} → ${destination.lineCode}",
+            transferNotes = listOf(
+                "Transfer: ${exitTransfer.lineCode} ${exitTransfer.name} ↔ ${entryTransfer.lineCode} ${entryTransfer.name}",
+            ),
+            alertTriggerStation = resolveAlertTriggerStation(
+                approachStation = entryTransfer,
+                destination = destination,
+                sameLineStations = destLineStations,
+            ) ?: destination,
+        )
     }
 }
 
@@ -243,6 +355,10 @@ class DefaultTransitRepository(
 
     override suspend fun logTrip(trip: TripLogEntity): Long {
         return tripLogDao.insertTrip(trip)
+    }
+
+    override suspend fun deleteTripById(tripId: Long) {
+        tripLogDao.deleteTripById(tripId)
     }
 
     override suspend fun clearAllTrips() {

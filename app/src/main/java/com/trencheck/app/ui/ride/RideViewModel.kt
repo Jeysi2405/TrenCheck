@@ -4,12 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.trencheck.app.data.local.BeepCardEntity
+import com.trencheck.app.data.local.FareMatrixEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.local.TripLogEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.data.model.UserTransitPreferences
 import com.trencheck.app.data.repository.BeepCardRepository
+import com.trencheck.app.data.repository.FareCalculator
 import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.data.repository.TransitRepository
 import com.trencheck.app.data.repository.UserTransitPreferencesRepository
@@ -25,6 +27,19 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class UndoableTripLog(
+    val tripLogId: Long,
+    val beepCardId: Long?,
+    val deductedCentavos: Long,
+)
+
+data class RideSnackbarMessage(
+    val id: Long = System.nanoTime(),
+    val message: String,
+    val actionLabel: String? = null,
+    val undoPayload: UndoableTripLog? = null,
+)
+
 data class RideUiState(
     val preferences: UserTransitPreferences = UserTransitPreferences(),
     val activeBeepCard: BeepCardEntity? = null,
@@ -34,8 +49,11 @@ data class RideUiState(
     val resolvedFare: ResolvedTripFare? = null,
     val stopAlertState: StopAlertState = StopAlertState(),
     val needsLocationPermissionPrompt: Boolean = false,
-    val snackbarMessage: String? = null,
+    val snackbar: RideSnackbarMessage? = null,
 ) {
+    val snackbarMessage: String?
+        get() = snackbar?.message
+
     val originStation: StationEntity?
         get() = stations.firstOrNull { it.id == originStationId }
 
@@ -71,6 +89,11 @@ class RideViewModel(
     private val selectedDestinationId = MutableStateFlow<String?>(null)
     private val initializedDefaults = MutableStateFlow(false)
 
+    // In-memory indexes for synchronous < 1ms fare resolution (Doherty Threshold)
+    private var stationsById: Map<String, StationEntity> = emptyMap()
+    private var stationsByLine: Map<String, List<StationEntity>> = emptyMap()
+    private var faresByPair: Map<Pair<String, String>, FareMatrixEntity> = emptyMap()
+
     private val _uiState = MutableStateFlow(RideUiState())
     val uiState: StateFlow<RideUiState> = _uiState.asStateFlow()
 
@@ -93,15 +116,20 @@ class RideViewModel(
                 preferencesRepository.preferences,
                 activeCardFlow,
                 transitRepository.observeAllStations(),
+                transitRepository.observeAllFares(),
                 stopAlertController.state,
-            ) { prefs, card, stations, alertState ->
-                Quad(prefs, card, stations, alertState)
-            }.collect { (prefs, card, stations, alertState) ->
+            ) { prefs, card, stations, fares, alertState ->
+                RideStreamSnapshot(prefs, card, stations, fares, alertState)
+            }.collect { (prefs, card, stations, fares, alertState) ->
+                stationsById = stations.associateBy { it.id }
+                stationsByLine = stations.groupBy { it.lineCode }
+                faresByPair = fares.associateBy { it.originStationId to it.destinationStationId }
+
                 if (!initializedDefaults.value && stations.isNotEmpty()) {
-                    val defaultOrigin = prefs.homeStationId?.takeIf { id -> stations.any { it.id == id } }
+                    val defaultOrigin = prefs.homeStationId?.takeIf { id -> stationsById.containsKey(id) }
                         ?: stations.firstOrNull { it.id == "LRT1-FPJ" }?.id
                         ?: stations.first().id
-                    val originStation = stations.first { it.id == defaultOrigin }
+                    val originStation = stationsById.getValue(defaultOrigin)
                     val defaultDest = stations
                         .filter { it.lineCode == originStation.lineCode && it.id != originStation.id }
                         .lastOrNull()?.id
@@ -114,16 +142,12 @@ class RideViewModel(
 
                 val originId = selectedOriginId.value
                 val destId = selectedDestinationId.value
-                val resolved = if (originId != null && destId != null) {
-                    transitRepository.resolveFare(
-                        originStationId = originId,
-                        destinationStationId = destId,
-                        ticketMode = prefs.defaultTicketMode,
-                        commuterType = prefs.commuterType,
-                    )
-                } else {
-                    null
-                }
+                val resolved = resolveSyncOrFallback(
+                    originId = originId,
+                    destId = destId,
+                    ticketMode = prefs.defaultTicketMode,
+                    commuterType = prefs.commuterType,
+                )
 
                 _uiState.update { state ->
                     state.copy(
@@ -141,12 +165,30 @@ class RideViewModel(
     }
 
     fun onToggleTicketMode(mode: TicketMode) {
+        val current = _uiState.value
+        val nextPrefs = current.preferences.copy(defaultTicketMode = mode)
+        val resolved = resolveFareSync(
+            originId = selectedOriginId.value,
+            destId = selectedDestinationId.value,
+            ticketMode = mode,
+            commuterType = nextPrefs.commuterType,
+        )
+        _uiState.update { it.copy(preferences = nextPrefs, resolvedFare = resolved ?: it.resolvedFare) }
         viewModelScope.launch {
             preferencesRepository.updateDefaultTicketMode(mode)
         }
     }
 
     fun onSelectCommuterType(type: CommuterType) {
+        val current = _uiState.value
+        val nextPrefs = current.preferences.copy(commuterType = type)
+        val resolved = resolveFareSync(
+            originId = selectedOriginId.value,
+            destId = selectedDestinationId.value,
+            ticketMode = nextPrefs.defaultTicketMode,
+            commuterType = type,
+        )
+        _uiState.update { it.copy(preferences = nextPrefs, resolvedFare = resolved ?: it.resolvedFare) }
         viewModelScope.launch {
             preferencesRepository.updateCommuterType(type)
         }
@@ -154,12 +196,12 @@ class RideViewModel(
 
     fun onSelectOrigin(station: StationEntity) {
         selectedOriginId.value = station.id
-        recalculateFare()
+        recalculateFareImmediately()
     }
 
     fun onSelectDestination(station: StationEntity) {
         selectedDestinationId.value = station.id
-        recalculateFare()
+        recalculateFareImmediately()
     }
 
     fun onSwapStations() {
@@ -167,7 +209,7 @@ class RideViewModel(
         val currentDest = selectedDestinationId.value
         selectedOriginId.value = currentDest
         selectedDestinationId.value = currentOrigin
-        recalculateFare()
+        recalculateFareImmediately()
     }
 
     fun onQuickReloadBalance(deltaCentavos: Long) {
@@ -211,16 +253,21 @@ class RideViewModel(
         viewModelScope.launch {
             val mode = state.preferences.defaultTicketMode
             val fareFormatted = BeepCardEntity.formatPesoFromCentavos(resolved.finalFareCentavos)
+            val originLabel = shortStationLabel(resolved.origin)
+            val destLabel = shortStationLabel(resolved.destination)
 
             when (mode) {
                 TicketMode.BEEP_CARD -> {
                     val card = state.activeBeepCard
                     if (card == null) {
-                        showSnackbar("Add a Beep card first or switch to SJT mode.")
+                        showSnackbar("Add a Beep card above or switch to SJT mode.")
                         return@launch
                     }
+                    val previousBalance = card.balanceCentavos
                     val updatedCard = beepCardRepository.deductFare(card.id, resolved.finalFareCentavos)
-                    transitRepository.logTrip(
+                    val actualDeducted = (previousBalance - (updatedCard?.balanceCentavos ?: 0L))
+                        .coerceAtLeast(0L)
+                    val tripLogId = transitRepository.logTrip(
                         TripLogEntity(
                             originStationId = resolved.origin.id,
                             originStationName = resolved.origin.name,
@@ -234,12 +281,19 @@ class RideViewModel(
                             beepCardLabel = card.label,
                         ),
                     )
-                    val remaining = updatedCard?.formattedBalance() ?: "₱0.00"
-                    showSnackbar("Logged ${resolved.origin.code} → ${resolved.destination.code}. Deducted $fareFormatted. Balance: $remaining")
+                    showSnackbar(
+                        message = "Logged $originLabel → $destLabel (-$fareFormatted)",
+                        actionLabel = "Undo",
+                        undoPayload = UndoableTripLog(
+                            tripLogId = tripLogId,
+                            beepCardId = card.id,
+                            deductedCentavos = actualDeducted,
+                        ),
+                    )
                 }
 
                 TicketMode.SJT -> {
-                    transitRepository.logTrip(
+                    val tripLogId = transitRepository.logTrip(
                         TripLogEntity(
                             originStationId = resolved.origin.id,
                             originStationName = resolved.origin.name,
@@ -251,8 +305,30 @@ class RideViewModel(
                             fareCentavos = resolved.finalFareCentavos,
                         ),
                     )
-                    showSnackbar("Logged SJT trip ${resolved.origin.code} → ${resolved.destination.code} ($fareFormatted)")
+                    showSnackbar(
+                        message = "Logged SJT $originLabel → $destLabel ($fareFormatted)",
+                        actionLabel = "Undo",
+                        undoPayload = UndoableTripLog(
+                            tripLogId = tripLogId,
+                            beepCardId = null,
+                            deductedCentavos = 0L,
+                        ),
+                    )
                 }
+            }
+        }
+    }
+
+    fun onUndoLoggedTrip(payload: UndoableTripLog) {
+        viewModelScope.launch {
+            transitRepository.deleteTripById(payload.tripLogId)
+            val cardId = payload.beepCardId
+            if (cardId != null && payload.deductedCentavos > 0L) {
+                val restored = beepCardRepository.reloadBalance(cardId, payload.deductedCentavos)
+                val balText = restored?.formattedBalance()?.let { " · Balance: $it" }.orEmpty()
+                showSnackbar("Trip undone (+${BeepCardEntity.formatPesoFromCentavos(payload.deductedCentavos)})$balText")
+            } else {
+                showSnackbar("Trip log undone.")
             }
         }
     }
@@ -299,13 +375,66 @@ class RideViewModel(
     }
 
     fun onSnackbarDismissed() {
-        _uiState.update { it.copy(snackbarMessage = null) }
+        _uiState.update { it.copy(snackbar = null) }
     }
 
-    private fun recalculateFare() {
+    private fun resolveFareSync(
+        originId: String?,
+        destId: String?,
+        ticketMode: TicketMode,
+        commuterType: CommuterType,
+    ): ResolvedTripFare? {
+        if (originId == null || destId == null) return null
+        if (stationsById.isEmpty() || faresByPair.isEmpty()) return null
+        return FareCalculator.resolveFareInMemory(
+            stationsById = stationsById,
+            stationsByLine = stationsByLine,
+            faresByPair = faresByPair,
+            originStationId = originId,
+            destinationStationId = destId,
+            ticketMode = ticketMode,
+            commuterType = commuterType,
+        )
+    }
+
+    private suspend fun resolveSyncOrFallback(
+        originId: String?,
+        destId: String?,
+        ticketMode: TicketMode,
+        commuterType: CommuterType,
+    ): ResolvedTripFare? {
+        if (originId == null || destId == null) return null
+        return resolveFareSync(originId, destId, ticketMode, commuterType)
+            ?: transitRepository.resolveFare(
+                originStationId = originId,
+                destinationStationId = destId,
+                ticketMode = ticketMode,
+                commuterType = commuterType,
+            )
+    }
+
+    private fun recalculateFareImmediately() {
         val originId = selectedOriginId.value
         val destId = selectedDestinationId.value
         val prefs = _uiState.value.preferences
+
+        val syncResolved = resolveFareSync(
+            originId = originId,
+            destId = destId,
+            ticketMode = prefs.defaultTicketMode,
+            commuterType = prefs.commuterType,
+        )
+        if (syncResolved != null) {
+            _uiState.update {
+                it.copy(
+                    originStationId = originId,
+                    destinationStationId = destId,
+                    resolvedFare = syncResolved,
+                )
+            }
+            return
+        }
+
         viewModelScope.launch {
             val resolved = if (originId != null && destId != null) {
                 transitRepository.resolveFare(
@@ -327,11 +456,33 @@ class RideViewModel(
         }
     }
 
-    private fun showSnackbar(message: String) {
-        _uiState.update { it.copy(snackbarMessage = message) }
+    private fun showSnackbar(
+        message: String,
+        actionLabel: String? = null,
+        undoPayload: UndoableTripLog? = null,
+    ) {
+        _uiState.update {
+            it.copy(
+                snackbar = RideSnackbarMessage(
+                    message = message,
+                    actionLabel = actionLabel,
+                    undoPayload = undoPayload,
+                ),
+            )
+        }
     }
 
-    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+    private fun shortStationLabel(station: StationEntity): String {
+        return if (station.name.length <= 12) station.name else station.code
+    }
+
+    private data class RideStreamSnapshot(
+        val preferences: UserTransitPreferences,
+        val activeCard: BeepCardEntity?,
+        val stations: List<StationEntity>,
+        val fares: List<FareMatrixEntity>,
+        val alertState: StopAlertState,
+    )
 
     class Factory(
         private val preferencesRepository: UserTransitPreferencesRepository,

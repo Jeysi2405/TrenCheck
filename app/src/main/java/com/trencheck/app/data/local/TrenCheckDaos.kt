@@ -101,6 +101,9 @@ interface TripLogDao {
     @Query("SELECT * FROM trip_logs ORDER BY logged_at_epoch_millis DESC LIMIT :limit")
     fun observeRecentTrips(limit: Int = 50): Flow<List<TripLogEntity>>
 
+    @Query("DELETE FROM trip_logs WHERE id = :tripId")
+    suspend fun deleteTripById(tripId: Long)
+
     @Query("DELETE FROM trip_logs")
     suspend fun deleteAllTrips()
 }

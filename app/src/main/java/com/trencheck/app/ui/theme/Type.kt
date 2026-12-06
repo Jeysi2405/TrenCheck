@@ -17,31 +17,32 @@ private val GoogleFontProvider = GoogleFont.Provider(
     certificates = R.array.com_google_android_gms_fonts_certs,
 )
 
-private val TomorrowGoogleFont = GoogleFont("Tomorrow")
-private val CodaGoogleFont = GoogleFont("Coda")
+private val QuestrialGoogleFont = GoogleFont("Questrial")
 
 /**
- * Primary display/heading font ("Tomorrow") for app header, screen & sheet titles,
- * large ₱ fare amounts, Beep card balances, station names, station codes, and primary CTA labels.
+ * Unified geometric sans-serif font ("Questrial") across the entire TrenCheck app.
+ * Questrial ships natively as 400 Regular; explicit weight entries keep every Material 3
+ * weight slot mapped to Questrial while visual hierarchy is driven by size, monochrome
+ * contrast (#FFFFFF vs #A3A3A3 vs #737373), and letter-spacing.
  */
-val TomorrowFontFamily = FontFamily(
+val QuestrialFontFamily = FontFamily(
     GoogleFontEntry(
-        googleFont = TomorrowGoogleFont,
+        googleFont = QuestrialGoogleFont,
         fontProvider = GoogleFontProvider,
         weight = FontWeight.Normal,
     ),
     GoogleFontEntry(
-        googleFont = TomorrowGoogleFont,
+        googleFont = QuestrialGoogleFont,
         fontProvider = GoogleFontProvider,
         weight = FontWeight.Medium,
     ),
     GoogleFontEntry(
-        googleFont = TomorrowGoogleFont,
+        googleFont = QuestrialGoogleFont,
         fontProvider = GoogleFontProvider,
         weight = FontWeight.SemiBold,
     ),
     GoogleFontEntry(
-        googleFont = TomorrowGoogleFont,
+        googleFont = QuestrialGoogleFont,
         fontProvider = GoogleFontProvider,
         weight = FontWeight.Bold,
     ),
@@ -65,160 +66,111 @@ val TomorrowFontFamily = FontFamily(
 )
 
 /**
- * Secondary supporting font ("Coda") for micro-labels, status badges/pills,
- * helper subtitles, search placeholders, and bottom navigation labels.
- */
-val CodaFontFamily = FontFamily(
-    GoogleFontEntry(
-        googleFont = CodaGoogleFont,
-        fontProvider = GoogleFontProvider,
-        weight = FontWeight.Normal,
-    ),
-    GoogleFontEntry(
-        googleFont = CodaGoogleFont,
-        fontProvider = GoogleFontProvider,
-        weight = FontWeight.Medium,
-    ),
-    GoogleFontEntry(
-        googleFont = CodaGoogleFont,
-        fontProvider = GoogleFontProvider,
-        weight = FontWeight.SemiBold,
-    ),
-    GoogleFontEntry(
-        googleFont = CodaGoogleFont,
-        fontProvider = GoogleFontProvider,
-        weight = FontWeight.Bold,
-    ),
-    GoogleFontEntry(
-        googleFont = CodaGoogleFont,
-        fontProvider = GoogleFontProvider,
-        weight = FontWeight.ExtraBold,
-    ),
-    // Local fallback when offline / GMS unavailable
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif"),
-        weight = FontWeight.Normal,
-    ),
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif-medium"),
-        weight = FontWeight.Medium,
-    ),
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif-medium"),
-        weight = FontWeight.SemiBold,
-    ),
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif"),
-        weight = FontWeight.Bold,
-    ),
-    Font(
-        familyName = DeviceFontFamilyName("sans-serif"),
-        weight = FontWeight.ExtraBold,
-    ),
-)
-
-/**
- * Dual-font Material 3 typography scale:
- * - TomorrowFontFamily: displayLarge..titleMedium (large/primary text)
- * - CodaFontFamily: titleSmall..labelSmall (small/supporting text)
+ * Unified Questrial Material 3 typography scale:
+ * - displayLarge / headlineLarge (Fare amounts & Beep balance): 34.sp, -0.5.sp tracking
+ * - titleLarge / titleMedium (App header, station names, sheet titles): 18.sp–20.sp
+ * - bodyLarge / bodyMedium (Station list items, gate instructions): 14.sp–15.sp
+ * - labelMedium / labelSmall (Micro-labels FROM/TO, pills, nav labels): 10.sp–12.sp, 0.6.sp tracking
  */
 val TrenCheckTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 44.sp,
-        lineHeight = 50.sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
         letterSpacing = (-0.5).sp,
     ),
     displayMedium = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 36.sp,
-        lineHeight = 42.sp,
-        letterSpacing = (-0.25).sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.5).sp,
     ),
     displaySmall = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 32.sp,
-        lineHeight = 38.sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 30.sp,
+        lineHeight = 36.sp,
+        letterSpacing = (-0.4).sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 28.sp,
-        lineHeight = 34.sp,
-        letterSpacing = (-0.25).sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 34.sp,
+        lineHeight = 40.sp,
+        letterSpacing = (-0.5).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 24.sp,
         lineHeight = 30.sp,
+        letterSpacing = (-0.25).sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 20.sp,
         lineHeight = 26.sp,
     ),
     titleLarge = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 18.sp,
-        lineHeight = 24.sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
     ),
     titleMedium = TextStyle(
-        fontFamily = TomorrowFontFamily,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        letterSpacing = 0.1.sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 18.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.sp,
     ),
     titleSmall = TextStyle(
-        fontFamily = CodaFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 14.sp,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 15.sp,
         lineHeight = 20.sp,
         letterSpacing = 0.1.sp,
     ),
     bodyLarge = TextStyle(
-        fontFamily = CodaFontFamily,
+        fontFamily = QuestrialFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 21.sp,
     ),
     bodyMedium = TextStyle(
-        fontFamily = CodaFontFamily,
+        fontFamily = QuestrialFontFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 19.sp,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
     ),
     bodySmall = TextStyle(
-        fontFamily = CodaFontFamily,
+        fontFamily = QuestrialFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
     ),
     labelLarge = TextStyle(
-        fontFamily = CodaFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.3.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = CodaFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
         letterSpacing = 0.4.sp,
     ),
+    labelMedium = TextStyle(
+        fontFamily = QuestrialFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.6.sp,
+    ),
     labelSmall = TextStyle(
-        fontFamily = CodaFontFamily,
+        fontFamily = QuestrialFontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 10.sp,
-        lineHeight = 13.sp,
-        letterSpacing = 0.5.sp,
+        lineHeight = 14.sp,
+        letterSpacing = 0.6.sp,
     ),
 )

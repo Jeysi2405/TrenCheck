@@ -213,6 +213,54 @@ class MainShellAndTransitTest {
     }
 
     @Test
+    fun rideViewModel_undoLoggedTrip_restoresBeepBalanceAndDeletesTripLog() = runTest {
+        val card = BeepCardEntity(id = 1L, label = "Daily Beep", balanceCentavos = 10_000L)
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.DISCOUNTED,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                activeBeepCardId = 1L,
+                homeStationId = "LRT1-FPJ",
+                onboardingCompleted = true,
+            ),
+        )
+        val cardRepo = FakeBeepCardRepository(listOf(card))
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = true)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        // FPJ -> Dr. Santos discounted SV = ₱26.00 (2600 centavos)
+        assertEquals(2_600L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+
+        // Instant synchronous swap works without advancing coroutines
+        vm.onSwapStations()
+        assertEquals("LRT1-DRS", vm.uiState.value.originStationId)
+        assertEquals("LRT1-FPJ", vm.uiState.value.destinationStationId)
+        assertEquals(2_600L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+
+        // Swap back and log trip
+        vm.onSwapStations()
+        vm.onLogTrip()
+        advanceUntilIdle()
+
+        assertEquals(7_400L, cardRepo.getCardById(1L)?.balanceCentavos)
+        assertEquals(1, transitRepo.loggedTrips.size)
+        val undoPayload = vm.uiState.value.snackbar?.undoPayload
+        assertNotNull(undoPayload)
+        assertEquals("Undo", vm.uiState.value.snackbar?.actionLabel)
+        assertEquals("Logged FPJ → Dr. Santos (-₱26.00)", vm.uiState.value.snackbar?.message)
+
+        // Undo restores balance to ₱100.00 and removes trip log
+        vm.onUndoLoggedTrip(undoPayload!!)
+        advanceUntilIdle()
+
+        assertEquals(10_000L, cardRepo.getCardById(1L)?.balanceCentavos)
+        assertEquals(0, transitRepo.loggedTrips.size)
+    }
+
+    @Test
     fun rideViewModel_stopAlertRequestsPermissionWhenMissing_andArmsWhenGranted() = runTest {
         val prefsRepo = FakeUserTransitPreferencesRepository(
             UserTransitPreferences(homeStationId = "LRT1-FPJ", onboardingCompleted = true),
@@ -330,6 +378,10 @@ private class InMemoryTransitRepository : TransitRepository {
         val saved = trip.copy(id = nextTripId++)
         tripsState.value = listOf(saved) + tripsState.value
         return saved.id
+    }
+
+    override suspend fun deleteTripById(tripId: Long) {
+        tripsState.value = tripsState.value.filterNot { it.id == tripId }
     }
 
     override suspend fun clearAllTrips() {

@@ -55,8 +55,7 @@ import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
-import com.trencheck.app.ui.theme.CodaFontFamily
-import com.trencheck.app.ui.theme.TomorrowFontFamily
+import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import java.util.Locale
 
@@ -72,7 +71,7 @@ fun CompactSheetSearchBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .clip(TrenCheckButtonShape)
             .background(TrenCheckColors.PureBlack)
             .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
@@ -93,9 +92,9 @@ fun CompactSheetSearchBar(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    fontFamily = CodaFontFamily,
+                    fontFamily = QuestrialFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = TrenCheckColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -106,9 +105,9 @@ fun CompactSheetSearchBar(
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    fontFamily = CodaFontFamily,
+                    fontFamily = QuestrialFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = TrenCheckColors.PureWhite,
                 ),
                 cursorBrush = SolidColor(TrenCheckColors.PureWhite),
@@ -119,13 +118,13 @@ fun CompactSheetSearchBar(
         if (value.isNotEmpty()) {
             IconButton(
                 onClick = { onValueChange("") },
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Clear search",
                     tint = TrenCheckColors.PureWhite,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -151,19 +150,21 @@ fun FlatStationSheetRow(
         Column(modifier = Modifier.width(52.dp)) {
             Text(
                 text = station.code,
-                fontFamily = TomorrowFontFamily,
+                fontFamily = QuestrialFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
+                letterSpacing = 0.4.sp,
                 color = TrenCheckColors.PureWhite,
             )
             if (showLineTag) {
                 Text(
                     text = station.lineCode,
-                    fontFamily = CodaFontFamily,
+                    fontFamily = QuestrialFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 10.sp,
-                    lineHeight = 13.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 0.6.sp,
                     color = TrenCheckColors.InactiveNavContent,
                 )
             }
@@ -174,8 +175,8 @@ fun FlatStationSheetRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = station.name,
-                fontFamily = TomorrowFontFamily,
-                fontWeight = FontWeight.Medium,
+                fontFamily = QuestrialFontFamily,
+                fontWeight = FontWeight.Normal,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
                 color = TrenCheckColors.PureWhite,
@@ -190,10 +191,10 @@ fun FlatStationSheetRow(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    fontFamily = CodaFontFamily,
+                    fontFamily = QuestrialFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
                     color = TrenCheckColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -266,20 +267,20 @@ fun StationPickerModalSheet(
                 ) {
                     Text(
                         text = title,
-                        fontFamily = TomorrowFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontFamily = QuestrialFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
                             tint = TrenCheckColors.SecondaryText,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -375,9 +376,9 @@ fun BalanceSyncModalSheet(
                 Column {
                     Text(
                         text = "Sync / Reload Balance",
-                        fontFamily = TomorrowFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontFamily = QuestrialFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     Text(
@@ -388,13 +389,13 @@ fun BalanceSyncModalSheet(
                 }
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
                         tint = TrenCheckColors.SecondaryText,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

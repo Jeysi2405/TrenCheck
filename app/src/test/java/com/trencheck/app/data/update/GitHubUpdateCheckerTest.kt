@@ -232,5 +232,6 @@ private class EmptyTransitRepository : TransitRepository {
         commuterType: CommuterType,
     ): ResolvedTripFare? = null
     override suspend fun logTrip(trip: TripLogEntity): Long = 1L
+    override suspend fun deleteTripById(tripId: Long) = Unit
     override suspend fun clearAllTrips() = Unit
 }

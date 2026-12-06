@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,7 @@ import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
-import com.trencheck.app.ui.theme.TomorrowFontFamily
+import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import java.util.Locale
 
@@ -108,11 +109,12 @@ fun FaresScreen(
 
             Row(
                 modifier = Modifier
+                    .height(48.dp)
                     .clip(TrenCheckButtonShape)
                     .background(TrenCheckColors.CardSurface)
                     .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 ViewModePill(
                     label = "List",
@@ -146,7 +148,7 @@ fun FaresScreen(
 
         Spacer(modifier = Modifier.height(10.dp))
 
-        // Filter Bar: 1-tap Tappable CommuterType Switcher + Stored Value | Single Journey Toggle
+        // Filter Bar: 1-tap Tappable CommuterType Switcher + Stored Value | Single Journey Toggle (48.dp)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -154,11 +156,12 @@ fun FaresScreen(
         ) {
             Box(
                 modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(CircleShape)
                     .background(TrenCheckColors.CardSurface)
                     .border(1.dp, TrenCheckColors.PureWhite, CircleShape)
                     .clickable(onClick = viewModel::onToggleCommuterType)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -166,7 +169,7 @@ fun FaresScreen(
                         CommuterType.REGULAR -> "REGULAR ⇄"
                         CommuterType.DISCOUNTED -> "50% DISC ⇄"
                     },
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.labelSmall,
                     color = TrenCheckColors.PureWhite,
                     maxLines = 1,
                 )
@@ -175,23 +178,28 @@ fun FaresScreen(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .height(48.dp)
                     .clip(TrenCheckButtonShape)
                     .background(TrenCheckColors.CardSurface)
                     .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TicketFilterCell(
                     label = "Stored Value",
                     selected = uiState.ticketMode == TicketMode.BEEP_CARD,
                     onClick = { viewModel.onSelectTicketMode(TicketMode.BEEP_CARD) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
                 TicketFilterCell(
                     label = "Single Journey",
                     selected = uiState.ticketMode == TicketMode.SJT,
                     onClick = { viewModel.onSelectTicketMode(TicketMode.SJT) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                 )
             }
         }
@@ -309,9 +317,9 @@ private fun OriginSelectorDropdown(
             )
             Text(
                 text = if (origin != null) "${origin.code} · ${origin.name}" else "Select origin station",
-                fontFamily = TomorrowFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
+                fontFamily = QuestrialFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 16.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -377,20 +385,20 @@ private fun LineOriginPickerSheet(
                 ) {
                     Text(
                         text = "Select $lineCode Origin",
-                        fontFamily = TomorrowFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp,
+                        fontFamily = QuestrialFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = "Close",
                             tint = TrenCheckColors.SecondaryText,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -439,10 +447,13 @@ private fun ViewModePill(
 ) {
     Box(
         modifier = Modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
+            .fillMaxHeight()
             .clip(TrenCheckButtonShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
@@ -461,10 +472,11 @@ private fun TicketFilterCell(
 ) {
     Box(
         modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 40.dp)
             .clip(TrenCheckButtonShape)
             .background(if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface)
             .clickable(onClick = onClick)
-            .padding(vertical = 7.dp, horizontal = 6.dp),
+            .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -529,8 +541,8 @@ private fun FareMatrixRowItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = row.destination.name,
-                fontFamily = TomorrowFontFamily,
-                fontWeight = FontWeight.Medium,
+                fontFamily = QuestrialFontFamily,
+                fontWeight = FontWeight.Normal,
                 fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
             )
@@ -611,13 +623,13 @@ private fun StationFarePreviewCard(
             }
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.size(28.dp),
+                modifier = Modifier.size(48.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Close preview",
                     tint = TrenCheckColors.SecondaryText,
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -672,27 +684,42 @@ private fun StationFarePreviewCard(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "Set ${row.destination.code} as Origin",
-                style = MaterialTheme.typography.labelLarge,
-                color = TrenCheckColors.PureBlack,
+            Box(
                 modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     .clip(TrenCheckButtonShape)
                     .background(TrenCheckColors.PureWhite)
                     .clickable(onClick = onSetAsOrigin)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-            Text(
-                text = "Exit Gate →",
-                style = MaterialTheme.typography.labelLarge,
-                color = TrenCheckColors.PureWhite,
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Set ${row.destination.code} as Origin",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TrenCheckColors.PureBlack,
+                    maxLines = 1,
+                )
+            }
+            Box(
                 modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clip(TrenCheckButtonShape)
+                    .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
                     .clickable(onClick = onViewExitGate)
-                    .padding(horizontal = 4.dp, vertical = 6.dp),
-            )
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Exit Gate →",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TrenCheckColors.PureWhite,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -820,15 +847,16 @@ private fun SchematicMapStationNode(
                 ) {
                     Text(
                         text = row.destination.code,
-                        fontFamily = TomorrowFontFamily,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = QuestrialFontFamily,
+                        fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
+                        letterSpacing = 0.4.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     Text(
                         text = row.destination.name,
-                        fontFamily = TomorrowFontFamily,
-                        fontWeight = FontWeight.Medium,
+                        fontFamily = QuestrialFontFamily,
+                        fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
                         color = TrenCheckColors.PureWhite,
                         maxLines = 1,
