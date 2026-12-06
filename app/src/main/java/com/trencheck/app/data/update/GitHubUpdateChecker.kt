@@ -1,5 +1,6 @@
 package com.trencheck.app.data.update
 
+import android.util.Log
 import com.trencheck.app.BuildConfig
 import java.io.IOException
 import java.net.ConnectException
@@ -47,8 +48,8 @@ interface UpdateChecker {
 
 /**
  * Rate-limit-free GitHub Releases update checker.
- * Resolves the latest tag from the HTTP redirect on /releases/latest and parses APK asset metadata
- * from /releases/expanded_assets/<tag> without calling the rate-limited api.github.com REST API.
+ * Resolves the latest tag from the HTTP redirect on /releases/latest and resolves APK asset URLs
+ * without calling the rate-limited api.github.com REST API.
  */
 class GitHubUpdateChecker(
     private val owner: String = DEFAULT_OWNER,
@@ -67,22 +68,34 @@ class GitHubUpdateChecker(
                     .get()
                     .build()
 
-                val (resolvedUrl, releaseHtml) = client.newCall(latestRequest).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        return@withContext UpdateCheckResult.Error(
-                            "Update check failed (HTTP ${response.code}).",
-                        )
-                    }
-                    response.request.url.toString() to (response.body?.string().orEmpty())
+                val (statusCode, resolvedUrl, releaseHtml) = client.newCall(latestRequest).execute().use { response ->
+                    Triple(
+                        response.code,
+                        response.request.url.toString(),
+                        response.body?.string().orEmpty(),
+                    )
                 }
 
-                val tagName = extractTagFromReleaseUrl(resolvedUrl)
-                    ?: return@withContext UpdateCheckResult.Error(
-                        "No release published yet.",
+                if (statusCode == 404) {
+                    logWarn("HTTP 404 for $latestUrl (resolved=$resolvedUrl)")
+                    return@withContext UpdateCheckResult.Error(NOT_FOUND_MESSAGE)
+                }
+                if (statusCode != 200) {
+                    logWarn("HTTP $statusCode for $latestUrl (resolved=$resolvedUrl)")
+                    return@withContext UpdateCheckResult.Error(
+                        "GitHub check failed (HTTP $statusCode).",
                     )
+                }
 
-                val latestVersion = normalizeVersion(tagName)
+                val resolvedTag = extractTagFromReleaseUrl(resolvedUrl)
+                if (resolvedTag == null) {
+                    logWarn("Could not extract /releases/tag/ from resolved URL: $resolvedUrl")
+                    return@withContext UpdateCheckResult.Error(NOT_FOUND_MESSAGE)
+                }
+
+                val latestVersion = normalizeVersion(resolvedTag)
                 val normalizedInstalled = normalizeVersion(installedVersion)
+                logInfo("Resolved tag=$resolvedTag parsedVersion=$latestVersion installed=$normalizedInstalled")
 
                 if (compareSemanticVersions(latestVersion, normalizedInstalled) <= 0) {
                     return@withContext UpdateCheckResult.UpToDate(
@@ -92,31 +105,41 @@ class GitHubUpdateChecker(
                 }
 
                 val releaseNotes = extractReleaseNotes(releaseHtml)
-                val assetMeta = fetchApkAssetMetadata(tagName)
+                val primaryDownloadUrl =
+                    "https://github.com/$owner/$repo/releases/download/$resolvedTag/$DEFAULT_APK_FILENAME"
+
+                // Fetch expanded_assets to inspect exact filename/size and support renamed APK fallback
+                val assetMeta = fetchApkAssetMetadata(resolvedTag)
                 val assetFileName = assetMeta?.fileName ?: DEFAULT_APK_FILENAME
-                val downloadUrl = assetMeta?.downloadUrl
-                    ?: "https://github.com/$owner/$repo/releases/download/$tagName/$DEFAULT_APK_FILENAME"
+                val finalDownloadUrl = assetMeta?.downloadUrl ?: primaryDownloadUrl
+
+                logInfo("Asset resolved file=$assetFileName size=${assetMeta?.sizeBytes} url=$finalDownloadUrl")
 
                 UpdateCheckResult.UpdateAvailable(
                     installedVersion = normalizedInstalled,
                     release = ReleaseInfo(
-                        tagName = tagName,
+                        tagName = resolvedTag,
                         versionName = latestVersion,
-                        downloadUrl = downloadUrl,
+                        downloadUrl = finalDownloadUrl,
                         assetFileName = assetFileName,
                         fileSizeBytes = assetMeta?.sizeBytes,
                         releaseNotes = releaseNotes,
                     ),
                 )
             } catch (e: UnknownHostException) {
+                logWarn("Offline (UnknownHostException): ${e.message}")
                 UpdateCheckResult.Error(OFFLINE_MESSAGE)
             } catch (e: SocketTimeoutException) {
+                logWarn("Timeout (SocketTimeoutException): ${e.message}")
                 UpdateCheckResult.Error(OFFLINE_MESSAGE)
             } catch (e: ConnectException) {
+                logWarn("ConnectException: ${e.message}")
                 UpdateCheckResult.Error(OFFLINE_MESSAGE)
             } catch (e: SSLException) {
+                logWarn("SSLException: ${e.message}")
                 UpdateCheckResult.Error(OFFLINE_MESSAGE)
             } catch (e: IOException) {
+                logWarn("IOException: ${e.message}")
                 UpdateCheckResult.Error(OFFLINE_MESSAGE)
             }
         }
@@ -132,7 +155,10 @@ class GitHubUpdateChecker(
 
         return runCatching {
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@use null
+                if (response.code != 200) {
+                    logWarn("expanded_assets returned HTTP ${response.code} for tag=$tagName; falling back to $DEFAULT_APK_FILENAME")
+                    return@use null
+                }
                 val html = response.body?.string().orEmpty()
                 parseApkAssetFromExpandedHtml(
                     html = html,
@@ -144,6 +170,14 @@ class GitHubUpdateChecker(
         }.getOrNull()
     }
 
+    private fun logInfo(message: String) {
+        runCatching { Log.i(LOG_TAG, message) }
+    }
+
+    private fun logWarn(message: String) {
+        runCatching { Log.w(LOG_TAG, message) }
+    }
+
     internal data class ApkAssetMeta(
         val fileName: String,
         val downloadUrl: String,
@@ -151,15 +185,18 @@ class GitHubUpdateChecker(
     )
 
     companion object {
+        const val LOG_TAG = "TrenCheckUpdater"
         const val DEFAULT_OWNER = "Jeysi2405"
         const val DEFAULT_REPO = "TrenCheck"
         const val DEFAULT_APK_FILENAME = "app-release.apk"
         const val OFFLINE_MESSAGE = "No internet connection. Try again when online."
+        const val NOT_FOUND_MESSAGE =
+            "No published GitHub release found (check if repo is public and release is published)."
         private const val USER_AGENT = "TrenCheck-Android"
 
         private val TAG_PATH_REGEX = Regex("""/releases/tag/([^/?#]+)""")
-        private val SEMVER_REGEX = Regex("""(\d+(?:\.\d+)*)""")
-        private val PREFIX_REGEX = Regex("""^(?i)trencheck[-_]?""")
+        private val SEMVER_REGEX = Regex("""(\d+(?:\.\d+)+)""")
+        private val FALLBACK_VERSION_REGEX = Regex("""(\d+(?:\.\d+)*)""")
         private val MARKDOWN_BODY_REGEX = Regex(
             pattern = """<div[^>]*class="[^"]*markdown-body[^"]*"[^>]*>(.*?)</div>""",
             options = setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
@@ -181,22 +218,19 @@ class GitHubUpdateChecker(
             return match.groupValues.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
         }
 
+        /**
+         * Extracts semantic version using (\d+(?:\.\d+)+) so tags like "v1.3", "1.3",
+         * or "TrenCheck-v1.3" all cleanly normalize to "1.3".
+         */
         fun normalizeVersion(raw: String): String {
             val trimmed = raw.trim()
-            val stripped = trimmed
-                .replace(PREFIX_REGEX, "")
-                .removePrefix("v")
-                .removePrefix("V")
-                .substringBefore('-')
-                .substringBefore('+')
-                .trim()
-            return SEMVER_REGEX.find(stripped)?.groupValues?.getOrNull(1)
-                ?: SEMVER_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
-                ?: stripped
+            return SEMVER_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+                ?: FALLBACK_VERSION_REGEX.find(trimmed)?.groupValues?.getOrNull(1)
+                ?: trimmed
         }
 
         /**
-         * Compares two semantic version strings (e.g. "1.10" > "1.2" > "1.1.1" > "1.1").
+         * Compares two semantic version strings (e.g. "1.10" > "1.3" > "1.2" > "1.1.1" > "1.1").
          * Returns > 0 if [latest] > [current], 0 if equal, < 0 if [latest] < [current].
          */
         fun compareSemanticVersions(latest: String, current: String): Int {
@@ -230,7 +264,7 @@ class GitHubUpdateChecker(
             val matches = hrefRegex.findAll(html).toList()
             if (matches.isEmpty()) return null
 
-            // Prefer app-release.apk if present, otherwise first .apk asset on that release tag
+            // Prefer app-release.apk if present, otherwise first .apk asset on that tag
             val chosen = matches.firstOrNull {
                 it.groupValues[2].equals(DEFAULT_APK_FILENAME, ignoreCase = true)
             } ?: matches.first()
@@ -238,7 +272,6 @@ class GitHubUpdateChecker(
             val relativeHref = chosen.groupValues[1]
             val fileName = chosen.groupValues[2]
 
-            // Parse human-readable size near the matched asset entry (within ~600 chars after href)
             val windowEnd = (chosen.range.last + 600).coerceAtMost(html.length)
             val snippet = html.substring(chosen.range.first, windowEnd)
             val sizeBytes = parseHumanReadableSizeToBytes(snippet)
