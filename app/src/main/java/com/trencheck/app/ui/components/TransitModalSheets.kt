@@ -55,8 +55,8 @@ import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
-import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.UrbanistFontFamily
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
@@ -92,9 +92,9 @@ fun CompactSheetSearchBar(
             if (value.isEmpty()) {
                 Text(
                     text = placeholder,
-                    fontFamily = QuestrialFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     color = TrenCheckColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -105,9 +105,9 @@ fun CompactSheetSearchBar(
                 onValueChange = onValueChange,
                 singleLine = true,
                 textStyle = TextStyle(
-                    fontFamily = QuestrialFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
+                    fontSize = 13.sp,
                     color = TrenCheckColors.PureWhite,
                 ),
                 cursorBrush = SolidColor(TrenCheckColors.PureWhite),
@@ -150,7 +150,7 @@ fun FlatStationSheetRow(
         Column(modifier = Modifier.width(52.dp)) {
             Text(
                 text = station.code,
-                fontFamily = QuestrialFontFamily,
+                fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
                 lineHeight = 18.sp,
@@ -160,11 +160,11 @@ fun FlatStationSheetRow(
             if (showLineTag) {
                 Text(
                     text = station.lineCode,
-                    fontFamily = QuestrialFontFamily,
-                    fontWeight = FontWeight.Normal,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium,
                     fontSize = 10.sp,
                     lineHeight = 14.sp,
-                    letterSpacing = 0.6.sp,
+                    letterSpacing = 0.5.sp,
                     color = TrenCheckColors.InactiveNavContent,
                 )
             }
@@ -175,8 +175,8 @@ fun FlatStationSheetRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = station.name,
-                fontFamily = QuestrialFontFamily,
-                fontWeight = FontWeight.Normal,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
                 color = TrenCheckColors.PureWhite,
@@ -191,7 +191,7 @@ fun FlatStationSheetRow(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    fontFamily = QuestrialFontFamily,
+                    fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
@@ -267,8 +267,8 @@ fun StationPickerModalSheet(
                 ) {
                     Text(
                         text = title,
-                        fontFamily = QuestrialFontFamily,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )
@@ -376,8 +376,8 @@ fun BalanceSyncModalSheet(
                 Column {
                     Text(
                         text = "Sync / Reload Balance",
-                        fontFamily = QuestrialFontFamily,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )

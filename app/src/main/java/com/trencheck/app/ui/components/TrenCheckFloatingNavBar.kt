@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DirectionsTransit
@@ -51,9 +51,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckTheme
+import com.trencheck.app.ui.theme.UrbanistFontFamily
 
 enum class TrenCheckTab(
     val route: String,
@@ -89,11 +89,11 @@ enum class TrenCheckTab(
 
 /**
  * Floating 4-tab capsule bottom navigation bar suspended above system navigation bars.
- * - Outer bar: 66.dp height, #111111 fill, 1.dp #2E2E2E hairline border, RoundedCornerShape(33.dp).
- * - Each tab uses an equal Modifier.weight(1f).fillMaxHeight() hitbox (≥ 48.dp × 48.dp)
- *   with 8.dp spacing between adjacent tabs: 20.dp icon on top, 2.dp spacing, 10.sp Questrial label below.
- * - Active tab: inner #FFFFFF RoundedCornerShape(24.dp) capsule with #000000 content;
- *   inactive tabs use #737373 content on #111111 surface.
+ * - Outer bar: 66.dp height, CircleShape, #111111 fill, 1.dp #2E2E2E hairline border.
+ * - Inner active tab: Modifier.padding(5.dp) inside each tab slot + CircleShape #FFFFFF fill,
+ *   producing a mathematically concentric inner radius (28.dp = 33.dp - 5.dp) with the outer ends.
+ * - Active tab renders #000000 20.dp icon + #000000 Urbanist SemiBold 11.sp label;
+ *   inactive tabs render #737373 outline icons + #737373 Urbanist Medium 11.sp labels.
  */
 @Composable
 fun TrenCheckFloatingNavBar(
@@ -112,16 +112,13 @@ fun TrenCheckFloatingNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(66.dp),
-            shape = RoundedCornerShape(33.dp),
+            shape = CircleShape,
             color = TrenCheckColors.CardSurface,
             border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
             shadowElevation = 8.dp,
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxSize(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TrenCheckTab.entries.forEach { tab ->
@@ -163,14 +160,15 @@ private fun FloatingNavItem(
     Box(
         modifier = modifier
             .semantics { this.selected = selected }
-            .clip(RoundedCornerShape(24.dp))
-            .background(pillColor)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
-            ),
+            )
+            .padding(5.dp)
+            .clip(CircleShape)
+            .background(pillColor),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -186,11 +184,11 @@ private fun FloatingNavItem(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = tab.label,
-                fontFamily = QuestrialFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
-                letterSpacing = 0.6.sp,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
+                letterSpacing = 0.5.sp,
                 color = contentColor,
                 maxLines = 1,
                 softWrap = false,

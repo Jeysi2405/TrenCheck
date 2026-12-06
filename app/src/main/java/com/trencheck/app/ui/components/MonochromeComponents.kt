@@ -35,8 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.UrbanistFontFamily
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
 val TrenCheckButtonShape = RoundedCornerShape(10.dp)
@@ -85,8 +85,8 @@ fun MonochromePrimaryButton(
     ) {
         Text(
             text = text,
-            fontFamily = QuestrialFontFamily,
-            fontWeight = FontWeight.Bold,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             lineHeight = 18.sp,
             letterSpacing = 0.2.sp,
@@ -120,8 +120,8 @@ fun MonochromeOutlinedButton(
     ) {
         Text(
             text = text,
-            fontFamily = QuestrialFontFamily,
-            fontWeight = FontWeight.Bold,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             lineHeight = 18.sp,
             letterSpacing = 0.2.sp,

@@ -60,8 +60,8 @@ import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckCardShape
-import com.trencheck.app.ui.theme.QuestrialFontFamily
 import com.trencheck.app.ui.theme.TrenCheckColors
+import com.trencheck.app.ui.theme.UrbanistFontFamily
 import java.util.Locale
 
 private val RAIL_LINES = listOf(
@@ -317,8 +317,8 @@ private fun OriginSelectorDropdown(
             )
             Text(
                 text = if (origin != null) "${origin.code} · ${origin.name}" else "Select origin station",
-                fontFamily = QuestrialFontFamily,
-                fontWeight = FontWeight.Normal,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
@@ -385,8 +385,8 @@ private fun LineOriginPickerSheet(
                 ) {
                     Text(
                         text = "Select $lineCode Origin",
-                        fontFamily = QuestrialFontFamily,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 20.sp,
                         color = TrenCheckColors.PureWhite,
                     )
@@ -541,8 +541,8 @@ private fun FareMatrixRowItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = row.destination.name,
-                fontFamily = QuestrialFontFamily,
-                fontWeight = FontWeight.Normal,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 color = TrenCheckColors.PureWhite,
             )
@@ -847,16 +847,16 @@ private fun SchematicMapStationNode(
                 ) {
                     Text(
                         text = row.destination.code,
-                        fontFamily = QuestrialFontFamily,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
                         fontSize = 14.sp,
                         letterSpacing = 0.4.sp,
                         color = TrenCheckColors.PureWhite,
                     )
                     Text(
                         text = row.destination.name,
-                        fontFamily = QuestrialFontFamily,
-                        fontWeight = FontWeight.Normal,
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         color = TrenCheckColors.PureWhite,
                         maxLines = 1,
