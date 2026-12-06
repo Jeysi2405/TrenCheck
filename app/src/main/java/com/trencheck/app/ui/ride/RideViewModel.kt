@@ -425,6 +425,29 @@ class RideViewModel(
         }
     }
 
+    fun onLoadTripFromHistory(trip: TripLogEntity) {
+        val origin = stationsById[trip.originStationId] ?: return
+        val destination = stationsById[trip.destinationStationId] ?: return
+        selectedLine.value = origin.lineCode
+        selectedOriginId.value = origin.id
+        selectedDestinationId.value = destination.id
+        recalculateFareImmediately()
+        showSnackbar("Route loaded")
+    }
+
+    fun onDeleteTrip(tripId: Long) {
+        viewModelScope.launch {
+            transitRepository.deleteTripById(tripId)
+        }
+    }
+
+    fun onClearAllTrips() {
+        viewModelScope.launch {
+            transitRepository.clearAllTrips()
+            showSnackbar("Trip history cleared")
+        }
+    }
+
     fun onStartStopAlertClicked() {
         val resolved = _uiState.value.resolvedFare ?: return
         val trigger = resolved.alertTriggerStation ?: return

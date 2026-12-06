@@ -364,6 +364,68 @@ class MainShellAndTransitTest {
     }
 
     @Test
+    fun rideViewModel_crossLineDiscountAppliesAcrossBothLegs_andHistoryActionsWork() = runTest {
+        val card = BeepCardEntity(id = 1L, label = "Daily Beep", balanceCentavos = 20_000L)
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.REGULAR,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                activeBeepCardId = 1L,
+                homeStationId = "LRT1-FPJ",
+                onboardingCompleted = true,
+            ),
+        )
+        val cardRepo = FakeBeepCardRepository(listOf(card))
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = true)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        // Cross-line LRT-1 FPJ -> MRT-3 Ayala: Regular Leg 1 ₱42 + Leg 2 ₱16 = ₱58
+        val ayala = TransitOfflineSeedData.stations.first { it.id == "MRT3-AYA" }
+        vm.onSelectDestination(ayala)
+        assertEquals(5_800L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+
+        // Toggle to 50% Discount -> Leg 1 ₱21 + Leg 2 ₱8 = ₱29
+        vm.onToggleCommuterType()
+        val discounted = vm.uiState.value.resolvedFare
+        assertNotNull(discounted)
+        assertEquals(2_900L, discounted!!.finalFareCentavos)
+        assertEquals(2_100L, discounted.transferBreakdown?.leg1FareCentavos)
+        assertEquals(800L, discounted.transferBreakdown?.leg2FareCentavos)
+
+        // Log cross-line trip, then switch away and tap history entry to reload route
+        vm.onLogTrip()
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.recentTrips.size)
+        val loggedTrip = vm.uiState.value.recentTrips.first()
+
+        vm.onSelectLine("LRT-2")
+        assertEquals("LRT-2", vm.uiState.value.selectedLineCode)
+
+        vm.onLoadTripFromHistory(loggedTrip)
+        assertEquals("LRT-1", vm.uiState.value.selectedLineCode)
+        assertEquals("LRT1-FPJ", vm.uiState.value.originStationId)
+        assertEquals("MRT3-AYA", vm.uiState.value.destinationStationId)
+        assertEquals("Route loaded", vm.uiState.value.snackbar?.message)
+
+        // Log another trip, delete one, then clear all
+        vm.onLogTrip()
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.recentTrips.size)
+
+        vm.onDeleteTrip(loggedTrip.id)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.recentTrips.size)
+
+        vm.onClearAllTrips()
+        advanceUntilIdle()
+        assertEquals(0, vm.uiState.value.recentTrips.size)
+        assertEquals("Trip history cleared", vm.uiState.value.snackbar?.message)
+    }
+
+    @Test
     fun rideViewModel_routeFlowSteps_buildsSameLineAndCrossLineSequencesWithPreExitFlag() = runTest {
         val prefsRepo = FakeUserTransitPreferencesRepository(
             UserTransitPreferences(

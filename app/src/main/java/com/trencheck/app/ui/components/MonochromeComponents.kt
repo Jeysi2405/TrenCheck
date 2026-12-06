@@ -29,11 +29,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -91,7 +93,7 @@ fun SlidingPillSegmentedControl(
             .clip(CircleShape)
             .background(trackColor)
             .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
-            .padding(4.dp),
+            .padding(if (height <= 40.dp) 3.dp else 4.dp),
     ) {
         val count = options.size
         val totalGap = cellSpacing * (count - 1)
@@ -177,6 +179,40 @@ fun MonochromeSheetDragHandle(
                 .clip(RoundedCornerShape(2.dp))
                 .background(TrenCheckColors.HairlineBorder),
         )
+    }
+}
+
+/**
+ * Standardized circular 36.dp close (×) button (#1A1A1A fill, 1.dp #2E2E2E border)
+ * wrapped in a 48.dp × 48.dp tactile touch target for all TrenCheck modal sheets.
+ */
+@Composable
+fun MonochromeSheetCloseButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = "Close",
+) {
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .tactileClickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.CenterEnd,
+    ) {
+        Surface(
+            modifier = Modifier.size(36.dp),
+            shape = CircleShape,
+            color = TrenCheckColors.SelectedCardSurface,
+            border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = contentDescription,
+                    tint = TrenCheckColors.PureWhite,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
     }
 }
 

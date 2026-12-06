@@ -1,8 +1,10 @@
 package com.trencheck.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +23,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,11 +33,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -45,23 +46,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
-import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.ride.SyncBalanceSheet
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
+private val SheetTrackSurface = Color(0xFF0A0A0A)
+private val SelectedRowShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun CompactSheetSearchBar(
@@ -70,14 +75,26 @@ fun CompactSheetSearchBar(
     placeholder: String,
     modifier: Modifier = Modifier,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
+    val borderColor by animateColorAsState(
+        targetValue = if (isFocused) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        animationSpec = tween(160),
+        label = "search_bar_border_color",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (isFocused) 1.5.dp else 1.dp,
+        animationSpec = tween(160),
+        label = "search_bar_border_width",
+    )
+
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(TrenCheckButtonShape)
-            .background(TrenCheckColors.PureBlack)
-            .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckButtonShape)
-            .padding(horizontal = 12.dp),
+            .height(46.dp)
+            .clip(CircleShape)
+            .background(SheetTrackSurface)
+            .border(borderWidth, borderColor, CircleShape)
+            .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -109,25 +126,37 @@ fun CompactSheetSearchBar(
                 textStyle = TextStyle(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     color = TrenCheckColors.PureWhite,
                 ),
                 cursorBrush = SolidColor(TrenCheckColors.PureWhite),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { isFocused = it.isFocused },
             )
         }
         if (value.isNotEmpty()) {
-            IconButton(
-                onClick = { onValueChange("") },
-                modifier = Modifier.size(48.dp),
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 38.dp, minHeight = 38.dp)
+                    .tactileClickable(role = Role.Button) { onValueChange("") },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Clear search",
-                    tint = TrenCheckColors.PureWhite,
-                    modifier = Modifier.size(18.dp),
-                )
+                Surface(
+                    modifier = Modifier.size(26.dp),
+                    shape = CircleShape,
+                    color = TrenCheckColors.SelectedCardSurface,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Clear search",
+                            tint = TrenCheckColors.PureWhite,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -141,13 +170,17 @@ fun FlatStationSheetRow(
     onClick: () -> Unit,
     showLinePill: Boolean = false,
 ) {
+    val bgColor = if (isSelected) TrenCheckColors.SelectedCardSurface else Color.Transparent
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 56.dp)
-            .background(if (isSelected) TrenCheckColors.SelectedCardSurface else TrenCheckColors.CardSurface)
-            .tactileClickable(pressedScale = 0.985f, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .defaultMinSize(minHeight = 58.dp)
+            .clip(SelectedRowShape)
+            .background(bgColor)
+            .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TrainLineIcon(
@@ -187,12 +220,12 @@ fun FlatStationSheetRow(
             }
         }
 
-        if (showLinePill) {
+        if (showLinePill || showLineTag) {
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(TrenCheckColors.PureBlack)
+                    .background(SheetTrackSurface)
                     .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -277,28 +310,20 @@ fun OriginLineStationPickerSheet(
                         text = "Select $lineCode Origin",
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp,
                         color = TrenCheckColors.PureWhite,
+                        modifier = Modifier.weight(1f),
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            tint = TrenCheckColors.SecondaryText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    MonochromeSheetCloseButton(onClick = onDismiss)
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 CompactSheetSearchBar(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
-                    placeholder = "Search $lineCode station or code",
+                    placeholder = "Search $lineCode station, former name, or code",
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -306,25 +331,44 @@ fun OriginLineStationPickerSheet(
 
             HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
 
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
-                    FlatStationSheetRow(
-                        station = station,
-                        isSelected = station.id == selectedStationId,
-                        showLineTag = false,
-                        onClick = {
-                            onSelectStation(station)
-                            onDismiss()
-                        },
+            if (filtered.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "No matching station found.",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 14.sp,
+                        color = TrenCheckColors.SecondaryText,
                     )
-                    if (index < filtered.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = TrenCheckColors.SubtleDivider,
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+                ) {
+                    itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                        FlatStationSheetRow(
+                            station = station,
+                            isSelected = station.id == selectedStationId,
+                            showLineTag = false,
+                            onClick = {
+                                onSelectStation(station)
+                                onDismiss()
+                            },
                         )
+                        if (index < filtered.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = TrenCheckColors.SubtleDivider,
+                                modifier = Modifier.padding(horizontal = 20.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -335,7 +379,7 @@ fun OriginLineStationPickerSheet(
 /**
  * Smart Destination picker sheet:
  * - Pre-selects [activeLineCode] so same-line stations appear immediately at the top.
- * - Includes compact 2-pill toggle: [activeLineCode] | All Lines.
+ * - Includes compact CircleShape pill filter below search: [activeLineCode] | All Lines.
  * - Typing any search query automatically searches across all 51 stations, surfacing
  *   cross-line matches with clear monochrome line pills (LRT-1, LRT-2, MRT-3).
  */
@@ -355,10 +399,19 @@ fun DestinationStationPickerSheet(
     val trimmedQuery = searchQuery.trim()
     val isCrossLineView = showAllLines || trimmedQuery.isNotEmpty()
 
+    val filterOptions = remember(activeLineCode) {
+        listOf(
+            SlidingSegmentOption(
+                label = activeLineCode,
+                leadingIcon = { TrainLineIcon(lineCode = activeLineCode, size = 16.dp) },
+            ),
+            SlidingSegmentOption(label = "All Lines"),
+        )
+    }
+
     val filtered = remember(allStations, activeLineCode, showAllLines, trimmedQuery) {
         val query = trimmedQuery.lowercase(Locale.ROOT)
-        val candidates = if (query.isNotEmpty()) {
-            // Search across all 51 stations automatically, placing active-line matches first
+        if (query.isNotEmpty()) {
             allStations
                 .filter { station ->
                     station.name.lowercase(Locale.ROOT).contains(query) ||
@@ -383,7 +436,6 @@ fun DestinationStationPickerSheet(
                 .filter { it.lineCode == activeLineCode }
                 .sortedBy { it.sequence }
         }
-        candidates
     }
 
     ModalBottomSheet(
@@ -413,56 +465,42 @@ fun DestinationStationPickerSheet(
                         text = "Select Destination",
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp,
                         color = TrenCheckColors.PureWhite,
+                        modifier = Modifier.weight(1f),
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            tint = TrenCheckColors.SecondaryText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    MonochromeSheetCloseButton(onClick = onDismiss)
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 CompactSheetSearchBar(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
-                    placeholder = "Search any station or code",
+                    placeholder = "Search station, former name, or code",
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Compact 2-pill filter bar: [Active Line] | All Lines
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    MonochromeChip(
-                        label = activeLineCode,
-                        selected = !showAllLines && trimmedQuery.isEmpty(),
-                        onClick = {
+                // Compact CircleShape pill filter: [Active Line] | All Lines
+                SlidingPillSegmentedControl(
+                    options = filterOptions,
+                    selectedIndex = if (isCrossLineView) 1 else 0,
+                    onSelect = { idx ->
+                        if (idx == 0) {
                             showAllLines = false
                             searchQuery = ""
-                        },
-                        leadingIcon = {
-                            TrainLineIcon(lineCode = activeLineCode, size = 20.dp)
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                    MonochromeChip(
-                        label = "All Lines",
-                        selected = showAllLines || trimmedQuery.isNotEmpty(),
-                        onClick = { showAllLines = true },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
+                        } else {
+                            showAllLines = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    height = 38.dp,
+                    trackColor = SheetTrackSurface,
+                    cellSpacing = 6.dp,
+                    fontSizeSp = 12,
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
@@ -486,7 +524,7 @@ fun DestinationStationPickerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 24.dp),
+                    contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
                 ) {
                     itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
                         FlatStationSheetRow(
@@ -503,6 +541,7 @@ fun DestinationStationPickerSheet(
                             HorizontalDivider(
                                 thickness = 1.dp,
                                 color = TrenCheckColors.SubtleDivider,
+                                modifier = Modifier.padding(horizontal = 20.dp),
                             )
                         }
                     }
@@ -552,7 +591,6 @@ fun StationPickerModalSheet(
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f),
         ) {
-            // Header + search + line chips
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -567,28 +605,20 @@ fun StationPickerModalSheet(
                         text = title,
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
+                        fontSize = 18.sp,
+                        lineHeight = 22.sp,
                         color = TrenCheckColors.PureWhite,
+                        modifier = Modifier.weight(1f),
                     )
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.size(48.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Close",
-                            tint = TrenCheckColors.SecondaryText,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    MonochromeSheetCloseButton(onClick = onDismiss)
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 CompactSheetSearchBar(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
-                    placeholder = "Search station or code",
+                    placeholder = "Search station, former name, or code",
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -605,7 +635,7 @@ fun StationPickerModalSheet(
                             selected = selectedLine == lineCode,
                             onClick = { selectedLine = lineCode },
                             leadingIcon = lineCode?.let { code ->
-                                { TrainLineIcon(lineCode = code, size = 20.dp) }
+                                { TrainLineIcon(lineCode = code, size = 18.dp) }
                             },
                         )
                     }
@@ -618,7 +648,7 @@ fun StationPickerModalSheet(
 
             LazyColumn(
                 modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
             ) {
                 itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
                     FlatStationSheetRow(
@@ -634,6 +664,7 @@ fun StationPickerModalSheet(
                         HorizontalDivider(
                             thickness = 1.dp,
                             color = TrenCheckColors.SubtleDivider,
+                            modifier = Modifier.padding(horizontal = 20.dp),
                         )
                     }
                 }
@@ -642,7 +673,6 @@ fun StationPickerModalSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BalanceSyncModalSheet(
     card: BeepCardEntity,
@@ -650,150 +680,18 @@ fun BalanceSyncModalSheet(
     onSetExactBalance: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var balanceText by remember(card.id) {
-        mutableStateOf(String.format(Locale.US, "%.2f", card.balancePesos))
-    }
-    var errorText by remember { mutableStateOf<String?>(null) }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
-        contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        text = "Sync / Reload Balance",
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        color = TrenCheckColors.PureWhite,
-                    )
-                    Text(
-                        text = "${card.label} · Current: ${card.formattedBalance()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TrenCheckColors.SecondaryText,
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = TrenCheckColors.SecondaryText,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
+    SyncBalanceSheet(
+        card = card,
+        onSaveBalance = { exactCentavos ->
+            val delta = exactCentavos - card.balanceCentavos
+            if (delta > 0L && delta in setOf(5_000L, 10_000L, 20_000L, 50_000L)) {
+                onQuickReload(delta)
+            } else {
+                onSetExactBalance(exactCentavos)
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "QUICK RELOAD",
-                style = MaterialTheme.typography.labelMedium,
-                color = TrenCheckColors.SecondaryText,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                listOf(50, 100, 200, 500).forEach { pesos ->
-                    MonochromeChip(
-                        label = "+₱$pesos",
-                        selected = false,
-                        onClick = {
-                            onQuickReload(pesos * 100L)
-                            onDismiss()
-                        },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Text(
-                text = "SET EXACT TURNSTILE BALANCE",
-                style = MaterialTheme.typography.labelMedium,
-                color = TrenCheckColors.SecondaryText,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = balanceText,
-                onValueChange = { raw ->
-                    balanceText = filterPesoText(raw)
-                    errorText = null
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = TrenCheckButtonShape,
-                textStyle = MaterialTheme.typography.headlineSmall,
-                prefix = {
-                    Text(
-                        text = "₱ ",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = TrenCheckColors.PureWhite,
-                    )
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Decimal,
-                    imeAction = ImeAction.Done,
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = TrenCheckColors.PureWhite,
-                    unfocusedTextColor = TrenCheckColors.PureWhite,
-                    cursorColor = TrenCheckColors.PureWhite,
-                    focusedContainerColor = TrenCheckColors.PureBlack,
-                    unfocusedContainerColor = TrenCheckColors.PureBlack,
-                    focusedBorderColor = TrenCheckColors.PureWhite,
-                    unfocusedBorderColor = TrenCheckColors.HairlineBorder,
-                ),
-            )
-
-            if (errorText != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "! $errorText",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TrenCheckColors.PureWhite,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            MonochromePrimaryButton(
-                text = "Save Balance",
-                onClick = {
-                    val centavos = parsePesoInputToCentavos(balanceText)
-                    if (centavos == null) {
-                        errorText = "Enter an amount from ₱0.00 to ₱10,000.00."
-                    } else {
-                        onSetExactBalance(centavos)
-                        onDismiss()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 fun filterPesoText(raw: String): String {
@@ -801,18 +699,20 @@ fun filterPesoText(raw: String): String {
         var dotSeen = false
         var decimals = 0
         for (ch in raw) {
-            when {
-                ch.isDigit() -> {
-                    if (!dotSeen || decimals < 2) {
+            if (ch.isDigit()) {
+                if (dotSeen) {
+                    if (decimals < 2) {
                         append(ch)
-                        if (dotSeen) decimals++
+                        decimals++
                     }
-                }
-                ch == '.' && !dotSeen -> {
-                    dotSeen = true
+                } else if (length < 6) {
                     append(ch)
                 }
+            } else if (ch == '.' && !dotSeen) {
+                dotSeen = true
+                if (isEmpty()) append('0')
+                append('.')
             }
         }
-    }.take(8)
+    }
 }
