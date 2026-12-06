@@ -126,6 +126,9 @@ class FaresViewModel(
 
     fun onSelectOriginStation(stationId: String) {
         val line = selectedLine.value
+        if (_uiState.value.originStationId == stationId && originOverrideByLine.value[line] == stationId) {
+            return
+        }
         originOverrideByLine.update { it + (line to stationId) }
         previewStationId.value = null
         recomputeSynchronously()

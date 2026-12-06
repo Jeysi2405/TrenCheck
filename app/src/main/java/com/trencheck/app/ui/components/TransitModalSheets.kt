@@ -323,7 +323,7 @@ fun OriginLineStationPickerSheet(
                 CompactSheetSearchBar(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
-                    placeholder = "Search $lineCode station, former name, or code",
+                    placeholder = "Search $lineCode station or code",
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -559,6 +559,8 @@ fun StationPickerModalSheet(
     selectedStationId: String?,
     onSelectStation: (StationEntity) -> Unit,
     onDismiss: () -> Unit,
+    onClearSelection: (() -> Unit)? = null,
+    clearActionLabel: String = "Clear Home Station",
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedLine by remember { mutableStateOf<String?>(null) }
@@ -627,16 +629,78 @@ fun StationPickerModalSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     LINE_FILTERS.forEach { lineCode ->
-                        MonochromeChip(
-                            label = lineCode ?: "ALL",
-                            selected = selectedLine == lineCode,
-                            onClick = { selectedLine = lineCode },
-                            leadingIcon = lineCode?.let { code ->
-                                { TrainLineIcon(lineCode = code, size = 18.dp) }
+                        val isSelected = selectedLine == lineCode
+                        val pillBg by animateColorAsState(
+                            targetValue = if (isSelected) TrenCheckColors.PureWhite else SheetTrackSurface,
+                            animationSpec = tween(160),
+                            label = "picker_filter_bg_${lineCode ?: "all"}",
+                        )
+                        val pillBorder by animateColorAsState(
+                            targetValue = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+                            animationSpec = tween(160),
+                            label = "picker_filter_border_${lineCode ?: "all"}",
+                        )
+                        val pillText by animateColorAsState(
+                            targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                            animationSpec = tween(160),
+                            label = "picker_filter_text_${lineCode ?: "all"}",
+                        )
+                        Box(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clip(CircleShape)
+                                .background(pillBg)
+                                .border(1.dp, pillBorder, CircleShape)
+                                .tactileClickable(role = Role.Tab) { selectedLine = lineCode }
+                                .padding(horizontal = if (lineCode != null) 10.dp else 12.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                if (lineCode != null) {
+                                    TrainLineIcon(lineCode = lineCode, size = 16.dp)
+                                }
+                                Text(
+                                    text = lineCode ?: "All",
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 12.sp,
+                                    color = pillText,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (onClearSelection != null && selectedStationId != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(38.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.SelectedCardSurface)
+                            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                            .tactileClickable(role = Role.Button) {
+                                onClearSelection()
+                                onDismiss()
                             },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = clearActionLabel,
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                            color = TrenCheckColors.SecondaryText,
+                            maxLines = 1,
                         )
                     }
                 }

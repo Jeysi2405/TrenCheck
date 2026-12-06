@@ -28,6 +28,18 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class UndoableDeletedCard(
+    val card: BeepCardEntity,
+    val wasActive: Boolean,
+)
+
+data class CardsSnackbarMessage(
+    val id: Long = System.nanoTime(),
+    val message: String,
+    val actionLabel: String? = null,
+    val undoDeletedCard: UndoableDeletedCard? = null,
+)
+
 data class AppUpdateUiState(
     val installedVersion: String = BuildConfig.VERSION_NAME,
     val isChecking: Boolean = false,
@@ -44,6 +56,7 @@ data class CardsUiState(
     val stations: List<StationEntity> = emptyList(),
     val recentTrips: List<TripLogEntity> = emptyList(),
     val updateState: AppUpdateUiState = AppUpdateUiState(),
+    val snackbar: CardsSnackbarMessage? = null,
 ) {
     val homeStation: StationEntity?
         get() = stations.firstOrNull { it.id == preferences.homeStationId }
@@ -61,6 +74,7 @@ class CardsViewModel(
     private val localUpdateState = MutableStateFlow(
         AppUpdateUiState(installedVersion = installedVersionName),
     )
+    private val snackbarState = MutableStateFlow<CardsSnackbarMessage?>(null)
     private var downloadJob: Job? = null
 
     private val _uiState = MutableStateFlow(
@@ -76,8 +90,9 @@ class CardsViewModel(
         val combinedUpdateFlow = combine(
             localUpdateState,
             updateDownloader.downloadState,
-        ) { local, downloadState ->
-            local.copy(downloadState = downloadState)
+            snackbarState,
+        ) { local, downloadState, snackbar ->
+            Triple(local.copy(downloadState = downloadState), snackbar, Unit)
         }
 
         viewModelScope.launch {
@@ -87,13 +102,14 @@ class CardsViewModel(
                 transitRepository.observeAllStations(),
                 transitRepository.observeRecentTrips(limit = 40),
                 combinedUpdateFlow,
-            ) { prefs, cards, stations, trips, update ->
+            ) { prefs, cards, stations, trips, (update, snackbar, _) ->
                 CardsUiState(
                     preferences = prefs,
                     cards = cards,
                     stations = stations,
                     recentTrips = trips,
                     updateState = update,
+                    snackbar = snackbar,
                 )
             }.collect { next ->
                 _uiState.value = next
@@ -129,7 +145,7 @@ class CardsViewModel(
         label: String,
         balanceCentavos: Long,
         lowBalanceThresholdCentavos: Long,
-        lastFourDigits: String?,
+        lastFourDigits: String? = null,
     ) {
         viewModelScope.launch {
             val newId = beepCardRepository.addCard(
@@ -150,12 +166,14 @@ class CardsViewModel(
         card: BeepCardEntity,
         newLabel: String,
         newThresholdCentavos: Long,
-        newLastFour: String?,
+        newLastFour: String? = card.lastFourDigits,
+        newBalanceCentavos: Long = card.balanceCentavos,
     ) {
         viewModelScope.launch {
             beepCardRepository.updateCard(
                 card.copy(
                     label = newLabel.trim().ifEmpty { card.label },
+                    balanceCentavos = newBalanceCentavos.coerceIn(0L, BeepCardEntity.MAX_BALANCE_CENTAVOS),
                     lowBalanceThresholdCentavos = newThresholdCentavos.coerceAtLeast(0L),
                     lastFourDigits = newLastFour?.trim()?.takeIf { it.length == 4 },
                 ),
@@ -176,14 +194,41 @@ class CardsViewModel(
     }
 
     fun onDeleteCard(cardId: Long) {
+        val targetCard = _uiState.value.cards.firstOrNull { it.id == cardId }
+        val wasActive = _uiState.value.preferences.activeBeepCardId == cardId
         viewModelScope.launch {
-            val wasActive = _uiState.value.preferences.activeBeepCardId == cardId
             beepCardRepository.deleteCard(cardId)
             if (wasActive) {
                 val remaining = beepCardRepository.getAllCards()
                 preferencesRepository.updateActiveBeepCardId(remaining.firstOrNull()?.id)
             }
+            if (targetCard != null) {
+                snackbarState.value = CardsSnackbarMessage(
+                    message = "Deleted ${targetCard.label}",
+                    actionLabel = "Undo",
+                    undoDeletedCard = UndoableDeletedCard(
+                        card = targetCard,
+                        wasActive = wasActive,
+                    ),
+                )
+            }
         }
+    }
+
+    fun onUndoDeleteCard(payload: UndoableDeletedCard) {
+        viewModelScope.launch {
+            val restoredId = beepCardRepository.addCard(payload.card)
+            if (payload.wasActive || _uiState.value.preferences.activeBeepCardId == null) {
+                preferencesRepository.updateActiveBeepCardId(restoredId)
+            }
+            snackbarState.value = CardsSnackbarMessage(
+                message = "Restored ${payload.card.label}",
+            )
+        }
+    }
+
+    fun onSnackbarDismissed() {
+        snackbarState.value = null
     }
 
     // --- In-App GitHub Update Flow ---
@@ -241,7 +286,6 @@ class CardsViewModel(
     }
 
     fun onDismissUpdatePrompt() {
-        // Prevent dismissing while actively downloading without explicit Cancel
         if (_uiState.value.updateState.downloadState is ApkDownloadState.Downloading) return
         localUpdateState.update {
             it.copy(

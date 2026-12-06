@@ -184,6 +184,65 @@ class GitHubUpdateCheckerTest {
         advanceUntilIdle()
         assertTrue(vm.uiState.value.updateState.downloadState is ApkDownloadState.Cancelled)
     }
+
+    @Test
+    fun cardsViewModel_addEditDeleteUndoAndSettingsSync() = runTest {
+        val prefsRepo = FakeUserTransitPreferencesRepository()
+        val cardRepo = FakeBeepCardRepository()
+        val vm = CardsViewModel(
+            preferencesRepository = prefsRepo,
+            beepCardRepository = cardRepo,
+            transitRepository = EmptyTransitRepository(),
+            updateChecker = FakeUpdateChecker(),
+            updateDownloader = FakeUpdateDownloader(),
+            installedVersionName = "1.9",
+        )
+        advanceUntilIdle()
+
+        // Add card -> auto-activates first card
+        vm.onAddCard(label = "Daily Beep", balanceCentavos = 10_000L, lowBalanceThresholdCentavos = 2_000L)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.cards.size)
+        val created = vm.uiState.value.cards.first()
+        assertEquals(created.id, vm.uiState.value.preferences.activeBeepCardId)
+
+        // Edit label, balance, and threshold
+        vm.onUpdateCardDetails(
+            card = created,
+            newLabel = "Work Beep",
+            newThresholdCentavos = 3_000L,
+            newBalanceCentavos = 25_000L,
+        )
+        advanceUntilIdle()
+        val edited = vm.uiState.value.cards.first()
+        assertEquals("Work Beep", edited.label)
+        assertEquals(25_000L, edited.balanceCentavos)
+        assertEquals(3_000L, edited.lowBalanceThresholdCentavos)
+
+        // Delete card -> emits Undo snackbar, and Undo restores card & active status
+        vm.onDeleteCard(edited.id)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.cards.isEmpty())
+        assertNull(vm.uiState.value.preferences.activeBeepCardId)
+        val undo = vm.uiState.value.snackbar?.undoDeletedCard
+        assertNotNull(undo)
+        assertEquals("Undo", vm.uiState.value.snackbar?.actionLabel)
+
+        vm.onUndoDeleteCard(undo!!)
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.cards.size)
+        assertEquals("Work Beep", vm.uiState.value.cards.first().label)
+        assertNotNull(vm.uiState.value.preferences.activeBeepCardId)
+
+        // Global preferences sync & Home Station clear
+        vm.onSelectCommuterType(CommuterType.DISCOUNTED)
+        vm.onSelectDefaultTicketMode(TicketMode.SJT)
+        vm.onSelectHomeStation(null)
+        advanceUntilIdle()
+        assertEquals(CommuterType.DISCOUNTED, prefsRepo.current.commuterType)
+        assertEquals(TicketMode.SJT, prefsRepo.current.defaultTicketMode)
+        assertNull(prefsRepo.current.homeStationId)
+    }
 }
 
 private class FakeUpdateChecker : UpdateChecker {

@@ -508,16 +508,17 @@ class MainShellAndTransitTest {
         assertEquals(51, vm.uiState.value.gateGuides.size)
 
         vm.onSearchQueryChange("WalterMart")
-        advanceUntilIdle()
+        assertTrue(vm.uiState.value.gateGuides.any { it.stationId == "LRT1-FPJ" })
+        assertEquals("Formerly Roosevelt", vm.uiState.value.formerNamesByStationId["LRT1-FPJ"])
+
+        vm.onSearchQueryChange("Roosevelt")
         assertTrue(vm.uiState.value.gateGuides.any { it.stationId == "LRT1-FPJ" })
 
         vm.onSearchQueryChange("One Ayala")
-        advanceUntilIdle()
         assertTrue(vm.uiState.value.gateGuides.any { it.stationId == "MRT3-AYA" })
 
         vm.onSearchQueryChange("")
         vm.onSelectFilter(GateFilter.TRANSFERS)
-        advanceUntilIdle()
         assertEquals(6, vm.uiState.value.gateGuides.size) // 3 interchanges x 2 stations
         assertEquals(3, vm.uiState.value.interchangeGuides.size)
         assertNotNull(vm.uiState.value.interchangeGuides.firstOrNull { it.id == "TRANSFER-CUBAO" })
