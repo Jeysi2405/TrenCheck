@@ -1,0 +1,306 @@
+package com.trencheck.app.ui.ride
+
+import com.trencheck.app.data.local.BeepCardEntity
+import com.trencheck.app.data.local.FareMatrixEntity
+import com.trencheck.app.data.local.GateGuideEntity
+import com.trencheck.app.data.local.InterchangeGuide
+import com.trencheck.app.data.local.StationEntity
+import com.trencheck.app.data.local.TransitOfflineSeedData
+import com.trencheck.app.data.local.TripLogEntity
+import com.trencheck.app.data.model.CommuterType
+import com.trencheck.app.data.model.TicketMode
+import com.trencheck.app.data.model.UserTransitPreferences
+import com.trencheck.app.data.repository.FareCalculator
+import com.trencheck.app.data.repository.ResolvedTripFare
+import com.trencheck.app.data.repository.TransitRepository
+import com.trencheck.app.domain.geofence.StopAlertController
+import com.trencheck.app.domain.geofence.StopAlertState
+import com.trencheck.app.ui.gates.GateFilter
+import com.trencheck.app.ui.gates.GatesViewModel
+import com.trencheck.app.ui.onboarding.FakeBeepCardRepository
+import com.trencheck.app.ui.onboarding.FakeUserTransitPreferencesRepository
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainShellAndTransitTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun offlineSeedData_coversAllLinesCaviteExtFareMatrixAndGateGuides() {
+        val stations = TransitOfflineSeedData.stations
+        val fares = TransitOfflineSeedData.buildFareMatrix()
+        val gates = TransitOfflineSeedData.gateGuides
+        val interchanges = TransitOfflineSeedData.interchangeGuides
+
+        assertEquals(51, stations.size)
+        assertEquals(25, stations.count { it.lineCode == "LRT-1" })
+        assertEquals(13, stations.count { it.lineCode == "LRT-2" })
+        assertEquals(13, stations.count { it.lineCode == "MRT-3" })
+        // 25*25 + 13*13 + 13*13 = 963 directed station pairs
+        assertEquals(963, fares.size)
+        assertEquals(51, gates.size)
+        assertEquals(3, interchanges.size)
+
+        // Verify LRT-1 FPJ -> Dr. Santos end-to-end fares
+        val fullLrt1 = fares.first { it.originStationId == "LRT1-FPJ" && it.destinationStationId == "LRT1-DRS" }
+        assertEquals(5_200L, fullLrt1.storedValueCentavos)
+        assertEquals(5_500L, fullLrt1.sjtCentavos)
+
+        // Verify MRT-3 North Ave -> Taft Ave fare
+        val fullMrt3 = fares.first { it.originStationId == "MRT3-NAV" && it.destinationStationId == "MRT3-TAF" }
+        assertEquals(2_800L, fullMrt3.storedValueCentavos)
+        assertEquals(2_800L, fullMrt3.sjtCentavos)
+    }
+
+    @Test
+    fun fareCalculator_resolvesOneStopBeforeDestinationInBothDirections() {
+        val lrt1 = TransitOfflineSeedData.stations.filter { it.lineCode == "LRT-1" }
+        val fpj = lrt1.first { it.id == "LRT1-FPJ" }
+        val pitx = lrt1.first { it.id == "LRT1-PIT" }
+        val mia = lrt1.first { it.id == "LRT1-MIA" }
+        val drs = lrt1.first { it.id == "LRT1-DRS" }
+        val nin = lrt1.first { it.id == "LRT1-NIN" }
+
+        // Southbound FPJ -> PITX should alert at MIA Road (1 stop prior)
+        assertEquals(mia.id, FareCalculator.resolveAlertTriggerStation(fpj, pitx, lrt1)?.id)
+
+        // Northbound Dr. Santos -> PITX should alert at Ninoy Aquino Ave (1 stop prior)
+        assertEquals(nin.id, FareCalculator.resolveAlertTriggerStation(drs, pitx, lrt1)?.id)
+
+        // Discount math (50% off)
+        assertEquals(1_400L, FareCalculator.applyDiscount(2_800L, CommuterType.DISCOUNTED))
+        assertEquals(650L, FareCalculator.applyDiscount(1_300L, CommuterType.DISCOUNTED))
+        assertEquals(2_800L, FareCalculator.applyDiscount(2_800L, CommuterType.REGULAR))
+    }
+
+    @Test
+    fun rideViewModel_deductsBeepBalanceInBeepMode_andDoesNotDeductInSjtMode() = runTest {
+        val card = BeepCardEntity(id = 1L, label = "Daily Beep", balanceCentavos = 10_000L)
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.REGULAR,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                activeBeepCardId = 1L,
+                homeStationId = "MRT3-NAV",
+                onboardingCompleted = true,
+            ),
+        )
+        val cardRepo = FakeBeepCardRepository(listOf(card))
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = true)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        val taft = TransitOfflineSeedData.stations.first { it.id == "MRT3-TAF" }
+        vm.onSelectDestination(taft)
+        advanceUntilIdle()
+
+        // MRT-3 North Ave -> Taft Ave = ₱28.00 (2800 centavos)
+        assertEquals(2_800L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+
+        // Log Beep Card trip -> deducts ₱28.00 from ₱100.00 = ₱72.00
+        vm.onLogTrip()
+        advanceUntilIdle()
+
+        assertEquals(7_200L, cardRepo.getCardById(1L)?.balanceCentavos)
+        assertEquals(1, transitRepo.loggedTrips.size)
+        assertEquals(TicketMode.BEEP_CARD.name, transitRepo.loggedTrips.last().ticketMode)
+
+        // Switch to SJT + Discounted (50% off -> ₱14.00) -> logs trip without touching Beep balance
+        vm.onToggleTicketMode(TicketMode.SJT)
+        vm.onSelectCommuterType(CommuterType.DISCOUNTED)
+        advanceUntilIdle()
+
+        assertEquals(1_400L, vm.uiState.value.resolvedFare?.finalFareCentavos)
+        vm.onLogTrip()
+        advanceUntilIdle()
+
+        assertEquals(7_200L, cardRepo.getCardById(1L)?.balanceCentavos)
+        assertEquals(2, transitRepo.loggedTrips.size)
+        assertEquals(TicketMode.SJT.name, transitRepo.loggedTrips.first().ticketMode)
+        assertEquals(1_400L, transitRepo.loggedTrips.first().fareCentavos)
+    }
+
+    @Test
+    fun rideViewModel_stopAlertRequestsPermissionWhenMissing_andArmsWhenGranted() = runTest {
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(homeStationId = "LRT1-FPJ", onboardingCompleted = true),
+        )
+        val cardRepo = FakeBeepCardRepository()
+        val transitRepo = InMemoryTransitRepository()
+        val alertController = FakeStopAlertController(permissionGranted = false)
+
+        val vm = RideViewModel(prefsRepo, cardRepo, transitRepo, alertController)
+        advanceUntilIdle()
+
+        val pitx = TransitOfflineSeedData.stations.first { it.id == "LRT1-PIT" }
+        vm.onSelectDestination(pitx)
+        advanceUntilIdle()
+
+        // Without permission -> inline prompt shown, alert not started
+        vm.onStartStopAlertClicked()
+        assertTrue(vm.uiState.value.needsLocationPermissionPrompt)
+        assertFalse(alertController.state.value.isActive)
+
+        // Grant permission -> arms stop alert 1 station ahead (MIA Road)
+        alertController.permissionGranted = true
+        vm.onLocationPermissionResult(true)
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.needsLocationPermissionPrompt)
+        assertTrue(alertController.state.value.isActive)
+        assertEquals("LRT1-MIA", alertController.state.value.triggerStation?.id)
+    }
+
+    @Test
+    fun gatesViewModel_filtersByLandmarksAndTransfers() = runTest {
+        val transitRepo = InMemoryTransitRepository()
+        val vm = GatesViewModel(transitRepo)
+        advanceUntilIdle()
+
+        assertEquals(51, vm.uiState.value.gateGuides.size)
+
+        vm.onSearchQueryChange("WalterMart")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.gateGuides.any { it.stationId == "LRT1-FPJ" })
+
+        vm.onSearchQueryChange("One Ayala")
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.gateGuides.any { it.stationId == "MRT3-AYA" })
+
+        vm.onSearchQueryChange("")
+        vm.onSelectFilter(GateFilter.TRANSFERS)
+        advanceUntilIdle()
+        assertEquals(6, vm.uiState.value.gateGuides.size) // 3 interchanges x 2 stations
+        assertEquals(3, vm.uiState.value.interchangeGuides.size)
+        assertNotNull(vm.uiState.value.interchangeGuides.firstOrNull { it.id == "TRANSFER-CUBAO" })
+    }
+}
+
+private class InMemoryTransitRepository : TransitRepository {
+    private val stations = TransitOfflineSeedData.stations
+    private val fares = TransitOfflineSeedData.buildFareMatrix()
+    private val gates = TransitOfflineSeedData.gateGuides
+    private val tripsState = MutableStateFlow<List<TripLogEntity>>(emptyList())
+    private var nextTripId = 1L
+
+    val loggedTrips: List<TripLogEntity> get() = tripsState.value
+
+    override suspend fun ensureSeeded() = Unit
+
+    override fun observeAllStations(): Flow<List<StationEntity>> = flowOf(stations)
+
+    override fun observeStationsByLine(lineCode: String): Flow<List<StationEntity>> =
+        flowOf(stations.filter { it.lineCode == lineCode })
+
+    override fun observeFaresFromOrigin(lineCode: String, originStationId: String): Flow<List<FareMatrixEntity>> =
+        flowOf(fares.filter { it.lineCode == lineCode && it.originStationId == originStationId })
+
+    override fun observeAllFares(): Flow<List<FareMatrixEntity>> = flowOf(fares)
+
+    override fun observeAllGateGuides(): Flow<List<GateGuideEntity>> = flowOf(gates)
+
+    override fun observeRecentTrips(limit: Int): Flow<List<TripLogEntity>> = tripsState
+
+    override fun getInterchangeGuides(): List<InterchangeGuide> = TransitOfflineSeedData.interchangeGuides
+
+    override suspend fun getAllStations(): List<StationEntity> = stations
+
+    override suspend fun resolveFare(
+        originStationId: String,
+        destinationStationId: String,
+        ticketMode: TicketMode,
+        commuterType: CommuterType,
+    ): ResolvedTripFare? {
+        val origin = stations.firstOrNull { it.id == originStationId } ?: return null
+        val dest = stations.firstOrNull { it.id == destinationStationId } ?: return null
+        if (origin.lineCode != dest.lineCode) return null
+        val entry = fares.firstOrNull {
+            it.originStationId == originStationId && it.destinationStationId == destinationStationId
+        } ?: return null
+        val base = FareCalculator.selectBaseCentavos(entry, ticketMode)
+        val finalFare = FareCalculator.applyDiscount(base, commuterType)
+        val lineStations = stations.filter { it.lineCode == origin.lineCode }
+        return ResolvedTripFare(
+            origin = origin,
+            destination = dest,
+            ticketMode = ticketMode,
+            commuterType = commuterType,
+            baseFareCentavos = base,
+            finalFareCentavos = finalFare,
+            stopCount = abs(dest.sequence - origin.sequence),
+            lineSummary = origin.lineCode,
+            transferNotes = emptyList(),
+            alertTriggerStation = FareCalculator.resolveAlertTriggerStation(origin, dest, lineStations),
+        )
+    }
+
+    override suspend fun logTrip(trip: TripLogEntity): Long {
+        val saved = trip.copy(id = nextTripId++)
+        tripsState.value = listOf(saved) + tripsState.value
+        return saved.id
+    }
+
+    override suspend fun clearAllTrips() {
+        tripsState.value = emptyList()
+    }
+}
+
+private class FakeStopAlertController(
+    var permissionGranted: Boolean,
+) : StopAlertController {
+    private val _state = MutableStateFlow(StopAlertState())
+    override val state: StateFlow<StopAlertState> = _state
+
+    override fun hasLocationPermission(): Boolean = permissionGranted
+
+    override fun startAlert(
+        origin: StationEntity,
+        destination: StationEntity,
+        triggerStation: StationEntity,
+    ): Boolean {
+        if (!permissionGranted) return false
+        _state.value = StopAlertState(
+            isActive = true,
+            originStation = origin,
+            destinationStation = destination,
+            triggerStation = triggerStation,
+            statusMessage = "Alert armed at ${triggerStation.name}",
+        )
+        return true
+    }
+
+    override fun cancelAlert() {
+        _state.value = StopAlertState()
+    }
+}

@@ -3,7 +3,7 @@ package com.trencheck.app.ui.onboarding
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.trencheck.app.data.local.db.BeepCardEntity
+import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.RailLine
 import com.trencheck.app.data.model.TicketMode

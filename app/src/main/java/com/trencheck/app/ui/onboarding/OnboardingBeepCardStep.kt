@@ -24,7 +24,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.trencheck.app.data.local.db.BeepCardEntity
+import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.ui.components.MonochromeChip
 import com.trencheck.app.ui.components.TrenCheckButtonShape

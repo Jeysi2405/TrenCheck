@@ -1,0 +1,186 @@
+package com.trencheck.app.ui.fares
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.trencheck.app.data.local.FareMatrixEntity
+import com.trencheck.app.data.local.StationEntity
+import com.trencheck.app.data.model.CommuterType
+import com.trencheck.app.data.model.TicketMode
+import com.trencheck.app.data.repository.FareCalculator
+import com.trencheck.app.data.repository.TransitRepository
+import com.trencheck.app.data.repository.UserTransitPreferencesRepository
+import kotlin.math.abs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+enum class FaresViewMode {
+    LIST,
+    MAP,
+}
+
+data class StationFareRow(
+    val destination: StationEntity,
+    val fareCentavos: Long,
+    val stopCount: Int,
+)
+
+data class FaresUiState(
+    val selectedLineCode: String = "LRT-1",
+    val viewMode: FaresViewMode = FaresViewMode.LIST,
+    val ticketMode: TicketMode = TicketMode.BEEP_CARD,
+    val commuterType: CommuterType = CommuterType.REGULAR,
+    val allStations: List<StationEntity> = emptyList(),
+    val lineStations: List<StationEntity> = emptyList(),
+    val originStationId: String? = null,
+    val inspectedMapStationId: String? = null,
+    val fareRows: List<StationFareRow> = emptyList(),
+    val homeStationId: String? = null,
+) {
+    val originStation: StationEntity?
+        get() = lineStations.firstOrNull { it.id == originStationId }
+
+    val inspectedMapRow: StationFareRow?
+        get() = inspectedMapStationId?.let { targetId ->
+            fareRows.firstOrNull { it.destination.id == targetId }
+        }
+}
+
+class FaresViewModel(
+    private val preferencesRepository: UserTransitPreferencesRepository,
+    private val transitRepository: TransitRepository,
+) : ViewModel() {
+
+    private val selectedLine = MutableStateFlow("LRT-1")
+    private val viewMode = MutableStateFlow(FaresViewMode.LIST)
+    private val ticketModeOverride = MutableStateFlow<TicketMode?>(null)
+    private val originOverrideByLine = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val inspectedMapStationId = MutableStateFlow<String?>(null)
+
+    private val _uiState = MutableStateFlow(FaresUiState())
+    val uiState: StateFlow<FaresUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            transitRepository.ensureSeeded()
+        }
+
+        viewModelScope.launch {
+            combine(
+                preferencesRepository.preferences,
+                transitRepository.observeAllStations(),
+                transitRepository.observeAllFares(),
+                combine(selectedLine, viewMode, ticketModeOverride, originOverrideByLine, inspectedMapStationId) { line, mode, ticket, origins, mapTarget ->
+                    LocalControls(line, mode, ticket, origins, mapTarget)
+                },
+            ) { prefs, stations, fares, controls ->
+                val lineStations = stations
+                    .filter { it.lineCode == controls.lineCode }
+                    .sortedBy { it.sequence }
+
+                val effectiveTicketMode = controls.ticketModeOverride ?: prefs.defaultTicketMode
+                val defaultOrigin = prefs.homeStationId
+                    ?.takeIf { homeId -> lineStations.any { it.id == homeId } }
+                    ?: lineStations.firstOrNull()?.id
+
+                val originId = controls.originOverrides[controls.lineCode]
+                    ?.takeIf { id -> lineStations.any { it.id == id } }
+                    ?: defaultOrigin
+
+                val originStation = lineStations.firstOrNull { it.id == originId }
+                val fareLookup: Map<String, FareMatrixEntity> = if (originId != null) {
+                    fares
+                        .filter { it.lineCode == controls.lineCode && it.originStationId == originId }
+                        .associateBy { it.destinationStationId }
+                } else {
+                    emptyMap()
+                }
+
+                val rows = lineStations.mapNotNull { dest ->
+                    val entry = fareLookup[dest.id] ?: return@mapNotNull null
+                    val base = FareCalculator.selectBaseCentavos(entry, effectiveTicketMode)
+                    val finalFare = FareCalculator.applyDiscount(base, prefs.commuterType)
+                    val stops = originStation?.let { abs(dest.sequence - it.sequence) } ?: 0
+                    StationFareRow(
+                        destination = dest,
+                        fareCentavos = finalFare,
+                        stopCount = stops,
+                    )
+                }
+
+                val activeMapTarget = controls.inspectedMapStationId
+                    ?.takeIf { id -> lineStations.any { it.id == id } }
+
+                FaresUiState(
+                    selectedLineCode = controls.lineCode,
+                    viewMode = controls.viewMode,
+                    ticketMode = effectiveTicketMode,
+                    commuterType = prefs.commuterType,
+                    allStations = stations,
+                    lineStations = lineStations,
+                    originStationId = originId,
+                    inspectedMapStationId = activeMapTarget,
+                    fareRows = rows,
+                    homeStationId = prefs.homeStationId,
+                )
+            }.collect { nextState ->
+                _uiState.value = nextState
+            }
+        }
+    }
+
+    fun onSelectLine(lineCode: String) {
+        selectedLine.value = lineCode
+        inspectedMapStationId.value = null
+    }
+
+    fun onSelectViewMode(mode: FaresViewMode) {
+        viewMode.value = mode
+    }
+
+    fun onSelectTicketMode(mode: TicketMode) {
+        ticketModeOverride.value = mode
+    }
+
+    fun onToggleCommuterType() {
+        val next = when (_uiState.value.commuterType) {
+            CommuterType.REGULAR -> CommuterType.DISCOUNTED
+            CommuterType.DISCOUNTED -> CommuterType.REGULAR
+        }
+        viewModelScope.launch {
+            preferencesRepository.updateCommuterType(next)
+        }
+    }
+
+    fun onSelectOriginStation(stationId: String) {
+        val line = selectedLine.value
+        originOverrideByLine.update { it + (line to stationId) }
+    }
+
+    fun onTapMapStation(stationId: String) {
+        inspectedMapStationId.value = stationId
+    }
+
+    private data class LocalControls(
+        val lineCode: String,
+        val viewMode: FaresViewMode,
+        val ticketModeOverride: TicketMode?,
+        val originOverrides: Map<String, String>,
+        val inspectedMapStationId: String?,
+    )
+
+    class Factory(
+        private val preferencesRepository: UserTransitPreferencesRepository,
+        private val transitRepository: TransitRepository,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            require(modelClass.isAssignableFrom(FaresViewModel::class.java))
+            return FaresViewModel(preferencesRepository, transitRepository) as T
+        }
+    }
+}

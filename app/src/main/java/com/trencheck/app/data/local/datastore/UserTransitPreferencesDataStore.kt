@@ -79,15 +79,39 @@ class UserTransitPreferencesDataStore(
         }
     }
 
-    suspend fun updateOnboardingCompleted(completed: Boolean) {
+    suspend fun updateCommuterType(type: CommuterType) {
+        dataStore.edit { it[Keys.COMMUTER_TYPE] = type.name }
+    }
+
+    suspend fun updateDefaultTicketMode(mode: TicketMode) {
+        dataStore.edit { it[Keys.DEFAULT_TICKET_MODE] = mode.name }
+    }
+
+    suspend fun updateActiveBeepCardId(cardId: Long?) {
         dataStore.edit { mutablePrefs ->
-            mutablePrefs[Keys.ONBOARDING_COMPLETED] = completed
+            if (cardId != null) {
+                mutablePrefs[Keys.ACTIVE_BEEP_CARD_ID] = cardId
+            } else {
+                mutablePrefs.remove(Keys.ACTIVE_BEEP_CARD_ID)
+            }
         }
     }
 
-    suspend fun resetAll() {
+    suspend fun updateHomeStationId(stationId: String?) {
         dataStore.edit { mutablePrefs ->
-            mutablePrefs.clear()
+            if (!stationId.isNullOrBlank()) {
+                mutablePrefs[Keys.HOME_STATION_ID] = stationId
+            } else {
+                mutablePrefs.remove(Keys.HOME_STATION_ID)
+            }
         }
+    }
+
+    suspend fun updateOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun resetAll() {
+        dataStore.edit { it.clear() }
     }
 }

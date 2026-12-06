@@ -11,5 +11,6 @@ object TrenCheckColors {
     val CardSurface = Color(0xFF111111)
     val HairlineBorder = Color(0xFF2E2E2E)
     val SecondaryText = Color(0xFFA3A3A3)
+    val InactiveNavContent = Color(0xFF737373)
     val DisabledContent = Color(0xFF525252)
 }

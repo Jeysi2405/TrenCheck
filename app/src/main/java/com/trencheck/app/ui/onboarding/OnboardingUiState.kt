@@ -1,6 +1,6 @@
 package com.trencheck.app.ui.onboarding
 
-import com.trencheck.app.data.local.db.BeepCardEntity
+import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.MetroManilaStations
 import com.trencheck.app.data.model.RailLine

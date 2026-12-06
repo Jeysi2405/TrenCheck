@@ -1,6 +1,6 @@
 package com.trencheck.app.ui.onboarding
 
-import com.trencheck.app.data.local.db.BeepCardEntity
+import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.MetroManilaStations
 import com.trencheck.app.data.model.RailLine
@@ -54,17 +54,14 @@ class OnboardingViewModelTest {
     fun fullFourStepFlow_persistsPreferencesAndBeepCard() = runTest {
         assertEquals(OnboardingStep.WELCOME, viewModel.uiState.value.currentStep)
 
-        // Step 1 -> Step 2
         viewModel.onContinueFromWelcome()
         assertEquals(OnboardingStep.FARE_AND_TICKET, viewModel.uiState.value.currentStep)
 
-        // Step 2: Discounted commuter using Beep card
         viewModel.onSelectCommuterType(CommuterType.DISCOUNTED)
         viewModel.onSelectTicketMode(TicketMode.BEEP_CARD)
         viewModel.onContinueFromFareAndTicket()
         assertEquals(OnboardingStep.BEEP_CARD, viewModel.uiState.value.currentStep)
 
-        // Step 3: Add Beep card
         viewModel.onCardLabelChange("Student Beep")
         viewModel.onBalanceInputChange("150.50")
         viewModel.onLowBalanceThresholdSelected(3_000L)
@@ -72,7 +69,6 @@ class OnboardingViewModelTest {
         viewModel.onContinueFromBeepCard()
         assertEquals(OnboardingStep.HOME_STATION, viewModel.uiState.value.currentStep)
 
-        // Step 4: Select Cavite Extension Phase 1 station (PITX)
         viewModel.onLineFilterSelected(RailLine.LRT_1)
         viewModel.onStationSearchQueryChange("PITX")
         assertEquals(1, viewModel.uiState.value.filteredStations.size)
@@ -105,11 +101,9 @@ class OnboardingViewModelTest {
         viewModel.onSelectTicketMode(TicketMode.SJT)
         viewModel.onContinueFromFareAndTicket()
 
-        // Skip Beep card
         viewModel.onContinueFromBeepCard()
         assertEquals(OnboardingStep.HOME_STATION, viewModel.uiState.value.currentStep)
 
-        // Skip Home station
         viewModel.onFinishOnboarding(skipHomeStation = true)
         advanceUntilIdle()
 
@@ -128,20 +122,17 @@ class OnboardingViewModelTest {
         viewModel.onContinueFromWelcome()
         viewModel.onContinueFromFareAndTicket()
 
-        // Exceeds ₱10,000.00 cap
         viewModel.onBalanceInputChange("15000")
         viewModel.onContinueFromBeepCard()
         assertEquals(OnboardingStep.BEEP_CARD, viewModel.uiState.value.currentStep)
         assertNotNull(viewModel.uiState.value.beepCardError)
 
-        // Valid amount but incomplete last 4 digits
         viewModel.onBalanceInputChange("100.00")
         viewModel.onLastFourDigitsChange("12")
         viewModel.onContinueFromBeepCard()
         assertEquals(OnboardingStep.BEEP_CARD, viewModel.uiState.value.currentStep)
         assertNotNull(viewModel.uiState.value.beepCardError)
 
-        // Clear last 4 digits -> advances cleanly
         viewModel.onLastFourDigitsChange("")
         viewModel.onContinueFromBeepCard()
         assertEquals(OnboardingStep.HOME_STATION, viewModel.uiState.value.currentStep)
@@ -172,7 +163,6 @@ class OnboardingViewModelTest {
         assertEquals(13, mrt3.size)
         assertEquals(51, MetroManilaStations.all.size)
 
-        // Verify Cavite Extension Phase 1 stations exist
         assertNotNull(MetroManilaStations.findById("LRT1-RED"))
         assertNotNull(MetroManilaStations.findById("LRT1-MIA"))
         assertNotNull(MetroManilaStations.findById("LRT1-PIT"))
@@ -181,14 +171,32 @@ class OnboardingViewModelTest {
     }
 }
 
-private class FakeUserTransitPreferencesRepository : UserTransitPreferencesRepository {
-    private val state = MutableStateFlow(UserTransitPreferences())
+internal class FakeUserTransitPreferencesRepository(
+    initial: UserTransitPreferences = UserTransitPreferences(),
+) : UserTransitPreferencesRepository {
+    private val state = MutableStateFlow(initial)
     val current: UserTransitPreferences get() = state.value
 
     override val preferences: Flow<UserTransitPreferences> = state
 
     override suspend fun savePreferences(preferences: UserTransitPreferences) {
         state.value = preferences
+    }
+
+    override suspend fun updateCommuterType(type: CommuterType) {
+        state.value = state.value.copy(commuterType = type)
+    }
+
+    override suspend fun updateDefaultTicketMode(mode: TicketMode) {
+        state.value = state.value.copy(defaultTicketMode = mode)
+    }
+
+    override suspend fun updateActiveBeepCardId(cardId: Long?) {
+        state.value = state.value.copy(activeBeepCardId = cardId)
+    }
+
+    override suspend fun updateHomeStationId(stationId: String?) {
+        state.value = state.value.copy(homeStationId = stationId)
     }
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
@@ -200,22 +208,61 @@ private class FakeUserTransitPreferencesRepository : UserTransitPreferencesRepos
     }
 }
 
-private class FakeBeepCardRepository : BeepCardRepository {
-    private val state = MutableStateFlow<List<BeepCardEntity>>(emptyList())
-    private var nextId = 1L
+internal class FakeBeepCardRepository(
+    initialCards: List<BeepCardEntity> = emptyList(),
+) : BeepCardRepository {
+    private val state = MutableStateFlow(initialCards)
+    private var nextId = (initialCards.maxOfOrNull { it.id } ?: 0L) + 1L
     val cards: List<BeepCardEntity> get() = state.value
 
     override suspend fun addCard(card: BeepCardEntity): Long {
-        val assigned = card.copy(id = nextId++)
+        val assigned = if (card.id == 0L) card.copy(id = nextId++) else card
         state.value = state.value + assigned
         return assigned.id
     }
+
+    override suspend fun updateCard(card: BeepCardEntity) {
+        state.value = state.value.map { if (it.id == card.id) card else it }
+    }
+
+    override suspend fun getCardById(cardId: Long): BeepCardEntity? {
+        return state.value.firstOrNull { it.id == cardId }
+    }
+
+    override suspend fun getAllCards(): List<BeepCardEntity> = state.value
 
     override fun observeCardById(cardId: Long): Flow<BeepCardEntity?> {
         return state.map { list -> list.firstOrNull { it.id == cardId } }
     }
 
     override fun observeAllCards(): Flow<List<BeepCardEntity>> = state
+
+    override suspend fun adjustBalance(cardId: Long, newBalanceCentavos: Long): BeepCardEntity? {
+        val target = getCardById(cardId) ?: return null
+        val updated = target.copy(balanceCentavos = newBalanceCentavos.coerceIn(0L, BeepCardEntity.MAX_BALANCE_CENTAVOS))
+        updateCard(updated)
+        return updated
+    }
+
+    override suspend fun reloadBalance(cardId: Long, deltaCentavos: Long): BeepCardEntity? {
+        val target = getCardById(cardId) ?: return null
+        val updated = target.copy(
+            balanceCentavos = (target.balanceCentavos + deltaCentavos).coerceIn(0L, BeepCardEntity.MAX_BALANCE_CENTAVOS),
+        )
+        updateCard(updated)
+        return updated
+    }
+
+    override suspend fun deductFare(cardId: Long, fareCentavos: Long): BeepCardEntity? {
+        val target = getCardById(cardId) ?: return null
+        val updated = target.copy(balanceCentavos = (target.balanceCentavos - fareCentavos).coerceAtLeast(0L))
+        updateCard(updated)
+        return updated
+    }
+
+    override suspend fun deleteCard(cardId: Long) {
+        state.value = state.value.filterNot { it.id == cardId }
+    }
 
     override suspend fun clearAllCards() {
         state.value = emptyList()
