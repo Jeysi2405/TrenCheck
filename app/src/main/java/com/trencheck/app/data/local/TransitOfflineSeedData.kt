@@ -1,8 +1,6 @@
 package com.trencheck.app.data.local
 
-import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.roundToLong
 
 data class InterchangeGuide(
     val id: String,
@@ -34,7 +32,7 @@ object TransitOfflineSeedData {
         StationEntity("LRT1-BLU", "BLU", "Blumentritt", "LRT-1", 7, 14.6226, 120.9829),
         StationEntity("LRT1-TAY", "TAY", "Tayuman", "LRT-1", 8, 14.6167, 120.9828),
         StationEntity("LRT1-BAM", "BAM", "Bambang", "LRT-1", 9, 14.6111, 120.9824),
-        StationEntity("LRT1-DJO", "DJO", "Doroteo Jose", "LRT-1", 10, 14.6054, 120.9820, transferStationId = "LRT2-REC", transferNote = "Transfer: LRT-2 Recto"),
+        StationEntity("LRT1-DJO", "DJO", "Doroteo Jose", "LRT-1", 10, 14.6054, 120.9820, transferStationId = "LRT2-REC", transferNote = "LRT-2 Recto"),
         StationEntity("LRT1-CAR", "CAR", "Carriedo", "LRT-1", 11, 14.5990, 120.9814),
         StationEntity("LRT1-CTR", "CTR", "Central Terminal", "LRT-1", 12, 14.5928, 120.9816),
         StationEntity("LRT1-UNA", "UNA", "United Nations", "LRT-1", 13, 14.5825, 120.9846),
@@ -43,7 +41,7 @@ object TransitOfflineSeedData {
         StationEntity("LRT1-VCR", "VCR", "Vito Cruz", "LRT-1", 16, 14.5637, 120.9947),
         StationEntity("LRT1-GPU", "GPU", "Gil Puyat", "LRT-1", 17, 14.5542, 120.9972),
         StationEntity("LRT1-LIB", "LIB", "Libertad", "LRT-1", 18, 14.5477, 120.9986),
-        StationEntity("LRT1-EDS", "EDS", "EDSA", "LRT-1", 19, 14.5388, 121.0006, transferStationId = "MRT3-TAF", transferNote = "Transfer: MRT-3 Taft Avenue"),
+        StationEntity("LRT1-EDS", "EDS", "EDSA", "LRT-1", 19, 14.5388, 121.0006, transferStationId = "MRT3-TAF", transferNote = "MRT-3 Taft Ave"),
         StationEntity("LRT1-BAC", "BAC", "Baclaran", "LRT-1", 20, 14.5344, 120.9983),
         StationEntity("LRT1-RED", "RED", "Redemptorist-Aseana", "LRT-1", 21, 14.5303, 120.9930, segmentNote = "Cavite Ext. Phase 1"),
         StationEntity("LRT1-MIA", "MIA", "MIA Road", "LRT-1", 22, 14.5186, 120.9930, segmentNote = "Cavite Ext. Phase 1"),
@@ -52,14 +50,14 @@ object TransitOfflineSeedData {
         StationEntity("LRT1-DRS", "DRS", "Dr. Santos", "LRT-1", 25, 14.4854, 120.9896, segmentNote = "Cavite Ext. Phase 1"),
 
         // LRT-2 (13 stations, West to East)
-        StationEntity("LRT2-REC", "REC", "Recto", "LRT-2", 1, 14.6036, 120.9835, transferStationId = "LRT1-DJO", transferNote = "Transfer: LRT-1 Doroteo Jose"),
+        StationEntity("LRT2-REC", "REC", "Recto", "LRT-2", 1, 14.6036, 120.9835, transferStationId = "LRT1-DJO", transferNote = "LRT-1 Doroteo Jose"),
         StationEntity("LRT2-LEG", "LEG", "Legarda", "LRT-2", 2, 14.6009, 120.9926),
         StationEntity("LRT2-PUR", "PUR", "Pureza", "LRT-2", 3, 14.6017, 121.0052),
         StationEntity("LRT2-VMA", "VMA", "V. Mapa", "LRT-2", 4, 14.6041, 121.0171),
         StationEntity("LRT2-JRU", "JRU", "J. Ruiz", "LRT-2", 5, 14.6106, 121.0262),
         StationEntity("LRT2-GIL", "GIL", "Gilmore", "LRT-2", 6, 14.6135, 121.0342),
         StationEntity("LRT2-BGO", "BGO", "Betty Go-Belmonte", "LRT-2", 7, 14.6186, 121.0428),
-        StationEntity("LRT2-CUB", "CUB", "Araneta Center-Cubao", "LRT-2", 8, 14.6227, 121.0528, transferStationId = "MRT3-CUB", transferNote = "Transfer: MRT-3 Cubao"),
+        StationEntity("LRT2-CUB", "CUB", "Araneta Center-Cubao", "LRT-2", 8, 14.6227, 121.0528, transferStationId = "MRT3-CUB", transferNote = "MRT-3 Cubao"),
         StationEntity("LRT2-ANO", "ANO", "Anonas", "LRT-2", 9, 14.6280, 121.0647),
         StationEntity("LRT2-KAT", "KAT", "Katipunan", "LRT-2", 10, 14.6309, 121.0727),
         StationEntity("LRT2-SAN", "SAN", "Santolan", "LRT-2", 11, 14.6221, 121.0859),
@@ -70,7 +68,7 @@ object TransitOfflineSeedData {
         StationEntity("MRT3-NAV", "NAV", "North Avenue", "MRT-3", 1, 14.6522, 121.0323),
         StationEntity("MRT3-QAV", "QAV", "Quezon Avenue", "MRT-3", 2, 14.6427, 121.0387),
         StationEntity("MRT3-GMA", "GMA", "GMA-Kamuning", "MRT-3", 3, 14.6352, 121.0433),
-        StationEntity("MRT3-CUB", "CUB", "Araneta Center-Cubao", "MRT-3", 4, 14.6195, 121.0511, transferStationId = "LRT2-CUB", transferNote = "Transfer: LRT-2 Cubao"),
+        StationEntity("MRT3-CUB", "CUB", "Araneta Center-Cubao", "MRT-3", 4, 14.6195, 121.0511, transferStationId = "LRT2-CUB", transferNote = "LRT-2 Cubao"),
         StationEntity("MRT3-SAN", "SAN", "Santolan-Annapolis", "MRT-3", 5, 14.6078, 121.0564),
         StationEntity("MRT3-ORT", "ORT", "Ortigas", "MRT-3", 6, 14.5878, 121.0567),
         StationEntity("MRT3-SHW", "SHW", "Shaw Boulevard", "MRT-3", 7, 14.5813, 121.0537),
@@ -79,57 +77,68 @@ object TransitOfflineSeedData {
         StationEntity("MRT3-BUE", "BUE", "Buendia", "MRT-3", 10, 14.5542, 121.0341),
         StationEntity("MRT3-AYA", "AYA", "Ayala", "MRT-3", 11, 14.5492, 121.0279),
         StationEntity("MRT3-MAG", "MAG", "Magallanes", "MRT-3", 12, 14.5420, 121.0195),
-        StationEntity("MRT3-TAF", "TAF", "Taft Avenue", "MRT-3", 13, 14.5376, 121.0022, transferStationId = "LRT1-EDS", transferNote = "Transfer: LRT-1 EDSA"),
+        StationEntity("MRT3-TAF", "TAF", "Taft Avenue", "MRT-3", 13, 14.5376, 121.0022, transferStationId = "LRT1-EDS", transferNote = "LRT-1 EDSA"),
     )
 
-    // Cumulative track distances in km for distance-based fare matrices
-    private val lrt1KmMarkers = mapOf(
-        "LRT1-FPJ" to 0.00,
-        "LRT1-BAL" to 1.87,
-        "LRT1-MON" to 4.12,
-        "LRT1-5TH" to 5.21,
-        "LRT1-RPA" to 6.16,
-        "LRT1-ABA" to 6.82,
-        "LRT1-BLU" to 7.75,
-        "LRT1-TAY" to 8.42,
-        "LRT1-BAM" to 9.04,
-        "LRT1-DJO" to 9.69,
-        "LRT1-CAR" to 10.37,
-        "LRT1-CTR" to 11.10,
-        "LRT1-UNA" to 12.31,
-        "LRT1-PGI" to 13.06,
-        "LRT1-QUI" to 13.86,
-        "LRT1-VCR" to 14.69,
-        "LRT1-GPU" to 15.75,
-        "LRT1-LIB" to 16.48,
-        "LRT1-EDS" to 17.49,
-        "LRT1-BAC" to 18.08,
-        "LRT1-RED" to 19.04,
-        "LRT1-MIA" to 20.43,
-        "LRT1-PIT" to 21.86,
-        "LRT1-NIN" to 23.22,
-        "LRT1-DRS" to 24.75,
+    /**
+     * Exact official symmetric LRT-1 Stored Value (Beep) fare matrix in Philippine Pesos (25x25, FPJ to Dr. Santos).
+     * Key official checkpoints from FPJ:
+     * BAL=19, MON=20, 5TH=22, RPA=23, ABA=24, DJO=30, EDS=42, DRS=52.
+     * Single Journey Ticket (SJT) fares round up to the nearest ₱5 (min ₱20, max ₱55).
+     */
+    private val lrt1StoredValuePesosMatrix: Array<IntArray> = arrayOf(
+        //       FPJ BAL MON 5TH RPA ABA BLU TAY BAM DJO CAR CTR UNA PGI QUI VCR GPU LIB EDS BAC RED MIA PIT NIN DRS
+        intArrayOf(16, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 43, 44, 46, 48, 50, 52), // 0  FPJ
+        intArrayOf(19, 16, 18, 19, 20, 21, 23, 24, 25, 27, 28, 29, 31, 32, 33, 35, 36, 37, 39, 40, 41, 43, 45, 47, 49), // 1  BAL
+        intArrayOf(20, 18, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 39, 40, 42, 44, 46, 48), // 2  MON
+        intArrayOf(22, 19, 18, 16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30, 32, 33, 34, 36, 37, 38, 40, 42, 44, 46), // 3  5TH
+        intArrayOf(23, 20, 19, 17, 16, 17, 19, 20, 21, 23, 24, 25, 27, 28, 29, 31, 32, 33, 35, 36, 37, 39, 41, 43, 45), // 4  RPA
+        intArrayOf(24, 21, 20, 18, 17, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 35, 36, 38, 40, 42, 44), // 5  ABA
+        intArrayOf(26, 23, 22, 20, 19, 18, 16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30, 32, 33, 34, 36, 38, 40, 42), // 6  BLU
+        intArrayOf(27, 24, 23, 21, 20, 19, 17, 16, 17, 19, 20, 21, 23, 24, 25, 27, 28, 29, 31, 32, 33, 35, 37, 39, 41), // 7  TAY
+        intArrayOf(28, 25, 24, 22, 21, 20, 18, 17, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 31, 32, 34, 36, 38, 40), // 8  BAM
+        intArrayOf(30, 27, 26, 24, 23, 22, 20, 19, 18, 16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 29, 30, 32, 34, 36, 38), // 9  DJO
+        intArrayOf(31, 28, 27, 25, 24, 23, 21, 20, 19, 17, 16, 17, 19, 20, 21, 23, 24, 25, 27, 28, 29, 31, 33, 35, 37), // 10 CAR
+        intArrayOf(32, 29, 28, 26, 25, 24, 22, 21, 20, 18, 17, 16, 18, 19, 20, 22, 23, 24, 26, 27, 28, 30, 32, 34, 36), // 11 CTR
+        intArrayOf(34, 31, 30, 28, 27, 26, 24, 23, 22, 20, 19, 18, 16, 17, 18, 20, 21, 22, 24, 25, 26, 28, 30, 32, 34), // 12 UNA
+        intArrayOf(35, 32, 31, 29, 28, 27, 25, 24, 23, 21, 20, 19, 17, 16, 17, 19, 20, 21, 23, 24, 25, 27, 29, 31, 33), // 13 PGI
+        intArrayOf(36, 33, 32, 30, 29, 28, 26, 25, 24, 22, 21, 20, 18, 17, 16, 18, 19, 20, 22, 23, 24, 26, 28, 30, 32), // 14 QUI
+        intArrayOf(38, 35, 34, 32, 31, 30, 28, 27, 26, 24, 23, 22, 20, 19, 18, 16, 17, 18, 20, 21, 22, 24, 26, 28, 30), // 15 VCR
+        intArrayOf(39, 36, 35, 33, 32, 31, 29, 28, 27, 25, 24, 23, 21, 20, 19, 17, 16, 17, 19, 20, 21, 23, 25, 27, 29), // 16 GPU
+        intArrayOf(40, 37, 36, 34, 33, 32, 30, 29, 28, 26, 25, 24, 22, 21, 20, 18, 17, 16, 18, 19, 20, 22, 24, 26, 28), // 17 LIB
+        intArrayOf(42, 39, 38, 36, 35, 34, 32, 31, 30, 28, 27, 26, 24, 23, 22, 20, 19, 18, 16, 17, 18, 20, 22, 24, 26), // 18 EDS
+        intArrayOf(43, 40, 39, 37, 36, 35, 33, 32, 31, 29, 28, 27, 25, 24, 23, 21, 20, 19, 17, 16, 17, 19, 21, 23, 25), // 19 BAC
+        intArrayOf(44, 41, 40, 38, 37, 36, 34, 33, 32, 30, 29, 28, 26, 25, 24, 22, 21, 20, 18, 17, 16, 18, 20, 22, 24), // 20 RED
+        intArrayOf(46, 43, 42, 40, 39, 38, 36, 35, 34, 32, 31, 30, 28, 27, 26, 24, 23, 22, 20, 19, 18, 16, 18, 20, 22), // 21 MIA
+        intArrayOf(48, 45, 44, 42, 41, 40, 38, 37, 36, 34, 33, 32, 30, 29, 28, 26, 25, 24, 22, 21, 20, 18, 16, 18, 20), // 22 PIT
+        intArrayOf(50, 47, 46, 44, 43, 42, 40, 39, 38, 36, 35, 34, 32, 31, 30, 28, 27, 26, 24, 23, 22, 20, 18, 16, 18), // 23 NIN
+        intArrayOf(52, 49, 48, 46, 45, 44, 42, 41, 40, 38, 37, 36, 34, 33, 32, 30, 29, 28, 26, 25, 24, 22, 20, 18, 16), // 24 DRS
     )
 
-    private val lrt2KmMarkers = mapOf(
-        "LRT2-REC" to 0.00,
-        "LRT2-LEG" to 1.05,
-        "LRT2-PUR" to 2.44,
-        "LRT2-VMA" to 3.80,
-        "LRT2-JRU" to 5.03,
-        "LRT2-GIL" to 5.96,
-        "LRT2-BGO" to 7.03,
-        "LRT2-CUB" to 8.19,
-        "LRT2-ANO" to 9.63,
-        "LRT2-KAT" to 10.58,
-        "LRT2-SAN" to 12.55,
-        "LRT2-MAR" to 14.34,
-        "LRT2-ANT" to 16.60,
+    /**
+     * Exact official symmetric LRT-2 Stored Value (Beep) fare matrix in Philippine Pesos (13x13, Recto to Antipolo).
+     * Stored Value range: ₱14 to ₱33. SJT rounds up to nearest ₱5 (₱15 to ₱35).
+     */
+    private val lrt2StoredValuePesosMatrix: Array<IntArray> = arrayOf(
+        //       REC LEG PUR VMA JRU GIL BGO CUB ANO KAT SAN MAR ANT
+        intArrayOf(14, 14, 15, 17, 19, 20, 21, 23, 25, 26, 29, 31, 33), // 0  REC
+        intArrayOf(14, 14, 14, 15, 17, 19, 20, 21, 23, 24, 27, 29, 31), // 1  LEG
+        intArrayOf(15, 14, 14, 14, 15, 17, 18, 20, 22, 23, 25, 28, 30), // 2  PUR
+        intArrayOf(17, 15, 14, 14, 14, 15, 16, 18, 20, 21, 23, 26, 28), // 3  VMA
+        intArrayOf(19, 17, 15, 14, 14, 14, 15, 16, 18, 19, 21, 24, 26), // 4  JRU
+        intArrayOf(20, 19, 17, 15, 14, 14, 14, 15, 16, 17, 20, 22, 25), // 5  GIL
+        intArrayOf(21, 20, 18, 16, 15, 14, 14, 14, 15, 16, 18, 21, 23), // 6  BGO
+        intArrayOf(23, 21, 20, 18, 16, 15, 14, 14, 14, 14, 17, 19, 22), // 7  CUB
+        intArrayOf(25, 23, 22, 20, 18, 16, 15, 14, 14, 14, 15, 18, 20), // 8  ANO
+        intArrayOf(26, 24, 23, 21, 19, 17, 16, 14, 14, 14, 14, 17, 19), // 9  KAT
+        intArrayOf(29, 27, 25, 23, 21, 20, 18, 17, 15, 14, 14, 14, 16), // 10 SAN
+        intArrayOf(31, 29, 28, 26, 24, 22, 21, 19, 18, 17, 14, 14, 14), // 11 MAR
+        intArrayOf(33, 31, 30, 28, 26, 25, 23, 22, 20, 19, 16, 14, 14), // 12 ANT
     )
 
-    // Official MRT-3 symmetric station-to-station fare matrix in Philippine Pesos (both Beep & SJT)
+    // Official MRT-3 symmetric station-to-station fare matrix in Philippine Pesos (both Beep & SJT, ₱13–₱28)
     private val mrt3FarePesosMatrix: Array<IntArray> = arrayOf(
-        // NAV QAV GMA CUB SAN ORT SHW BON GUA BUE AYA MAG TAF
+        //       NAV QAV GMA CUB SAN ORT SHW BON GUA BUE AYA MAG TAF
         intArrayOf(13, 13, 13, 16, 16, 20, 20, 20, 24, 24, 24, 28, 28), // NAV
         intArrayOf(13, 13, 13, 13, 16, 16, 20, 20, 20, 24, 24, 24, 28), // QAV
         intArrayOf(13, 13, 13, 13, 13, 16, 16, 20, 20, 20, 24, 24, 28), // GMA
@@ -148,23 +157,17 @@ object TransitOfflineSeedData {
     fun buildFareMatrix(): List<FareMatrixEntity> {
         val entries = mutableListOf<FareMatrixEntity>()
 
-        // LRT-1 (LRMC approved April 2025 distance-based matrix: ₱16.25 boarding + ₱1.47/km; SV min ₱16 max ₱52, SJT ₱20–₱55)
+        // LRT-1 (25x25 exact lookup table)
         val lrt1Stations = stations.filter { it.lineCode == "LRT-1" }
-        for (origin in lrt1Stations) {
-            val originKm = lrt1KmMarkers.getValue(origin.id)
-            for (dest in lrt1Stations) {
-                val distKm = abs(lrt1KmMarkers.getValue(dest.id) - originKm)
-                val svPesos = if (origin.id == dest.id) {
-                    16L
-                } else {
-                    (16.25 + 1.47 * distKm).roundToLong().coerceIn(16L, 52L)
-                }
+        for (i in lrt1Stations.indices) {
+            for (j in lrt1Stations.indices) {
+                val svPesos = lrt1StoredValuePesosMatrix[i][j].toLong()
                 val sjtPesos = (ceil(svPesos / 5.0).toLong() * 5L).coerceIn(20L, 55L)
                 entries.add(
                     FareMatrixEntity(
                         lineCode = "LRT-1",
-                        originStationId = origin.id,
-                        destinationStationId = dest.id,
+                        originStationId = lrt1Stations[i].id,
+                        destinationStationId = lrt1Stations[j].id,
                         storedValueCentavos = svPesos * 100L,
                         sjtCentavos = sjtPesos * 100L,
                     ),
@@ -172,23 +175,17 @@ object TransitOfflineSeedData {
             }
         }
 
-        // LRT-2 (LRTA distance-based matrix: ₱13.29 boarding + ₱1.21/km; SV ₱13–₱33, SJT ₱15–₱35)
+        // LRT-2 (13x13 exact lookup table)
         val lrt2Stations = stations.filter { it.lineCode == "LRT-2" }
-        for (origin in lrt2Stations) {
-            val originKm = lrt2KmMarkers.getValue(origin.id)
-            for (dest in lrt2Stations) {
-                val distKm = abs(lrt2KmMarkers.getValue(dest.id) - originKm)
-                val svPesos = if (origin.id == dest.id) {
-                    13L
-                } else {
-                    (13.29 + 1.21 * distKm).roundToLong().coerceIn(13L, 33L)
-                }
+        for (i in lrt2Stations.indices) {
+            for (j in lrt2Stations.indices) {
+                val svPesos = lrt2StoredValuePesosMatrix[i][j].toLong()
                 val sjtPesos = (ceil(svPesos / 5.0).toLong() * 5L).coerceIn(15L, 35L)
                 entries.add(
                     FareMatrixEntity(
                         lineCode = "LRT-2",
-                        originStationId = origin.id,
-                        destinationStationId = dest.id,
+                        originStationId = lrt2Stations[i].id,
+                        destinationStationId = lrt2Stations[j].id,
                         storedValueCentavos = svPesos * 100L,
                         sjtCentavos = sjtPesos * 100L,
                     ),
@@ -196,7 +193,7 @@ object TransitOfflineSeedData {
             }
         }
 
-        // MRT-3 (Official symmetric matrix: ₱13–₱28 for both SV and SJT)
+        // MRT-3 (13x13 exact lookup table: identical Beep & SJT rates)
         val mrt3Stations = stations.filter { it.lineCode == "MRT-3" }
         for (i in mrt3Stations.indices) {
             for (j in mrt3Stations.indices) {

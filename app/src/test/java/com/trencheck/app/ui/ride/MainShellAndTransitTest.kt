@@ -15,6 +15,7 @@ import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.data.repository.TransitRepository
 import com.trencheck.app.domain.geofence.StopAlertController
 import com.trencheck.app.domain.geofence.StopAlertState
+import com.trencheck.app.ui.fares.FaresViewModel
 import com.trencheck.app.ui.gates.GateFilter
 import com.trencheck.app.ui.gates.GatesViewModel
 import com.trencheck.app.ui.onboarding.FakeBeepCardRepository
@@ -70,15 +71,75 @@ class MainShellAndTransitTest {
         assertEquals(51, gates.size)
         assertEquals(3, interchanges.size)
 
-        // Verify LRT-1 FPJ -> Dr. Santos end-to-end fares
-        val fullLrt1 = fares.first { it.originStationId == "LRT1-FPJ" && it.destinationStationId == "LRT1-DRS" }
-        assertEquals(5_200L, fullLrt1.storedValueCentavos)
-        assertEquals(5_500L, fullLrt1.sjtCentavos)
+        // Verify exact LRT-1 checkpoints from FPJ (symmetric)
+        fun assertLrt1(a: String, b: String, svPesos: Long, sjtPesos: Long) {
+            val forward = fares.first { it.originStationId == a && it.destinationStationId == b }
+            val reverse = fares.first { it.originStationId == b && it.destinationStationId == a }
+            assertEquals(svPesos * 100L, forward.storedValueCentavos)
+            assertEquals(sjtPesos * 100L, forward.sjtCentavos)
+            assertEquals(svPesos * 100L, reverse.storedValueCentavos)
+            assertEquals(sjtPesos * 100L, reverse.sjtCentavos)
+        }
+        assertLrt1("LRT1-FPJ", "LRT1-BAL", 19, 20)
+        assertLrt1("LRT1-FPJ", "LRT1-MON", 20, 20)
+        assertLrt1("LRT1-FPJ", "LRT1-5TH", 22, 25)
+        assertLrt1("LRT1-FPJ", "LRT1-RPA", 23, 25)
+        assertLrt1("LRT1-FPJ", "LRT1-ABA", 24, 25)
+        assertLrt1("LRT1-FPJ", "LRT1-DJO", 30, 30)
+        assertLrt1("LRT1-FPJ", "LRT1-EDS", 42, 45)
+        assertLrt1("LRT1-FPJ", "LRT1-DRS", 52, 55)
 
-        // Verify MRT-3 North Ave -> Taft Ave fare
+        // Verify LRT-2 Recto -> Legarda (₱14 / ₱15) and Recto -> Antipolo (₱33 / ₱35)
+        val lrt2Min = fares.first { it.originStationId == "LRT2-REC" && it.destinationStationId == "LRT2-LEG" }
+        assertEquals(1_400L, lrt2Min.storedValueCentavos)
+        assertEquals(1_500L, lrt2Min.sjtCentavos)
+        val lrt2Max = fares.first { it.originStationId == "LRT2-REC" && it.destinationStationId == "LRT2-ANT" }
+        assertEquals(3_300L, lrt2Max.storedValueCentavos)
+        assertEquals(3_500L, lrt2Max.sjtCentavos)
+
+        // Verify MRT-3 North Ave -> Taft Ave fare (₱28 / ₱28)
         val fullMrt3 = fares.first { it.originStationId == "MRT3-NAV" && it.destinationStationId == "MRT3-TAF" }
         assertEquals(2_800L, fullMrt3.storedValueCentavos)
         assertEquals(2_800L, fullMrt3.sjtCentavos)
+    }
+
+    @Test
+    fun faresViewModel_abadSantosToFpjAndLiveCommuterToggle() = runTest {
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.REGULAR,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                onboardingCompleted = true,
+            ),
+        )
+        val transitRepo = InMemoryTransitRepository()
+        val vm = FaresViewModel(prefsRepo, transitRepo)
+        advanceUntilIdle()
+
+        vm.onSelectLine("LRT-1")
+        vm.onSelectOriginStation("LRT1-ABA")
+        advanceUntilIdle()
+
+        val fpjRegularSv = vm.uiState.value.fareRows.first { it.destination.id == "LRT1-FPJ" }
+        assertEquals(2_400L, fpjRegularSv.fareCentavos)
+        assertEquals(2_400L, fpjRegularSv.storedValueFareCentavos)
+        assertEquals(2_500L, fpjRegularSv.sjtFareCentavos)
+        assertEquals(5, fpjRegularSv.stopCount)
+
+        // Switch to Single Journey Ticket -> ₱25.00
+        vm.onSelectTicketMode(TicketMode.SJT)
+        advanceUntilIdle()
+        val fpjRegularSjt = vm.uiState.value.fareRows.first { it.destination.id == "LRT1-FPJ" }
+        assertEquals(2_500L, fpjRegularSjt.fareCentavos)
+
+        // 1-tap toggle REGULAR -> 50% DISCOUNTED updates DataStore and recalculates all fares immediately
+        vm.onToggleCommuterType()
+        advanceUntilIdle()
+        assertEquals(CommuterType.DISCOUNTED, prefsRepo.current.commuterType)
+        val fpjDiscSjt = vm.uiState.value.fareRows.first { it.destination.id == "LRT1-FPJ" }
+        assertEquals(1_250L, fpjDiscSjt.fareCentavos)
+        assertEquals(1_200L, fpjDiscSjt.storedValueFareCentavos)
+        assertEquals(1_250L, fpjDiscSjt.sjtFareCentavos)
     }
 
     @Test

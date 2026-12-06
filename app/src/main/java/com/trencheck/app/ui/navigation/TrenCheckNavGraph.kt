@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -57,21 +58,28 @@ fun TrenCheckNavGraph(
             preferencesRepository = container.preferencesRepository,
             beepCardRepository = container.beepCardRepository,
             transitRepository = container.transitRepository,
+            updateChecker = container.updateChecker,
+            updateDownloader = container.updateDownloader,
         ),
     )
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    val currentTab = TrenCheckTab.entries.firstOrNull { it.route == currentRoute } ?: TrenCheckTab.RIDE
+    val currentDestination = navBackStackEntry?.destination
+    val currentTab = TrenCheckTab.entries.firstOrNull { tab ->
+        currentDestination?.hierarchy?.any { it.route == tab.route } == true
+    } ?: TrenCheckTab.RIDE
 
-    fun navigateToTab(tab: TrenCheckTab) {
-        if (currentTab == tab) return
-        navController.navigate(tab.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+    // Always read live destination from navController (never a stale captured variable)
+    val onSelectTab: (TrenCheckTab) -> Unit = { tab ->
+        val activeRoute = navController.currentBackStackEntry?.destination?.route
+        if (activeRoute != tab.route) {
+            navController.navigate(tab.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
         }
     }
 
@@ -90,15 +98,21 @@ fun TrenCheckNavGraph(
                     viewModel = rideViewModel,
                     onViewDestinationGate = { stationName ->
                         gatesViewModel.focusStationQuery(stationName)
-                        navigateToTab(TrenCheckTab.GATES)
+                        onSelectTab(TrenCheckTab.GATES)
                     },
                     onOpenCardsSettings = {
-                        navigateToTab(TrenCheckTab.CARDS)
+                        onSelectTab(TrenCheckTab.CARDS)
                     },
                 )
             }
             composable(TrenCheckTab.FARES.route) {
-                FaresScreen(viewModel = faresViewModel)
+                FaresScreen(
+                    viewModel = faresViewModel,
+                    onViewStationGate = { stationName ->
+                        gatesViewModel.focusStationQuery(stationName)
+                        onSelectTab(TrenCheckTab.GATES)
+                    },
+                )
             }
             composable(TrenCheckTab.GATES.route) {
                 GatesScreen(viewModel = gatesViewModel)
@@ -110,7 +124,7 @@ fun TrenCheckNavGraph(
 
         TrenCheckFloatingNavBar(
             currentTab = currentTab,
-            onSelectTab = ::navigateToTab,
+            onSelectTab = onSelectTab,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }

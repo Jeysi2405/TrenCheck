@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -16,7 +18,7 @@ import kotlinx.coroutines.sync.withLock
         BeepCardEntity::class,
         TripLogEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class TrenCheckDatabase : RoomDatabase() {
@@ -32,7 +34,7 @@ abstract class TrenCheckDatabase : RoomDatabase() {
             val faresCount = fareMatrixDao().count()
             val gatesCount = gateGuideDao().count()
             if (stationsCount >= TransitOfflineSeedData.stations.size &&
-                faresCount > 0 &&
+                faresCount >= EXPECTED_FARE_MATRIX_ROWS &&
                 gatesCount >= TransitOfflineSeedData.gateGuides.size
             ) {
                 return
@@ -47,7 +49,20 @@ abstract class TrenCheckDatabase : RoomDatabase() {
 
     companion object {
         private const val DATABASE_NAME = "trencheck.db"
+        private const val EXPECTED_FARE_MATRIX_ROWS = 963
         private val seedMutex = Mutex()
+
+        /**
+         * Non-destructive migration from v2 -> v3:
+         * Refreshes static offline transit tables (stations + exact fare matrices)
+         * while preserving all user Beep cards and trip logs.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DELETE FROM fare_matrix")
+                db.execSQL("DELETE FROM stations")
+            }
+        }
 
         @Volatile
         private var instance: TrenCheckDatabase? = null
@@ -59,6 +74,7 @@ abstract class TrenCheckDatabase : RoomDatabase() {
                     TrenCheckDatabase::class.java,
                     DATABASE_NAME,
                 )
+                    .addMigrations(MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }

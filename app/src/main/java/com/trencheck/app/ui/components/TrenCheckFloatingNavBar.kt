@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -31,7 +32,6 @@ import androidx.compose.material.icons.outlined.DirectionsTransit
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.TransferWithinAStation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -88,9 +88,10 @@ enum class TrenCheckTab(
 
 /**
  * Floating 4-tab capsule bottom navigation bar suspended above system navigation bars.
- * - Container: #111111 fill, 1.dp #2E2E2E hairline border, CircleShape, 64.dp height, 8.dp shadow.
- * - Active tab: inner #FFFFFF CircleShape pill with #000000 filled icon + Tomorrow Bold #000000 label.
- * - Inactive tabs: #737373 outlined icon + Tomorrow Regular #737373 label on transparent fill.
+ * - Outer bar: 64.dp height, #111111 fill, 1.dp #2E2E2E hairline border, CircleShape, 8.dp shadow.
+ * - Every tab slot occupies an equal Modifier.weight(1f).fillMaxHeight() Role.Tab hitbox.
+ * - Active tab renders a sleek inner #FFFFFF CircleShape pill inset with 6.dp bar padding and
+ *   padding(horizontal = 12.dp, vertical = 6.dp) around the #000000 icon + Tomorrow Bold label.
  */
 @Composable
 fun TrenCheckFloatingNavBar(
@@ -116,10 +117,9 @@ fun TrenCheckFloatingNavBar(
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .fillMaxSize()
+                    .padding(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TrenCheckTab.entries.forEach { tab ->
                     val isSelected = tab == currentTab
@@ -128,7 +128,7 @@ fun TrenCheckFloatingNavBar(
                         selected = isSelected,
                         onClick = { onSelectTab(tab) },
                         modifier = Modifier
-                            .weight(if (isSelected) 1.28f else 1f)
+                            .weight(1f)
                             .fillMaxHeight(),
                     )
                 }
@@ -156,39 +156,44 @@ private fun FloatingNavItem(
     )
     val interactionSource = remember { MutableInteractionSource() }
 
-    Row(
+    Box(
         modifier = modifier
-            .clip(CircleShape)
-            .background(pillColor)
             .semantics { this.selected = selected }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Tab,
                 onClick = onClick,
-            )
-            .padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-            contentDescription = tab.label,
-            tint = contentColor,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(modifier = Modifier.width(5.dp))
-        Text(
-            text = tab.label,
-            fontFamily = TomorrowFontFamily,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            fontSize = 12.sp,
-            lineHeight = 14.sp,
-            color = contentColor,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Clip,
-        )
+        Row(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(pillColor)
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                contentDescription = tab.label,
+                tint = contentColor,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = tab.label,
+                fontFamily = TomorrowFontFamily,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                color = contentColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
+            )
+        }
     }
 }
 

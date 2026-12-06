@@ -10,6 +10,10 @@ import com.trencheck.app.data.repository.DefaultTransitRepository
 import com.trencheck.app.data.repository.DefaultUserTransitPreferencesRepository
 import com.trencheck.app.data.repository.TransitRepository
 import com.trencheck.app.data.repository.UserTransitPreferencesRepository
+import com.trencheck.app.data.update.ApkUpdateDownloader
+import com.trencheck.app.data.update.GitHubUpdateChecker
+import com.trencheck.app.data.update.UpdateChecker
+import com.trencheck.app.data.update.UpdateDownloader
 import com.trencheck.app.domain.geofence.StopAlertManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +38,10 @@ class TrenCheckContainer(application: Application) {
 
     val stopAlertManager: StopAlertManager =
         StopAlertManager(application)
+
+    val updateChecker: UpdateChecker = GitHubUpdateChecker()
+
+    val updateDownloader: UpdateDownloader = ApkUpdateDownloader(application)
 
     init {
         appScope.launch {

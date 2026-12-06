@@ -26,6 +26,8 @@ enum class FaresViewMode {
 data class StationFareRow(
     val destination: StationEntity,
     val fareCentavos: Long,
+    val storedValueFareCentavos: Long,
+    val sjtFareCentavos: Long,
     val stopCount: Int,
 )
 
@@ -37,17 +39,17 @@ data class FaresUiState(
     val allStations: List<StationEntity> = emptyList(),
     val lineStations: List<StationEntity> = emptyList(),
     val originStationId: String? = null,
-    val inspectedMapStationId: String? = null,
+    val previewStationId: String? = null,
     val fareRows: List<StationFareRow> = emptyList(),
     val homeStationId: String? = null,
 ) {
     val originStation: StationEntity?
         get() = lineStations.firstOrNull { it.id == originStationId }
 
-    val inspectedMapRow: StationFareRow?
-        get() = inspectedMapStationId?.let { targetId ->
-            fareRows.firstOrNull { it.destination.id == targetId }
-        }
+    val previewRow: StationFareRow?
+        get() = previewStationId
+            ?.takeIf { it != originStationId }
+            ?.let { targetId -> fareRows.firstOrNull { it.destination.id == targetId } }
 }
 
 class FaresViewModel(
@@ -59,7 +61,7 @@ class FaresViewModel(
     private val viewMode = MutableStateFlow(FaresViewMode.LIST)
     private val ticketModeOverride = MutableStateFlow<TicketMode?>(null)
     private val originOverrideByLine = MutableStateFlow<Map<String, String>>(emptyMap())
-    private val inspectedMapStationId = MutableStateFlow<String?>(null)
+    private val previewStationId = MutableStateFlow<String?>(null)
 
     private val _uiState = MutableStateFlow(FaresUiState())
     val uiState: StateFlow<FaresUiState> = _uiState.asStateFlow()
@@ -74,8 +76,8 @@ class FaresViewModel(
                 preferencesRepository.preferences,
                 transitRepository.observeAllStations(),
                 transitRepository.observeAllFares(),
-                combine(selectedLine, viewMode, ticketModeOverride, originOverrideByLine, inspectedMapStationId) { line, mode, ticket, origins, mapTarget ->
-                    LocalControls(line, mode, ticket, origins, mapTarget)
+                combine(selectedLine, viewMode, ticketModeOverride, originOverrideByLine, previewStationId) { line, mode, ticket, origins, preview ->
+                    LocalControls(line, mode, ticket, origins, preview)
                 },
             ) { prefs, stations, fares, controls ->
                 val lineStations = stations
@@ -102,18 +104,24 @@ class FaresViewModel(
 
                 val rows = lineStations.mapNotNull { dest ->
                     val entry = fareLookup[dest.id] ?: return@mapNotNull null
-                    val base = FareCalculator.selectBaseCentavos(entry, effectiveTicketMode)
-                    val finalFare = FareCalculator.applyDiscount(base, prefs.commuterType)
+                    val svFare = FareCalculator.applyDiscount(entry.storedValueCentavos, prefs.commuterType)
+                    val sjtFare = FareCalculator.applyDiscount(entry.sjtCentavos, prefs.commuterType)
+                    val activeFare = when (effectiveTicketMode) {
+                        TicketMode.BEEP_CARD -> svFare
+                        TicketMode.SJT -> sjtFare
+                    }
                     val stops = originStation?.let { abs(dest.sequence - it.sequence) } ?: 0
                     StationFareRow(
                         destination = dest,
-                        fareCentavos = finalFare,
+                        fareCentavos = activeFare,
+                        storedValueFareCentavos = svFare,
+                        sjtFareCentavos = sjtFare,
                         stopCount = stops,
                     )
                 }
 
-                val activeMapTarget = controls.inspectedMapStationId
-                    ?.takeIf { id -> lineStations.any { it.id == id } }
+                val activePreview = controls.previewStationId
+                    ?.takeIf { id -> id != originId && lineStations.any { it.id == id } }
 
                 FaresUiState(
                     selectedLineCode = controls.lineCode,
@@ -123,7 +131,7 @@ class FaresViewModel(
                     allStations = stations,
                     lineStations = lineStations,
                     originStationId = originId,
-                    inspectedMapStationId = activeMapTarget,
+                    previewStationId = activePreview,
                     fareRows = rows,
                     homeStationId = prefs.homeStationId,
                 )
@@ -135,7 +143,7 @@ class FaresViewModel(
 
     fun onSelectLine(lineCode: String) {
         selectedLine.value = lineCode
-        inspectedMapStationId.value = null
+        previewStationId.value = null
     }
 
     fun onSelectViewMode(mode: FaresViewMode) {
@@ -159,10 +167,19 @@ class FaresViewModel(
     fun onSelectOriginStation(stationId: String) {
         val line = selectedLine.value
         originOverrideByLine.update { it + (line to stationId) }
+        previewStationId.value = null
     }
 
-    fun onTapMapStation(stationId: String) {
-        inspectedMapStationId.value = stationId
+    fun onTapStationRow(stationId: String) {
+        if (stationId == _uiState.value.originStationId) {
+            previewStationId.value = null
+        } else {
+            previewStationId.value = if (previewStationId.value == stationId) null else stationId
+        }
+    }
+
+    fun onDismissPreview() {
+        previewStationId.value = null
     }
 
     private data class LocalControls(
@@ -170,7 +187,7 @@ class FaresViewModel(
         val viewMode: FaresViewMode,
         val ticketModeOverride: TicketMode?,
         val originOverrides: Map<String, String>,
-        val inspectedMapStationId: String?,
+        val previewStationId: String?,
     )
 
     class Factory(

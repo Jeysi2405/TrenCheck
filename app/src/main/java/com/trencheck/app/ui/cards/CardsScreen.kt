@@ -1,5 +1,8 @@
 package com.trencheck.app.ui.cards
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,30 +15,39 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +65,9 @@ import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.TripLogEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
+import com.trencheck.app.data.update.ApkDownloadState
+import com.trencheck.app.data.update.ApkUpdateDownloader
+import com.trencheck.app.data.update.ReleaseInfo
 import com.trencheck.app.ui.components.BalanceSyncModalSheet
 import com.trencheck.app.ui.components.MonochromeOptionCard
 import com.trencheck.app.ui.components.MonochromePrimaryButton
@@ -61,6 +78,7 @@ import com.trencheck.app.ui.components.TrenCheckCardShape
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
 import com.trencheck.app.ui.theme.TrenCheckColors
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,11 +89,61 @@ fun CardsScreen(
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var showHomeStationPicker by remember { mutableStateOf(false) }
     var showAddCardSheet by remember { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<BeepCardEntity?>(null) }
     var syncingCard by remember { mutableStateOf<BeepCardEntity?>(null) }
+    var autoTriggeredApkPath by remember { mutableStateOf<String?>(null) }
+
+    val unknownSourcesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val readyState = uiState.updateState.downloadState as? ApkDownloadState.Ready
+        if (readyState != null &&
+            uiState.updateState.pendingInstallAfterPermission &&
+            viewModel.canRequestPackageInstalls()
+        ) {
+            viewModel.onMarkPendingInstallAfterPermission(false)
+            runCatching {
+                context.startActivity(viewModel.buildInstallApkIntent(readyState.apkFile))
+            }
+        } else {
+            viewModel.onMarkPendingInstallAfterPermission(false)
+        }
+    }
+
+    fun triggerApkInstall(apkFile: File) {
+        if (viewModel.canRequestPackageInstalls()) {
+            runCatching {
+                context.startActivity(viewModel.buildInstallApkIntent(apkFile))
+            }
+        } else {
+            viewModel.onMarkPendingInstallAfterPermission(true)
+            unknownSourcesLauncher.launch(viewModel.buildUnknownSourcesSettingsIntent())
+        }
+    }
+
+    // Automatically hand off to Android package installer once download reaches 100%
+    val downloadState = uiState.updateState.downloadState
+    LaunchedEffect(downloadState) {
+        when (downloadState) {
+            is ApkDownloadState.Ready -> {
+                val path = downloadState.apkFile.absolutePath
+                if (autoTriggeredApkPath != path) {
+                    autoTriggeredApkPath = path
+                    triggerApkInstall(downloadState.apkFile)
+                }
+            }
+            is ApkDownloadState.Idle,
+            is ApkDownloadState.Downloading,
+            -> {
+                autoTriggeredApkPath = null
+            }
+            else -> Unit
+        }
+    }
 
     LazyColumn(
         modifier = modifier
@@ -201,7 +269,16 @@ fun CardsScreen(
             }
         }
 
-        // Section 2: Beep Card Manager
+        // Section 2: App Update Card
+        item {
+            AppUpdateCard(
+                updateState = uiState.updateState,
+                onCheckForUpdate = viewModel::onCheckForUpdate,
+                onOpenUpdatePrompt = viewModel::onOpenAvailableUpdatePrompt,
+            )
+        }
+
+        // Section 3: Beep Card Manager
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -274,7 +351,7 @@ fun CardsScreen(
             }
         }
 
-        // Section 3: Recent Trip Logs
+        // Section 4: Recent Trip Logs
         item {
             Text(
                 text = "RECENT TRIP LOGS (${uiState.recentTrips.size})",
@@ -311,6 +388,20 @@ fun CardsScreen(
                 TripLogRow(trip = trip)
             }
         }
+    }
+
+    // Update Available Prompt Sheet
+    val availableRelease = uiState.updateState.availableRelease
+    if (uiState.updateState.showUpdatePrompt && availableRelease != null) {
+        UpdatePromptModalSheet(
+            installedVersion = uiState.updateState.installedVersion,
+            release = availableRelease,
+            downloadState = uiState.updateState.downloadState,
+            onDownloadAndInstall = viewModel::onStartApkDownload,
+            onCancelDownload = viewModel::onCancelApkDownload,
+            onInstallReadyApk = ::triggerApkInstall,
+            onDismiss = viewModel::onDismissUpdatePrompt,
+        )
     }
 
     if (showHomeStationPicker) {
@@ -355,6 +446,349 @@ fun CardsScreen(
             onQuickReload = { delta -> viewModel.onQuickReloadCard(cardBeingSynced.id, delta) },
             onSetExactBalance = { exact -> viewModel.onSetExactCardBalance(cardBeingSynced.id, exact) },
             onDismiss = { syncingCard = null },
+        )
+    }
+}
+
+@Composable
+private fun AppUpdateCard(
+    updateState: AppUpdateUiState,
+    onCheckForUpdate: () -> Unit,
+    onOpenUpdatePrompt: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(TrenCheckCardShape)
+            .background(TrenCheckColors.CardSurface)
+            .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
+            .padding(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    text = "App Update",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TrenCheckColors.PureWhite,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Installed: v${updateState.installedVersion}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TrenCheckColors.SecondaryText,
+                )
+            }
+            if (updateState.availableRelease != null) {
+                MonochromeTag(
+                    text = "v${updateState.availableRelease.versionName} READY",
+                    inverted = true,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Button(
+            onClick = {
+                if (updateState.availableRelease != null && !updateState.isChecking) {
+                    onOpenUpdatePrompt()
+                } else {
+                    onCheckForUpdate()
+                }
+            },
+            enabled = !updateState.isChecking,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = TrenCheckButtonShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = TrenCheckColors.PureWhite,
+                contentColor = TrenCheckColors.PureBlack,
+                disabledContainerColor = TrenCheckColors.PureWhite,
+                disabledContentColor = TrenCheckColors.PureBlack,
+            ),
+        ) {
+            if (updateState.isChecking) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    color = TrenCheckColors.PureBlack,
+                    trackColor = TrenCheckColors.HairlineBorder,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Checking GitHub...",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TrenCheckColors.PureBlack,
+                )
+            } else {
+                Text(
+                    text = if (updateState.availableRelease != null) {
+                        "View Update — v${updateState.availableRelease.versionName}"
+                    } else {
+                        "Check for Update"
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = TrenCheckColors.PureBlack,
+                )
+            }
+        }
+
+        val status = updateState.statusMessage
+        if (!status.isNullOrBlank() && !updateState.isChecking) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodySmall,
+                color = TrenCheckColors.SecondaryText,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UpdatePromptModalSheet(
+    installedVersion: String,
+    release: ReleaseInfo,
+    downloadState: ApkDownloadState,
+    onDownloadAndInstall: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onInstallReadyApk: (File) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isDownloading = downloadState is ApkDownloadState.Downloading
+
+    ModalBottomSheet(
+        onDismissRequest = { if (!isDownloading) onDismiss() },
+        sheetState = sheetState,
+        containerColor = TrenCheckColors.CardSurface,
+        contentColor = TrenCheckColors.PureWhite,
+        dragHandle = null,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(TrenCheckColors.CardSurface)
+                .border(1.dp, TrenCheckColors.HairlineBorder, TrenCheckCardShape)
+                .padding(20.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Update Available — v${release.versionName}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TrenCheckColors.PureWhite,
+                    modifier = Modifier.weight(1f),
+                )
+                if (!isDownloading) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.PureWhite,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MonochromeTag(text = "v$installedVersion → v${release.versionName}", inverted = true)
+                release.fileSizeBytes?.let { bytes ->
+                    Text(
+                        text = ApkUpdateDownloader.formatBytesToMb(bytes),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TrenCheckColors.SecondaryText,
+                    )
+                }
+            }
+
+            if (!release.releaseNotes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(14.dp))
+                HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
+                Spacer(modifier = Modifier.height(10.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 180.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = release.releaseNotes,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TrenCheckColors.SecondaryText,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            when (downloadState) {
+                is ApkDownloadState.Downloading -> {
+                    val downloadedLabel = ApkUpdateDownloader.formatBytesToMb(downloadState.bytesDownloaded)
+                    val progressText = if (downloadState.totalBytes > 0L) {
+                        val totalLabel = ApkUpdateDownloader.formatBytesToMb(downloadState.totalBytes)
+                        "$downloadedLabel / $totalLabel — ${downloadState.percentage}%"
+                    } else {
+                        "$downloadedLabel downloaded"
+                    }
+                    val speedText = if (downloadState.speedMBps > 0.05) {
+                        String.format(Locale.US, "%.1f MB/s", downloadState.speedMBps)
+                    } else {
+                        "Connecting..."
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = progressText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TrenCheckColors.PureWhite,
+                        )
+                        Text(
+                            text = speedText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TrenCheckColors.SecondaryText,
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    if (downloadState.totalBytes > 0L) {
+                        LinearProgressIndicator(
+                            progress = { (downloadState.percentage / 100f).coerceIn(0f, 1f) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = TrenCheckColors.PureWhite,
+                            trackColor = TrenCheckColors.HairlineBorder,
+                            strokeCap = StrokeCap.Butt,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp),
+                            color = TrenCheckColors.PureWhite,
+                            trackColor = TrenCheckColors.HairlineBorder,
+                            strokeCap = StrokeCap.Butt,
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    UpdateSecondaryButton(
+                        text = "Cancel",
+                        onClick = onCancelDownload,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                is ApkDownloadState.Ready -> {
+                    Text(
+                        text = "APK downloaded (${ApkUpdateDownloader.formatBytesToMb(downloadState.totalBytes)}). Tap Install APK if the system installer was dismissed.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TrenCheckColors.SecondaryText,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    MonochromePrimaryButton(
+                        text = "Install APK",
+                        onClick = { onInstallReadyApk(downloadState.apkFile) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    UpdateSecondaryButton(
+                        text = "Later",
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                is ApkDownloadState.Failed -> {
+                    Text(
+                        text = "! ${downloadState.message}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TrenCheckColors.PureWhite,
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    MonochromePrimaryButton(
+                        text = "Download & Install",
+                        onClick = onDownloadAndInstall,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    UpdateSecondaryButton(
+                        text = "Later",
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                ApkDownloadState.Idle,
+                ApkDownloadState.Cancelled,
+                -> {
+                    if (downloadState is ApkDownloadState.Cancelled) {
+                        Text(
+                            text = "Download cancelled.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TrenCheckColors.SecondaryText,
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                    MonochromePrimaryButton(
+                        text = "Download & Install",
+                        onClick = onDownloadAndInstall,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    UpdateSecondaryButton(
+                        text = "Later",
+                        onClick = onDismiss,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(50.dp),
+        shape = TrenCheckButtonShape,
+        border = BorderStroke(1.dp, TrenCheckColors.PureWhite),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = TrenCheckColors.PureBlack,
+            contentColor = TrenCheckColors.PureWhite,
+        ),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }
