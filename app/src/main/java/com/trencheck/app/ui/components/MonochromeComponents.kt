@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
@@ -84,6 +85,7 @@ fun SlidingPillSegmentedControl(
     trackBorderColor: Color = TrenCheckColors.HairlineBorder,
     selectedTextColor: Color = TrenCheckColors.PureBlack,
     unselectedTextColor: Color = TrenCheckColors.SecondaryText,
+    useFrostedWhiteThumb: Boolean = false,
     cellSpacing: Dp = 6.dp,
     fontSizeSp: Int = 12,
 ) {
@@ -107,14 +109,21 @@ fun SlidingPillSegmentedControl(
             label = "sliding_pill_offset",
         )
 
-        // Sliding white capsule thumb
+        // Sliding white capsule thumb (frosted crystal glass when enabled, flat monochrome by default)
         Box(
             modifier = Modifier
                 .offset(x = indicatorOffset)
                 .width(slotWidth)
                 .fillMaxHeight()
-                .clip(CircleShape)
-                .background(TrenCheckColors.PureWhite),
+                .then(
+                    if (useFrostedWhiteThumb) {
+                        Modifier.frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                    } else {
+                        Modifier
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
+                    },
+                ),
         )
 
         // Foreground clickable segment labels

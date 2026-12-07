@@ -270,3 +270,75 @@ fun Modifier.railGlassSheetSurface(
         ),
         shape = shape,
     )
+
+/**
+ * Monochrome smoked dark frosted glass modifier for Ride screen cards, secondary/disabled CTAs,
+ * icon circles, and the floating bottom navigation capsule.
+ */
+fun Modifier.smokedDarkGlass(
+    shape: Shape,
+    isDisabled: Boolean = false,
+    topColor: Color = if (isDisabled) Color(0xA6131418) else Color(0xDB181A20),
+    bottomColor: Color = if (isDisabled) Color(0xBF0A0B0D) else Color(0xE80B0C0F),
+    borderStart: Color = if (isDisabled) Color(0x26FFFFFF) else Color(0x59FFFFFF),
+    borderEnd: Color = if (isDisabled) Color(0x0DFFFFFF) else Color(0x1AFFFFFF),
+    borderWidth: Dp = if (isDisabled) 1.dp else 1.25.dp,
+    topSheenColor: Color = Color(0x16FFFFFF),
+    sheenRadius: Float = 520f,
+): Modifier = this
+    .clip(shape)
+    .background(
+        brush = Brush.linearGradient(
+            colors = listOf(topColor, bottomColor),
+        ),
+        shape = shape,
+    )
+    .then(
+        if (!isDisabled) {
+            Modifier.drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(topSheenColor, Color.Transparent),
+                        center = Offset(0f, 0f),
+                        radius = sheenRadius,
+                    ),
+                )
+            }
+        } else {
+            Modifier
+        },
+    )
+    .border(
+        border = BorderStroke(
+            width = borderWidth,
+            brush = Brush.linearGradient(
+                colors = listOf(borderStart, borderEnd),
+            ),
+        ),
+        shape = shape,
+    )
+
+/**
+ * Polished frosted white crystal glass modifier for primary active pills,
+ * floating nav active tab thumb, and the primary Log Trip glass CTA.
+ */
+fun Modifier.frostedWhiteGlass(
+    shape: Shape,
+    borderWidth: Dp = 1.25.dp,
+): Modifier = this
+    .clip(shape)
+    .background(
+        brush = Brush.linearGradient(
+            colors = listOf(Color(0xF5FFFFFF), Color(0xE0E2E8F0)),
+        ),
+        shape = shape,
+    )
+    .border(
+        border = BorderStroke(
+            width = borderWidth,
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFFFFFFF), Color(0x80CBD5E1)),
+            ),
+        ),
+        shape = shape,
+    )

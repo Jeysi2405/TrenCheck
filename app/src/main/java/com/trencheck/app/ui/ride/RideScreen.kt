@@ -61,15 +61,12 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Snackbar
@@ -91,6 +88,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -129,19 +127,20 @@ import com.trencheck.app.ui.theme.RailGlassPalette
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.railGlassCard
 import com.trencheck.app.ui.theme.railTransferGlassCard
 import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
+import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 import kotlinx.coroutines.delay
 
 private val RideCardShape = RoundedCornerShape(20.dp)
 private val TripGlassCardShape = RoundedCornerShape(24.dp)
 private val TransferBreakdownShape = RoundedCornerShape(14.dp)
-private val SubtleActionFill = Color(0xFF161616)
-private val DisabledActionText = Color(0xFF666666)
-private val PillSurfaceColor = Color(0xFF1A1A1A)
-private val PillBorderColor = Color(0xFF383838)
+private val DisabledGlassActionText = Color(0xFF737373)
+private val RecessedGlassTrackSurface = Color(0xB807080B)
+private val RecessedGlassTrackBorder = Color(0x24FFFFFF)
 private val DeepTrackSurfaceColor = Color(0xFF0A0A0A)
 private val RIDE_TRAIN_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 
@@ -246,20 +245,18 @@ fun RideScreen(
                             },
                         contentAlignment = Alignment.CenterEnd,
                     ) {
-                        Surface(
-                            modifier = Modifier.size(40.dp),
-                            shape = CircleShape,
-                            color = TrenCheckColors.CardSurface,
-                            border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .smokedDarkGlass(shape = CircleShape),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.History,
-                                    contentDescription = "Trip History",
-                                    tint = TrenCheckColors.PureWhite,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = "Trip History",
+                                tint = TrenCheckColors.PureWhite,
+                                modifier = Modifier.size(20.dp),
+                            )
                         }
                     }
                 }
@@ -335,25 +332,34 @@ fun RideScreen(
             animationSpec = TrenCheckMotion.TactileBounceSpring,
             label = "stop_alert_scale",
         )
-        val alertContainerColor by animateColorAsState(
-            targetValue = if (alertActive) PillSurfaceColor else SubtleActionFill,
-            animationSpec = tween(200),
-            label = "stop_alert_bg",
-        )
-        val alertBorderColor by animateColorAsState(
+        val alertBorderStart by animateColorAsState(
             targetValue = when {
                 alertActive -> TrenCheckColors.PureWhite
-                canToggleAlert -> PillBorderColor
-                else -> TrenCheckColors.HairlineBorder
+                canToggleAlert -> Color(0x59FFFFFF)
+                else -> Color(0x26FFFFFF)
             },
             animationSpec = tween(200),
-            label = "stop_alert_border_color",
+            label = "stop_alert_border_start",
+        )
+        val alertBorderEnd by animateColorAsState(
+            targetValue = when {
+                alertActive -> TrenCheckColors.PureWhite
+                canToggleAlert -> Color(0x1AFFFFFF)
+                else -> Color(0x0DFFFFFF)
+            },
+            animationSpec = tween(200),
+            label = "stop_alert_border_end",
         )
         val alertBorderWidth by animateDpAsState(
-            targetValue = if (alertActive) 1.5.dp else 1.dp,
+            targetValue = when {
+                alertActive -> 1.5.dp
+                canToggleAlert -> 1.25.dp
+                else -> 1.dp
+            },
             animationSpec = tween(200),
             label = "stop_alert_border_width",
         )
+        val alertContentColor = if (canToggleAlert) TrenCheckColors.PureWhite else DisabledGlassActionText
 
         val logInteraction = remember { MutableInteractionSource() }
         val logPressed by logInteraction.collectIsPressedAsState()
@@ -376,80 +382,90 @@ fun RideScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert
-                OutlinedButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        if (alertActive) {
-                            viewModel.onCancelStopAlert()
-                        } else {
-                            viewModel.onStartStopAlertClicked()
-                        }
-                    },
-                    enabled = canToggleAlert,
-                    interactionSource = alertInteraction,
+                // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert (Smoked Dark Glass)
+                Box(
                     modifier = Modifier
                         .weight(0.95f)
                         .height(50.dp)
                         .graphicsLayer {
                             scaleX = alertScale
                             scaleY = alertScale
-                        },
-                    shape = CircleShape,
-                    border = BorderStroke(
-                        width = alertBorderWidth,
-                        color = alertBorderColor,
-                    ),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = alertContainerColor,
-                        contentColor = TrenCheckColors.PureWhite,
-                        disabledContainerColor = SubtleActionFill,
-                        disabledContentColor = DisabledActionText,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp),
+                        }
+                        .smokedDarkGlass(
+                            shape = CircleShape,
+                            isDisabled = !canToggleAlert,
+                            borderStart = alertBorderStart,
+                            borderEnd = alertBorderEnd,
+                            borderWidth = alertBorderWidth,
+                        )
+                        .clickable(
+                            enabled = canToggleAlert,
+                            interactionSource = alertInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (alertActive) {
+                                    viewModel.onCancelStopAlert()
+                                } else {
+                                    viewModel.onStartStopAlertClicked()
+                                }
+                            },
+                        )
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    StopAlertPulsingIcon(isActive = alertActive)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (alertActive) "Cancel Alert" else "Stop Alert",
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp,
-                        letterSpacing = 0.2.sp,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        StopAlertPulsingIcon(
+                            isActive = alertActive,
+                            tint = alertContentColor,
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (alertActive) "Cancel Alert" else "Stop Alert",
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp,
+                            letterSpacing = 0.2.sp,
+                            color = alertContentColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
                 }
 
-                // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX
-                Button(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        logConfirmPulseId++
-                        viewModel.onLogTrip()
-                    },
-                    enabled = canLogEnabled,
-                    interactionSource = logInteraction,
+                // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX (Frosted White Crystal Glass / Disabled Smoked Dark Glass)
+                Box(
                     modifier = Modifier
                         .weight(1.35f)
                         .height(50.dp)
                         .graphicsLayer {
                             scaleX = logScale
                             scaleY = logScale
-                        },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = TrenCheckColors.PureWhite,
-                        contentColor = TrenCheckColors.PureBlack,
-                        disabledContainerColor = SubtleActionFill,
-                        disabledContentColor = DisabledActionText,
-                    ),
-                    border = if (!canLogEnabled) {
-                        BorderStroke(1.dp, TrenCheckColors.HairlineBorder)
-                    } else {
-                        null
-                    },
-                    contentPadding = PaddingValues(horizontal = 14.dp),
+                        }
+                        .then(
+                            if (canLogEnabled) {
+                                Modifier.frostedWhiteGlass(shape = CircleShape)
+                            } else {
+                                Modifier.smokedDarkGlass(shape = CircleShape, isDisabled = true)
+                            },
+                        )
+                        .clickable(
+                            enabled = canLogEnabled,
+                            interactionSource = logInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                logConfirmPulseId++
+                                viewModel.onLogTrip()
+                            },
+                        )
+                        .padding(horizontal = 14.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     AnimatedContent(
                         targetState = showLoggedCheck && canLogEnabled,
@@ -475,6 +491,7 @@ fun RideScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     letterSpacing = 0.2.sp,
+                                    color = TrenCheckColors.PureBlack,
                                     maxLines = 1,
                                 )
                             }
@@ -482,9 +499,10 @@ fun RideScreen(
                             Text(
                                 text = if (needsBeepCard) "Link Beep Card" else "Log Trip · $fareLabel",
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = if (canLogEnabled) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
                                 letterSpacing = 0.2.sp,
+                                color = if (canLogEnabled) TrenCheckColors.PureBlack else DisabledGlassActionText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -642,7 +660,10 @@ fun RideScreen(
 }
 
 @Composable
-private fun StopAlertPulsingIcon(isActive: Boolean) {
+private fun StopAlertPulsingIcon(
+    isActive: Boolean,
+    tint: Color = TrenCheckColors.PureWhite,
+) {
     Box(
         modifier = Modifier.size(20.dp),
         contentAlignment = Alignment.Center,
@@ -681,6 +702,7 @@ private fun StopAlertPulsingIcon(isActive: Boolean) {
         Icon(
             imageVector = Icons.Rounded.Vibration,
             contentDescription = null,
+            tint = tint,
             modifier = Modifier.size(16.dp),
         )
     }
@@ -727,9 +749,7 @@ private fun TicketStatusStrip(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RideCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, RideCardShape)
+            .smokedDarkGlass(shape = RideCardShape)
             .animateContentSize(animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f))
             .padding(
                 start = 12.dp,
@@ -739,7 +759,7 @@ private fun TicketStatusStrip(
                 bottom = if (isBeepMode) 2.dp else 12.dp,
             ),
     ) {
-        // Top Row: Compact 38.dp CircleShape segmented switcher (Beep Card | SJT (No Card))
+        // Top Row: Compact 38.dp CircleShape recessed glass segmented switcher (Beep Card | SJT (No Card))
         SlidingPillSegmentedControl(
             options = modeOptions,
             selectedIndex = if (isBeepMode) 0 else 1,
@@ -748,7 +768,11 @@ private fun TicketStatusStrip(
             },
             modifier = Modifier.fillMaxWidth(),
             height = 38.dp,
-            trackColor = DeepTrackSurfaceColor,
+            trackColor = RecessedGlassTrackSurface,
+            trackBorderColor = RecessedGlassTrackBorder,
+            selectedTextColor = TrenCheckColors.PureBlack,
+            unselectedTextColor = RailGlassColors.SecondaryText,
+            useFrostedWhiteThumb = true,
             cellSpacing = 6.dp,
             fontSizeSp = 12,
         )
@@ -767,7 +791,7 @@ private fun TicketStatusStrip(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 13.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -804,27 +828,23 @@ private fun TicketStatusStrip(
                                     .tactileClickable(role = Role.Button, onClick = onSyncBalance),
                                 contentAlignment = Alignment.CenterEnd,
                             ) {
-                                Surface(
-                                    modifier = Modifier.height(28.dp),
-                                    shape = CircleShape,
-                                    color = PillSurfaceColor,
-                                    border = BorderStroke(1.dp, PillBorderColor),
+                                Box(
+                                    modifier = Modifier
+                                        .height(28.dp)
+                                        .smokedDarkGlass(shape = CircleShape)
+                                        .padding(horizontal = 11.dp),
+                                    contentAlignment = Alignment.Center,
                                 ) {
-                                    Box(
-                                        modifier = Modifier.padding(horizontal = 11.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "Sync",
-                                            fontFamily = UrbanistFontFamily,
-                                            fontWeight = FontWeight.SemiBold,
-                                            fontSize = 11.sp,
-                                            letterSpacing = 0.2.sp,
-                                            color = TrenCheckColors.PureWhite,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                        )
-                                    }
+                                    Text(
+                                        text = "Sync",
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.2.sp,
+                                        color = TrenCheckColors.PureWhite,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
                                 }
                             }
                         }
@@ -847,8 +867,8 @@ private fun TicketStatusStrip(
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp)
                                 .clip(CircleShape)
-                                .background(DeepTrackSurfaceColor)
-                                .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                                .background(RecessedGlassTrackSurface)
+                                .border(1.dp, RecessedGlassTrackBorder, CircleShape)
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
@@ -864,7 +884,7 @@ private fun TicketStatusStrip(
                             fontWeight = FontWeight.Normal,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -876,26 +896,23 @@ private fun TicketStatusStrip(
                                 .tactileClickable(role = Role.Button, onClick = onAddCard),
                             contentAlignment = Alignment.CenterEnd,
                         ) {
-                            Surface(
-                                modifier = Modifier.height(28.dp),
-                                shape = CircleShape,
-                                color = TrenCheckColors.PureWhite,
+                            Box(
+                                modifier = Modifier
+                                    .height(28.dp)
+                                    .frostedWhiteGlass(shape = CircleShape)
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
-                                Box(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "+ Add Card",
-                                        fontFamily = UrbanistFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.2.sp,
-                                        color = TrenCheckColors.PureBlack,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                    )
-                                }
+                                Text(
+                                    text = "+ Add Card",
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    letterSpacing = 0.2.sp,
+                                    color = TrenCheckColors.PureBlack,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                )
                             }
                         }
                     }
@@ -910,7 +927,7 @@ private fun TicketStatusStrip(
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = TrenCheckColors.SecondaryText,
+                    color = RailGlassColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -968,13 +985,23 @@ private fun TripAndFareCard(
     }
     val isCrossLine = origin != null && destination != null && origin.lineCode != destination.lineCode
 
+    val innerSpecularBorder = BorderStroke(
+        width = 1.dp,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                glassPalette.specularBorderStart.copy(alpha = 0.65f),
+                glassPalette.innerBorder,
+            ),
+        ),
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .railGlassCard(palette = glassPalette, shape = TripGlassCardShape)
             .padding(14.dp),
     ) {
-        // 1. Train Line Pill Row (44.dp, CircleShape, tinted inner glass track, 18.dp logos)
+        // 1. Train Line Pill Row (44.dp, CircleShape, tinted inner glass track, frosted white active pill)
         SlidingPillSegmentedControl(
             options = lineOptions,
             selectedIndex = selectedLineIndex,
@@ -985,6 +1012,7 @@ private fun TripAndFareCard(
             trackBorderColor = glassPalette.innerBorder,
             selectedTextColor = glassPalette.activePillText,
             unselectedTextColor = RailGlassColors.SecondaryText,
+            useFrostedWhiteThumb = true,
             cellSpacing = 6.dp,
             fontSizeSp = 12,
         )
@@ -1031,7 +1059,7 @@ private fun TripAndFareCard(
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
                     color = glassPalette.innerSurface,
-                    border = BorderStroke(1.dp, glassPalette.innerBorder),
+                    border = innerSpecularBorder,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1112,7 +1140,7 @@ private fun TripAndFareCard(
                                 ),
                             shape = CircleShape,
                             color = glassPalette.innerSurface,
-                            border = BorderStroke(1.dp, glassPalette.innerBorder),
+                            border = innerSpecularBorder,
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 9.dp),
@@ -1159,7 +1187,7 @@ private fun TripAndFareCard(
                     Surface(
                         shape = CircleShape,
                         color = glassPalette.innerSurface,
-                        border = BorderStroke(1.dp, glassPalette.innerBorder),
+                        border = innerSpecularBorder,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -1461,9 +1489,7 @@ private fun LocationPermissionInlineBanner(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RideCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.PureWhite, RideCardShape)
+            .smokedDarkGlass(shape = RideCardShape)
             .padding(14.dp),
     ) {
         Row(
