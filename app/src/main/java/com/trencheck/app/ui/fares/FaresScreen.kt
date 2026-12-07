@@ -2,11 +2,11 @@ package com.trencheck.app.ui.fares
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,14 +27,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,16 +64,19 @@ import com.trencheck.app.ui.components.OriginLineStationPickerSheet
 import com.trencheck.app.ui.components.SlidingPillSegmentedControl
 import com.trencheck.app.ui.components.SlidingSegmentOption
 import com.trencheck.app.ui.components.TrainLineIcon
+import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
+import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 private val FARES_RAIL_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
-private val ActiveOriginCardSurface = Color(0xFF141414)
 private val ActiveOriginCardShape = RoundedCornerShape(16.dp)
-private val FilterPillSurface = Color(0xFF1A1A1A)
-private val FilterPillBorder = Color(0xFF383838)
+private val OriginMicroLabelColor = Color(0xFF94A3B8)
+private val TransferPillFill = Color(0x80121419)
+private val TransferPillBorder = Color(0x24FFFFFF)
 
 @Composable
 fun FaresScreen(
@@ -96,21 +100,12 @@ fun FaresScreen(
             SlidingSegmentOption(label = "Map"),
         )
     }
-    val lineOptions = remember {
-        FARES_RAIL_LINES.map { code ->
-            SlidingSegmentOption(
-                label = code,
-                leadingIcon = { TrainLineIcon(lineCode = code, size = 18.dp) },
-            )
-        }
-    }
     val ticketOptions = remember {
         listOf(
             SlidingSegmentOption(label = "Stored Value"),
             SlidingSegmentOption(label = "Single Journey"),
         )
     }
-    val selectedLineIndex = FARES_RAIL_LINES.indexOf(uiState.selectedLineCode).coerceAtLeast(0)
 
     Column(
         modifier = modifier
@@ -121,7 +116,7 @@ fun FaresScreen(
     ) {
         Spacer(modifier = Modifier.height(6.dp))
 
-        // 1. Compact Header Row (48.dp height)
+        // 1. Compact Header Row (48.dp height) + List | Map Glass Toggle (40.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -160,38 +155,82 @@ fun FaresScreen(
                 onSelect = { idx ->
                     viewModel.onSelectViewMode(if (idx == 0) FaresViewMode.LIST else FaresViewMode.MAP)
                 },
-                modifier = Modifier.width(124.dp),
-                height = 38.dp,
-                trackColor = TrenCheckColors.CardSurface,
+                modifier = Modifier.width(128.dp),
+                height = 40.dp,
+                selectedTextColor = TrenCheckColors.PureBlack,
+                unselectedTextColor = TrenCheckColors.SecondaryText,
+                unselectedFontWeight = FontWeight.Medium,
+                useSmokedDarkGlassTrack = true,
+                useFrostedWhiteThumb = true,
                 cellSpacing = 4.dp,
-                fontSizeSp = 12,
+                fontSizeSp = 13,
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // 2. Unified 3-Segment Train Line Pill (42.dp height)
-        SlidingPillSegmentedControl(
-            options = lineOptions,
-            selectedIndex = selectedLineIndex,
-            onSelect = { idx -> viewModel.onSelectLine(FARES_RAIL_LINES[idx]) },
-            modifier = Modifier.fillMaxWidth(),
-            height = 42.dp,
-            trackColor = TrenCheckColors.CardSurface,
-            cellSpacing = 6.dp,
-            fontSizeSp = 12,
-        )
-
-        // 3.dp + 5.dp transparent vertical touch margin on the 48.dp-tall pill = 8.dp visual top gap
-        Spacer(modifier = Modifier.height(3.dp))
-
-        // 3. Fare Type & Ticket Mode Filter Row (38.dp visual height, 8.dp horizontal gap)
+        // 2. LRT-1 | LRT-2 | MRT-3 Glass Line Selector Pills (42.dp height)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left Pill (REGULAR ⇄ / 50% DISC ⇄): 38.dp height inside 48.dp min touch target
+            FARES_RAIL_LINES.forEach { code ->
+                val isSelected = uiState.selectedLineCode == code
+                val labelColor by animateColorAsState(
+                    targetValue = if (isSelected) TrenCheckColors.PureBlack else RailGlassColors.SecondaryText,
+                    animationSpec = tween(180),
+                    label = "fares_line_pill_text_$code",
+                )
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp)
+                        .then(
+                            if (isSelected) {
+                                Modifier.frostedWhiteGlass(shape = CircleShape)
+                            } else {
+                                Modifier.smokedDarkGlass(shape = CircleShape)
+                            },
+                        )
+                        .semantics { selected = isSelected }
+                        .tactileClickable(role = Role.Tab, pressedScale = 0.97f) {
+                            viewModel.onSelectLine(code)
+                        }
+                        .padding(horizontal = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        TrainLineIcon(lineCode = code, size = 18.dp)
+                        Text(
+                            text = code,
+                            fontFamily = UrbanistFontFamily,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                            letterSpacing = 0.2.sp,
+                            color = labelColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4.dp + 4.dp transparent vertical touch margin on the 48.dp-tall pill = 8.dp visual top gap
+        Spacer(modifier = Modifier.height(4.dp))
+
+        // 3. Fare Type & Ticket Mode Glass Filter Row (40.dp visual height, 8.dp horizontal gap)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Left Pill (REGULAR ⇄ / 50% DISC ⇄): 40.dp visual height inside 48.dp min touch target
             Box(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
@@ -201,18 +240,17 @@ fun FaresScreen(
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Surface(
+                Box(
                     modifier = Modifier
-                        .height(38.dp)
+                        .height(40.dp)
+                        .smokedDarkGlass(shape = CircleShape)
                         .animateContentSize(
                             animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
-                        ),
-                    shape = CircleShape,
-                    color = FilterPillSurface,
-                    border = BorderStroke(1.dp, FilterPillBorder),
+                        )
+                        .padding(horizontal = 13.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -223,8 +261,8 @@ fun FaresScreen(
                             },
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
-                            letterSpacing = 0.3.sp,
+                            fontSize = 12.sp,
+                            letterSpacing = 0.2.sp,
                             color = TrenCheckColors.PureWhite,
                             maxLines = 1,
                             softWrap = false,
@@ -233,7 +271,7 @@ fun FaresScreen(
                             text = "⇄",
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = TrenCheckColors.PureWhite,
                             modifier = Modifier.graphicsLayer {
                                 rotationY = discountFlip
@@ -243,7 +281,7 @@ fun FaresScreen(
                 }
             }
 
-            // Right Toggle (Stored Value | Single Journey): 38.dp height, CircleShape
+            // Right Toggle (Stored Value | Single Journey): 40.dp height, CircleShape, smoked dark glass
             SlidingPillSegmentedControl(
                 options = ticketOptions,
                 selectedIndex = if (uiState.ticketMode == TicketMode.BEEP_CARD) 0 else 1,
@@ -251,26 +289,30 @@ fun FaresScreen(
                     viewModel.onSelectTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
                 },
                 modifier = Modifier.weight(1f),
-                height = 38.dp,
-                trackColor = TrenCheckColors.CardSurface,
+                height = 40.dp,
+                selectedTextColor = TrenCheckColors.PureBlack,
+                unselectedTextColor = TrenCheckColors.SecondaryText,
+                unselectedFontWeight = FontWeight.Medium,
+                useSmokedDarkGlassTrack = true,
+                useFrostedWhiteThumb = true,
                 cellSpacing = 4.dp,
                 fontSizeSp = 12,
             )
         }
 
-        // 5.dp bottom touch margin + 3.dp spacer = 8.dp visual top gap above ORIGIN selector pill
-        Spacer(modifier = Modifier.height(3.dp))
+        // 4.dp bottom touch margin + 4.dp spacer = 8.dp visual top gap above ORIGIN selector pill
+        Spacer(modifier = Modifier.height(4.dp))
 
-        // 4. Compact ORIGIN Selector Pill (46.dp height)
+        // 4. ORIGIN Station Selector Glass Pill (54.dp height)
         CompactOriginSelectorPill(
             selectedLineCode = uiState.selectedLineCode,
             origin = uiState.originStation,
             onClick = { showOriginPickerSheet = true },
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-        // 5. Crossfade between List and Continuous Schematic Map Views
+        // 5. Crossfade between Divider-Free List and Continuous Schematic Map Views
         Crossfade(
             targetState = uiState.viewMode,
             animationSpec = tween(200),
@@ -282,34 +324,25 @@ fun FaresScreen(
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(top = 6.dp, bottom = 108.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        itemsIndexed(
+                        items(
                             items = uiState.fareRows,
-                            key = { _, row -> row.destination.id },
-                        ) { index, row ->
+                            key = { row -> row.destination.id },
+                        ) { row ->
                             val isOrigin = row.destination.id == uiState.originStationId
-                            val nextIsOrigin =
-                                uiState.fareRows.getOrNull(index + 1)?.destination?.id == uiState.originStationId
 
-                            Column(modifier = Modifier.animateItem()) {
+                            Box(modifier = Modifier.animateItem()) {
                                 if (isOrigin) {
-                                    Box(modifier = Modifier.padding(vertical = 4.dp)) {
-                                        ActiveOriginStationCard(
-                                            station = row.destination,
-                                            onClick = { viewModel.onTapStationRow(row.destination.id) },
-                                        )
-                                    }
+                                    ActiveOriginStationCard(
+                                        station = row.destination,
+                                        onClick = { viewModel.onTapStationRow(row.destination.id) },
+                                    )
                                 } else {
                                     DestinationFareRow(
                                         row = row,
                                         onClick = { viewModel.onTapStationRow(row.destination.id) },
                                     )
-                                    if (index < uiState.fareRows.lastIndex && !nextIsOrigin) {
-                                        HorizontalDivider(
-                                            thickness = 1.dp,
-                                            color = TrenCheckColors.SubtleDivider,
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -326,15 +359,12 @@ fun FaresScreen(
                             key = { _, row -> "map_${row.destination.id}" },
                         ) { index, row ->
                             val isOrigin = row.destination.id == uiState.originStationId
-                            val nextIsOrigin =
-                                uiState.fareRows.getOrNull(index + 1)?.destination?.id == uiState.originStationId
 
                             ContinuousSchematicMapRow(
                                 row = row,
                                 isFirst = index == 0,
                                 isLast = index == uiState.fareRows.lastIndex,
                                 isOrigin = isOrigin,
-                                showBottomDivider = !isOrigin && index < uiState.fareRows.lastIndex && !nextIsOrigin,
                                 onClick = { viewModel.onTapStationRow(row.destination.id) },
                                 modifier = Modifier.animateItem(),
                             )
@@ -355,6 +385,7 @@ fun FaresScreen(
                 showOriginPickerSheet = false
             },
             onDismiss = { showOriginPickerSheet = false },
+            useSmokedDarkGlass = true,
         )
     }
 }
@@ -368,10 +399,8 @@ private fun CompactOriginSelectorPill(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(46.dp)
-            .clip(CircleShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+            .height(54.dp)
+            .smokedDarkGlass(shape = CircleShape)
             .tactileClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -383,7 +412,7 @@ private fun CompactOriginSelectorPill(
         ) {
             TrainLineIcon(
                 lineCode = origin?.lineCode ?: selectedLineCode,
-                size = 24.dp,
+                size = 26.dp,
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -391,10 +420,10 @@ private fun CompactOriginSelectorPill(
                     text = "ORIGIN",
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 9.sp,
-                    lineHeight = 11.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
                     letterSpacing = 0.6.sp,
-                    color = TrenCheckColors.InactiveNavContent,
+                    color = OriginMicroLabelColor,
                     maxLines = 1,
                     softWrap = false,
                 )
@@ -406,12 +435,12 @@ private fun CompactOriginSelectorPill(
                     Text(
                         text = stationName,
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp,
-                        lineHeight = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        lineHeight = 20.sp,
                         color = TrenCheckColors.PureWhite,
                         maxLines = 1,
-                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -427,7 +456,7 @@ private fun CompactOriginSelectorPill(
                 text = "Change",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
                 softWrap = false,
@@ -459,9 +488,7 @@ private fun ActiveOriginStationCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(ActiveOriginCardShape)
-            .background(ActiveOriginCardSurface)
-            .border(1.5.dp, TrenCheckColors.PureWhite, ActiveOriginCardShape)
+            .smokedDarkGlass(shape = ActiveOriginCardShape)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -482,7 +509,7 @@ private fun ActiveOriginStationCard(
                 lineHeight = 20.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
                 Spacer(modifier = Modifier.height(2.dp))
@@ -492,7 +519,7 @@ private fun ActiveOriginStationCard(
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = TrenCheckColors.SecondaryText,
+                    color = RailGlassColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -501,9 +528,11 @@ private fun ActiveOriginStationCard(
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        Surface(
-            shape = CircleShape,
-            color = TrenCheckColors.PureWhite,
+        Box(
+            modifier = Modifier
+                .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "ORIGIN",
@@ -514,7 +543,6 @@ private fun ActiveOriginStationCard(
                 color = TrenCheckColors.PureBlack,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
     }
@@ -552,7 +580,7 @@ private fun DestinationFareRow(
                 lineHeight = 20.sp,
                 color = TrenCheckColors.PureWhite,
                 maxLines = 1,
-                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -583,7 +611,6 @@ private fun ContinuousSchematicMapRow(
     isFirst: Boolean,
     isLast: Boolean,
     isOrigin: Boolean,
-    showBottomDivider: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -682,26 +709,23 @@ private fun ContinuousSchematicMapRow(
 
         Spacer(modifier = Modifier.width(8.dp))
 
-        // Right station card / destination row aligned with node center
-        Column(modifier = Modifier.weight(1f)) {
+        // Right station row / active origin glass card with 4.dp vertical spacing between rows (2.dp top + 2.dp bottom)
+        // while preserving the unbroken vertical rail spine on the left and zero horizontal dividers.
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 2.dp),
+        ) {
             if (isOrigin) {
-                Box(modifier = Modifier.padding(vertical = 4.dp)) {
-                    ActiveOriginStationCard(
-                        station = row.destination,
-                        onClick = onClick,
-                    )
-                }
+                ActiveOriginStationCard(
+                    station = row.destination,
+                    onClick = onClick,
+                )
             } else {
                 DestinationFareRow(
                     row = row,
                     onClick = onClick,
                 )
-                if (showBottomDivider) {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = TrenCheckColors.SubtleDivider,
-                    )
-                }
             }
         }
     }
@@ -740,8 +764,8 @@ private fun TransferHubPill(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(FilterPillSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+            .background(TransferPillFill)
+            .border(1.dp, TransferPillBorder, CircleShape)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
         Text(
@@ -750,7 +774,7 @@ private fun TransferHubPill(
             fontWeight = FontWeight.Medium,
             fontSize = 11.sp,
             lineHeight = 14.sp,
-            color = TrenCheckColors.SecondaryText,
+            color = RailGlassColors.SecondaryText,
             maxLines = 1,
             softWrap = false,
         )

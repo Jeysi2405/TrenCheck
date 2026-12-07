@@ -58,6 +58,7 @@ import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
 import com.trencheck.app.ui.theme.frostedWhiteGlass
+import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
@@ -85,6 +86,8 @@ fun SlidingPillSegmentedControl(
     trackBorderColor: Color = TrenCheckColors.HairlineBorder,
     selectedTextColor: Color = TrenCheckColors.PureBlack,
     unselectedTextColor: Color = TrenCheckColors.SecondaryText,
+    unselectedFontWeight: FontWeight = FontWeight.SemiBold,
+    useSmokedDarkGlassTrack: Boolean = false,
     useFrostedWhiteThumb: Boolean = false,
     cellSpacing: Dp = 6.dp,
     fontSizeSp: Int = 12,
@@ -95,9 +98,16 @@ fun SlidingPillSegmentedControl(
     BoxWithConstraints(
         modifier = modifier
             .height(height)
-            .clip(CircleShape)
-            .background(trackColor)
-            .border(1.dp, trackBorderColor, CircleShape)
+            .then(
+                if (useSmokedDarkGlassTrack) {
+                    Modifier.smokedDarkGlass(shape = CircleShape)
+                } else {
+                    Modifier
+                        .clip(CircleShape)
+                        .background(trackColor)
+                        .border(1.dp, trackBorderColor, CircleShape)
+                },
+            )
             .padding(if (height <= 40.dp) 3.dp else 4.dp),
     ) {
         val count = options.size
@@ -160,7 +170,7 @@ fun SlidingPillSegmentedControl(
                         Text(
                             text = option.label,
                             fontFamily = UrbanistFontFamily,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            fontWeight = if (isSelected) FontWeight.Bold else unselectedFontWeight,
                             fontSize = fontSizeSp.sp,
                             letterSpacing = 0.2.sp,
                             color = textColor,

@@ -1,6 +1,5 @@
 package com.trencheck.app.ui.ride
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,16 +42,24 @@ import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.TripLogEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
-import com.trencheck.app.ui.components.MonochromeSheetCloseButton
-import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
+import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.smokedDarkGlass
+import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private val HistoryDragHandleColor = Color(0x4DFFFFFF)
+private val HistoryEmptyTextColor = Color(0xFF94A3B8)
+private val HistoryRowFillColor = Color(0x80121419)
+private val HistoryRowBorderColor = Color(0x24FFFFFF)
+private val HistoryRowBadgeBacking = Color(0xFF121419)
+private val HistoryRowShape = RoundedCornerShape(16.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,16 +77,33 @@ fun TripHistorySheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.80f),
+                .fillMaxHeight(0.80f)
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape),
         ) {
-            // Header: Trip History + count on left; Clear All pill + circular × close button on right
+            // Frosted white drag handle (36.dp × 4.dp, CircleShape)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(HistoryDragHandleColor),
+                )
+            }
+
+            // Header: Trip History + count on left; Clear All glass pill + smoked glass × close button on right
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -116,30 +141,51 @@ fun TripHistorySheet(
                                 .tactileClickable(role = Role.Button, onClick = onClearAll),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = TrenCheckColors.SelectedCardSurface,
-                                border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+                            Box(
+                                modifier = Modifier
+                                    .height(34.dp)
+                                    .smokedDarkGlass(shape = CircleShape)
+                                    .padding(horizontal = 13.dp),
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Text(
                                     text = "Clear All",
                                     fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
+                                    fontSize = 12.sp,
                                     letterSpacing = 0.2.sp,
-                                    color = TrenCheckColors.SecondaryText,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                    color = RailGlassColors.SecondaryText,
+                                    maxLines = 1,
+                                    softWrap = false,
                                 )
                             }
                         }
                     }
 
-                    MonochromeSheetCloseButton(onClick = onDismiss)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .tactileClickable(role = Role.Button, onClick = onDismiss),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .smokedDarkGlass(shape = CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = TrenCheckColors.PureWhite,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+            Spacer(modifier = Modifier.height(12.dp))
 
             if (trips.isEmpty()) {
                 Box(
@@ -155,7 +201,7 @@ fun TripHistorySheet(
                         fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
-                        color = TrenCheckColors.SecondaryText,
+                        color = HistoryEmptyTextColor,
                     )
                 }
             } else {
@@ -164,16 +210,17 @@ fun TripHistorySheet(
                         .fillMaxWidth()
                         .weight(1f),
                     contentPadding = PaddingValues(
-                        start = 20.dp,
-                        end = 12.dp,
+                        start = 16.dp,
+                        end = 16.dp,
                         top = 4.dp,
                         bottom = 48.dp,
                     ),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    itemsIndexed(
+                    items(
                         items = trips,
-                        key = { _, trip -> trip.id },
-                    ) { index, trip ->
+                        key = { trip -> trip.id },
+                    ) { trip ->
                         TripHistoryItemRow(
                             trip = trip,
                             onSelect = {
@@ -182,13 +229,6 @@ fun TripHistorySheet(
                             },
                             onDelete = { onDeleteTrip(trip.id) },
                         )
-                        if (index < trips.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = TrenCheckColors.SubtleDivider,
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                        }
                     }
                 }
             }
@@ -212,48 +252,51 @@ private fun TripHistoryItemRow(
         SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(trip.loggedAtEpochMillis))
     }
     val isBeepCard = trip.ticketMode == TicketMode.BEEP_CARD.name
-    val modeLabel = if (isBeepCard) "Beep" else "SJT"
+    val modeLabel = if (isBeepCard) "Beep Card" else "SJT"
     val commuterLabel = if (trip.commuterType == CommuterType.DISCOUNTED.name) "50% Disc" else "Regular"
     val formattedFare = BeepCardEntity.formatPesoFromCentavos(trip.fareCentavos)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(HistoryRowShape)
+            .background(HistoryRowFillColor)
+            .border(1.dp, HistoryRowBorderColor, HistoryRowShape)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSelect)
-            .padding(vertical = 12.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Origin emblem or overlapping origin + destination emblems for cross-line trips
+        // Origin emblem (26.dp) or overlapping 22.dp origin + destination emblems for cross-line trips
         if (destinationLine != null) {
             Box(
-                modifier = Modifier.size(width = 30.dp, height = 28.dp),
+                modifier = Modifier.size(width = 32.dp, height = 30.dp),
             ) {
                 TrainLineIcon(
                     lineCode = originLine,
-                    size = 20.dp,
+                    size = 22.dp,
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(TrenCheckColors.CardSurface)
-                        .border(1.dp, TrenCheckColors.CardSurface, CircleShape),
+                        .background(HistoryRowBadgeBacking)
+                        .border(1.dp, HistoryRowBadgeBacking, CircleShape),
                 ) {
                     TrainLineIcon(
                         lineCode = destinationLine,
-                        size = 20.dp,
+                        size = 22.dp,
                     )
                 }
             }
         } else {
             Box(
-                modifier = Modifier.width(30.dp),
+                modifier = Modifier.width(32.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 TrainLineIcon(
                     lineCode = originLine,
-                    size = 24.dp,
+                    size = 26.dp,
                 )
             }
         }
@@ -299,7 +342,7 @@ private fun TripHistoryItemRow(
 
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 38.dp, minHeight = 38.dp)
+                .defaultMinSize(minWidth = 36.dp, minHeight = 36.dp)
                 .tactileClickable(role = Role.Button, onClick = onDelete),
             contentAlignment = Alignment.Center,
         ) {
@@ -307,7 +350,7 @@ private fun TripHistoryItemRow(
                 imageVector = Icons.Rounded.DeleteOutline,
                 contentDescription = "Remove trip",
                 tint = TrenCheckColors.InactiveNavContent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
     }

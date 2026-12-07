@@ -319,6 +319,27 @@ fun Modifier.smokedDarkGlass(
     )
 
 /**
+ * Dark smoked glassmorphic bottom sheet surface:
+ * - Translucent dark vertical gradient (#E6181A20 -> #F2090A0D)
+ * - Subtle top-left radial light refraction (#1AFFFFFF, radius 620f)
+ * - 1.25.dp beveled specular glass rim (#66FFFFFF -> #1AFFFFFF)
+ */
+fun Modifier.smokedDarkGlassSheet(
+    shape: Shape,
+    borderWidth: Dp = 1.25.dp,
+): Modifier = smokedDarkGlass(
+    shape = shape,
+    isDisabled = false,
+    topColor = Color(0xE6181A20),
+    bottomColor = Color(0xF2090A0D),
+    borderStart = Color(0x66FFFFFF),
+    borderEnd = Color(0x1AFFFFFF),
+    borderWidth = borderWidth,
+    topSheenColor = Color(0x1AFFFFFF),
+    sheenRadius = 620f,
+)
+
+/**
  * Polished frosted white crystal glass modifier for primary active pills,
  * floating nav active tab thumb, and the primary Log Trip glass CTA.
  */

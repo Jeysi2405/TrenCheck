@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -65,12 +66,18 @@ import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
 import com.trencheck.app.ui.theme.railGlassSheetSurface
 import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
+import com.trencheck.app.ui.theme.smokedDarkGlass
+import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
 private val SheetTrackSurface = Color(0xFF0A0A0A)
-private val SelectedRowShape = RoundedCornerShape(12.dp)
+private val SmokedSheetDragHandleColor = Color(0x4DFFFFFF)
+private val SmokedSheetSearchSurface = Color(0x80121419)
+private val SmokedSheetSearchBorder = Color(0x24FFFFFF)
+private val SmokedSheetSearchFocusedBorder = Color(0x66FFFFFF)
+private val SelectedRowShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun CompactSheetSearchBar(
@@ -79,13 +86,34 @@ fun CompactSheetSearchBar(
     placeholder: String,
     modifier: Modifier = Modifier,
     glassPalette: RailGlassPalette? = null,
+    useSmokedDarkGlass: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val unfocusedBorder = glassPalette?.innerBorder ?: TrenCheckColors.HairlineBorder
-    val focusedBorder = glassPalette?.specularBorderStart ?: TrenCheckColors.PureWhite
-    val containerFill = glassPalette?.innerSurface ?: SheetTrackSurface
-    val mutedTint = if (glassPalette != null) RailGlassColors.MicroLabelText else TrenCheckColors.SecondaryText
-    val clearButtonFill = glassPalette?.glassBaseTop ?: TrenCheckColors.SelectedCardSurface
+    val unfocusedBorder = when {
+        useSmokedDarkGlass -> SmokedSheetSearchBorder
+        glassPalette != null -> glassPalette.innerBorder
+        else -> TrenCheckColors.HairlineBorder
+    }
+    val focusedBorder = when {
+        useSmokedDarkGlass -> SmokedSheetSearchFocusedBorder
+        glassPalette != null -> glassPalette.specularBorderStart
+        else -> TrenCheckColors.PureWhite
+    }
+    val containerFill = when {
+        useSmokedDarkGlass -> SmokedSheetSearchSurface
+        glassPalette != null -> glassPalette.innerSurface
+        else -> SheetTrackSurface
+    }
+    val mutedTint = if (useSmokedDarkGlass || glassPalette != null) {
+        RailGlassColors.MicroLabelText
+    } else {
+        TrenCheckColors.SecondaryText
+    }
+    val clearButtonFill = when {
+        useSmokedDarkGlass -> Color(0x26FFFFFF)
+        glassPalette != null -> glassPalette.glassBaseTop
+        else -> TrenCheckColors.SelectedCardSurface
+    }
 
     val borderColor by animateColorAsState(
         targetValue = if (isFocused) focusedBorder else unfocusedBorder,
@@ -181,29 +209,48 @@ fun FlatStationSheetRow(
     onClick: () -> Unit,
     showLinePill: Boolean = false,
     glassPalette: RailGlassPalette? = null,
+    useSmokedDarkGlass: Boolean = false,
+    applyOuterPadding: Boolean = true,
 ) {
-    val bgColor = when {
-        isSelected && glassPalette != null -> glassPalette.glassBaseTop
-        isSelected -> TrenCheckColors.SelectedCardSurface
-        else -> Color.Transparent
+    val rowSurfaceModifier = when {
+        isSelected && useSmokedDarkGlass -> Modifier.smokedDarkGlass(shape = SelectedRowShape)
+        isSelected && glassPalette != null -> Modifier
+            .clip(SelectedRowShape)
+            .background(glassPalette.glassBaseTop)
+            .border(1.dp, glassPalette.specularBorderStart, SelectedRowShape)
+        isSelected -> Modifier
+            .clip(SelectedRowShape)
+            .background(TrenCheckColors.SelectedCardSurface)
+        else -> Modifier.clip(SelectedRowShape)
     }
-    val selectedBorderModifier = if (isSelected && glassPalette != null) {
-        Modifier.border(1.dp, glassPalette.specularBorderStart, SelectedRowShape)
+    val subtitleColor = if (useSmokedDarkGlass || glassPalette != null) {
+        RailGlassColors.SecondaryText
     } else {
-        Modifier
+        TrenCheckColors.SecondaryText
     }
-    val subtitleColor = if (glassPalette != null) RailGlassColors.SecondaryText else TrenCheckColors.SecondaryText
-    val pillFill = glassPalette?.innerSurface ?: SheetTrackSurface
-    val pillBorder = glassPalette?.innerBorder ?: TrenCheckColors.HairlineBorder
+    val pillFill = when {
+        useSmokedDarkGlass -> SmokedSheetSearchSurface
+        glassPalette != null -> glassPalette.innerSurface
+        else -> SheetTrackSurface
+    }
+    val pillBorder = when {
+        useSmokedDarkGlass -> SmokedSheetSearchBorder
+        glassPalette != null -> glassPalette.innerBorder
+        else -> TrenCheckColors.HairlineBorder
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .then(
+                if (applyOuterPadding) {
+                    Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                } else {
+                    Modifier
+                },
+            )
             .defaultMinSize(minHeight = 58.dp)
-            .clip(SelectedRowShape)
-            .background(bgColor)
-            .then(selectedBorderModifier)
+            .then(rowSurfaceModifier)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -292,6 +339,7 @@ fun OriginLineStationPickerSheet(
     onSelectStation: (StationEntity) -> Unit,
     onDismiss: () -> Unit,
     glassPalette: RailGlassPalette = rememberAnimatedRailGlassPalette(lineCode),
+    useSmokedDarkGlass: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
@@ -314,7 +362,7 @@ fun OriginLineStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = glassPalette.sheetContainerColor(),
+        containerColor = if (useSmokedDarkGlass) Color.Transparent else glassPalette.sheetContainerColor(),
         contentColor = TrenCheckColors.PureWhite,
         dragHandle = null,
     ) {
@@ -322,13 +370,23 @@ fun OriginLineStationPickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f)
-                .railGlassSheetSurface(
-                    palette = glassPalette,
-                    shape = TrenCheckBottomSheetShape,
+                .then(
+                    if (useSmokedDarkGlass) {
+                        Modifier.smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
+                    } else {
+                        Modifier.railGlassSheetSurface(
+                            palette = glassPalette,
+                            shape = TrenCheckBottomSheetShape,
+                        )
+                    },
                 ),
         ) {
             MonochromeSheetDragHandle(
-                handleColor = glassPalette.specularBorderStart.copy(alpha = 0.55f),
+                handleColor = if (useSmokedDarkGlass) {
+                    SmokedSheetDragHandleColor
+                } else {
+                    glassPalette.specularBorderStart.copy(alpha = 0.55f)
+                },
             )
 
             Column(
@@ -350,11 +408,34 @@ fun OriginLineStationPickerSheet(
                         color = TrenCheckColors.PureWhite,
                         modifier = Modifier.weight(1f),
                     )
-                    MonochromeSheetCloseButton(
-                        onClick = onDismiss,
-                        containerColor = glassPalette.innerSurface,
-                        borderColor = glassPalette.innerBorder,
-                    )
+                    if (useSmokedDarkGlass) {
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .tactileClickable(role = Role.Button, onClick = onDismiss),
+                            contentAlignment = Alignment.CenterEnd,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .smokedDarkGlass(shape = CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Close",
+                                    tint = TrenCheckColors.PureWhite,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    } else {
+                        MonochromeSheetCloseButton(
+                            onClick = onDismiss,
+                            containerColor = glassPalette.innerSurface,
+                            borderColor = glassPalette.innerBorder,
+                        )
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -363,13 +444,12 @@ fun OriginLineStationPickerSheet(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
                     placeholder = "Search $lineCode station or code",
-                    glassPalette = glassPalette,
+                    glassPalette = if (useSmokedDarkGlass) null else glassPalette,
+                    useSmokedDarkGlass = useSmokedDarkGlass,
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
-
-            HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder.copy(alpha = 0.65f))
 
             if (filtered.isEmpty()) {
                 Box(
@@ -390,26 +470,22 @@ fun OriginLineStationPickerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                    items(filtered, key = { it.id }) { station ->
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
-                            glassPalette = glassPalette,
+                            glassPalette = if (useSmokedDarkGlass) null else glassPalette,
+                            useSmokedDarkGlass = useSmokedDarkGlass,
+                            applyOuterPadding = false,
                             onClick = {
                                 onSelectStation(station)
                                 onDismiss()
                             },
                         )
-                        if (index < filtered.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = glassPalette.innerBorder.copy(alpha = 0.45f),
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                            )
-                        }
                     }
                 }
             }
@@ -564,8 +640,6 @@ fun DestinationStationPickerSheet(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder.copy(alpha = 0.65f))
-
             if (filtered.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -583,27 +657,22 @@ fun DestinationStationPickerSheet(
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
+                    items(filtered, key = { it.id }) { station ->
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
                             showLinePill = isCrossLineView,
                             glassPalette = glassPalette,
+                            applyOuterPadding = false,
                             onClick = {
                                 onSelectStation(station)
                                 onDismiss()
                             },
                         )
-                        if (index < filtered.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = glassPalette.innerBorder.copy(alpha = 0.45f),
-                                modifier = Modifier.padding(horizontal = 20.dp),
-                            )
-                        }
                     }
                 }
             }
