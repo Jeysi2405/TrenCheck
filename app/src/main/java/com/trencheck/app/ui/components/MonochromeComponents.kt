@@ -81,6 +81,9 @@ fun SlidingPillSegmentedControl(
     modifier: Modifier = Modifier,
     height: Dp = 48.dp,
     trackColor: Color = TrenCheckColors.PureBlack,
+    trackBorderColor: Color = TrenCheckColors.HairlineBorder,
+    selectedTextColor: Color = TrenCheckColors.PureBlack,
+    unselectedTextColor: Color = TrenCheckColors.SecondaryText,
     cellSpacing: Dp = 6.dp,
     fontSizeSp: Int = 12,
 ) {
@@ -92,7 +95,7 @@ fun SlidingPillSegmentedControl(
             .height(height)
             .clip(CircleShape)
             .background(trackColor)
-            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+            .border(1.dp, trackBorderColor, CircleShape)
             .padding(if (height <= 40.dp) 3.dp else 4.dp),
     ) {
         val count = options.size
@@ -123,7 +126,7 @@ fun SlidingPillSegmentedControl(
             options.forEachIndexed { index, option ->
                 val isSelected = index == clampedIndex
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                    targetValue = if (isSelected) selectedTextColor else unselectedTextColor,
                     animationSpec = tween(180),
                     label = "segment_text_color_$index",
                 )
@@ -165,6 +168,7 @@ fun SlidingPillSegmentedControl(
 @Composable
 fun MonochromeSheetDragHandle(
     modifier: Modifier = Modifier,
+    handleColor: Color = TrenCheckColors.HairlineBorder,
 ) {
     Box(
         modifier = modifier
@@ -177,7 +181,7 @@ fun MonochromeSheetDragHandle(
                 .width(36.dp)
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(TrenCheckColors.HairlineBorder),
+                .background(handleColor),
         )
     }
 }
@@ -191,6 +195,8 @@ fun MonochromeSheetCloseButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = "Close",
+    containerColor: Color = TrenCheckColors.SelectedCardSurface,
+    borderColor: Color = TrenCheckColors.HairlineBorder,
 ) {
     Box(
         modifier = modifier
@@ -201,8 +207,8 @@ fun MonochromeSheetCloseButton(
         Surface(
             modifier = Modifier.size(36.dp),
             shape = CircleShape,
-            color = TrenCheckColors.SelectedCardSurface,
-            border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+            color = containerColor,
+            border = BorderStroke(1.dp, borderColor),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

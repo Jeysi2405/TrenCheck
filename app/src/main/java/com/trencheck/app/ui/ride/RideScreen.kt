@@ -93,6 +93,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -123,13 +124,19 @@ import com.trencheck.app.ui.components.TrenCheckButtonShape
 import com.trencheck.app.ui.components.TrenCheckLogo
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.theme.RailGlassColors
+import com.trencheck.app.ui.theme.RailGlassPalette
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.railGlassCard
+import com.trencheck.app.ui.theme.railTransferGlassCard
+import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
 import com.trencheck.app.ui.theme.tactileClickable
 import kotlinx.coroutines.delay
 
 private val RideCardShape = RoundedCornerShape(20.dp)
+private val TripGlassCardShape = RoundedCornerShape(24.dp)
 private val TransferBreakdownShape = RoundedCornerShape(14.dp)
 private val SubtleActionFill = Color(0xFF161616)
 private val DisabledActionText = Color(0xFF666666)
@@ -148,6 +155,7 @@ fun RideScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptic = LocalHapticFeedback.current
+    val activeLineGlassPalette = rememberAnimatedRailGlassPalette(uiState.selectedLineCode)
 
     var showOriginPicker by remember { mutableStateOf(false) }
     var showDestinationPicker by remember { mutableStateOf(false) }
@@ -289,6 +297,7 @@ fun RideScreen(
             item {
                 TripAndFareCard(
                     selectedLineCode = uiState.selectedLineCode,
+                    glassPalette = activeLineGlassPalette,
                     commuterType = uiState.preferences.commuterType,
                     origin = uiState.originStation,
                     destination = uiState.destinationStation,
@@ -587,6 +596,7 @@ fun RideScreen(
             selectedStationId = uiState.originStationId,
             onSelectStation = viewModel::onSelectOrigin,
             onDismiss = { showOriginPicker = false },
+            glassPalette = activeLineGlassPalette,
         )
     }
 
@@ -597,6 +607,7 @@ fun RideScreen(
             selectedStationId = uiState.destinationStationId,
             onSelectStation = viewModel::onSelectDestination,
             onDismiss = { showDestinationPicker = false },
+            glassPalette = activeLineGlassPalette,
         )
     }
 
@@ -911,6 +922,7 @@ private fun TicketStatusStrip(
 @Composable
 private fun TripAndFareCard(
     selectedLineCode: String,
+    glassPalette: RailGlassPalette,
     commuterType: CommuterType,
     origin: StationEntity?,
     destination: StationEntity?,
@@ -959,19 +971,20 @@ private fun TripAndFareCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RideCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, RideCardShape)
+            .railGlassCard(palette = glassPalette, shape = TripGlassCardShape)
             .padding(14.dp),
     ) {
-        // 1. Train Line Pill Row (44.dp, CircleShape, #0A0A0A track, 18.dp logos)
+        // 1. Train Line Pill Row (44.dp, CircleShape, tinted inner glass track, 18.dp logos)
         SlidingPillSegmentedControl(
             options = lineOptions,
             selectedIndex = selectedLineIndex,
             onSelect = { idx -> onSelectLine(RIDE_TRAIN_LINES[idx]) },
             modifier = Modifier.fillMaxWidth(),
             height = 44.dp,
-            trackColor = DeepTrackSurfaceColor,
+            trackColor = glassPalette.innerSurface,
+            trackBorderColor = glassPalette.innerBorder,
+            selectedTextColor = glassPalette.activePillText,
+            unselectedTextColor = RailGlassColors.SecondaryText,
             cellSpacing = 6.dp,
             fontSizeSp = 12,
         )
@@ -991,7 +1004,7 @@ private fun TripAndFareCard(
 
                 HorizontalDivider(
                     thickness = 1.dp,
-                    color = TrenCheckColors.HairlineBorder,
+                    color = glassPalette.innerBorder,
                 )
 
                 BorderlessStationRow(
@@ -1017,14 +1030,14 @@ private fun TripAndFareCard(
                 Surface(
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
-                    color = PillSurfaceColor,
-                    border = BorderStroke(1.dp, PillBorderColor),
+                    color = glassPalette.innerSurface,
+                    border = BorderStroke(1.dp, glassPalette.innerBorder),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.SwapVert,
                             contentDescription = "Swap origin and destination",
-                            tint = TrenCheckColors.PureWhite,
+                            tint = RailGlassColors.PrimaryText,
                             modifier = Modifier
                                 .size(18.dp)
                                 .graphicsLayer { rotationZ = swapRotation },
@@ -1035,7 +1048,7 @@ private fun TripAndFareCard(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
+        HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder)
         Spacer(modifier = Modifier.height(8.dp))
 
         // 3. Unified Fare + Discount Pill & Exit Gate Row + Compact Cross-Line Breakdown
@@ -1075,7 +1088,7 @@ private fun TripAndFareCard(
                             fontSize = 32.sp,
                             lineHeight = 36.sp,
                             letterSpacing = (-0.6).sp,
-                            color = TrenCheckColors.PureWhite,
+                            color = RailGlassColors.PrimaryText,
                             maxLines = 1,
                             softWrap = false,
                         )
@@ -1098,8 +1111,8 @@ private fun TripAndFareCard(
                                     animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
                                 ),
                             shape = CircleShape,
-                            color = PillSurfaceColor,
-                            border = BorderStroke(1.dp, PillBorderColor),
+                            color = glassPalette.innerSurface,
+                            border = BorderStroke(1.dp, glassPalette.innerBorder),
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 9.dp),
@@ -1115,7 +1128,7 @@ private fun TripAndFareCard(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp,
                                     letterSpacing = 0.2.sp,
-                                    color = TrenCheckColors.PureWhite,
+                                    color = RailGlassColors.PrimaryText,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -1124,7 +1137,7 @@ private fun TripAndFareCard(
                                     fontFamily = UrbanistFontFamily,
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 11.sp,
-                                    color = TrenCheckColors.PureWhite,
+                                    color = RailGlassColors.PrimaryText,
                                     modifier = Modifier.graphicsLayer {
                                         rotationY = discountFlip
                                     },
@@ -1145,8 +1158,8 @@ private fun TripAndFareCard(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = PillSurfaceColor,
-                        border = BorderStroke(1.dp, PillBorderColor),
+                        color = glassPalette.innerSurface,
+                        border = BorderStroke(1.dp, glassPalette.innerBorder),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -1158,14 +1171,14 @@ private fun TripAndFareCard(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 12.sp,
-                                color = TrenCheckColors.PureWhite,
+                                color = RailGlassColors.PrimaryText,
                                 maxLines = 1,
                                 softWrap = false,
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
-                                tint = TrenCheckColors.PureWhite,
+                                tint = RailGlassColors.PrimaryText,
                                 modifier = Modifier.size(14.dp),
                             )
                         }
@@ -1179,7 +1192,7 @@ private fun TripAndFareCard(
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1203,7 +1216,7 @@ private fun TripAndFareCard(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Normal,
                 fontSize = 13.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
                 modifier = Modifier.padding(vertical = 6.dp),
             )
         }
@@ -1216,7 +1229,7 @@ private fun TripAndFareCard(
         ) {
             Column {
                 Spacer(modifier = Modifier.height(10.dp))
-                HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
+                HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 val triggerName = stopAlertState.triggerStation?.name ?: "destination"
@@ -1238,7 +1251,7 @@ private fun TripAndFareCard(
                         fontWeight = FontWeight.Medium,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
-                        color = TrenCheckColors.PureWhite,
+                        color = RailGlassColors.PrimaryText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -1253,12 +1266,18 @@ private fun TripAndFareCard(
 private fun TransferBreakdownStrip(
     breakdown: TransferRouteBreakdown,
 ) {
+    val originPalette = rememberAnimatedRailGlassPalette(breakdown.leg1Origin.lineCode)
+    val destinationPalette = rememberAnimatedRailGlassPalette(breakdown.leg2Destination.lineCode)
+    val blendedDividerColor = lerp(originPalette.innerBorder, destinationPalette.innerBorder, 0.5f)
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(TransferBreakdownShape)
-            .background(DeepTrackSurfaceColor)
-            .border(1.dp, TrenCheckColors.HairlineBorder, TransferBreakdownShape)
+            .railTransferGlassCard(
+                originPalette = originPalette,
+                destinationPalette = destinationPalette,
+                shape = TransferBreakdownShape,
+            )
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -1274,7 +1293,7 @@ private fun TransferBreakdownStrip(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
-                color = TrenCheckColors.PureWhite,
+                color = RailGlassColors.PrimaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -1285,7 +1304,7 @@ private fun TransferBreakdownStrip(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = TrenCheckColors.PureWhite,
+                color = RailGlassColors.PrimaryText,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -1298,12 +1317,12 @@ private fun TransferBreakdownStrip(
             fontWeight = FontWeight.Normal,
             fontSize = 11.sp,
             lineHeight = 14.sp,
-            color = TrenCheckColors.SecondaryText,
+            color = RailGlassColors.SecondaryText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
 
-        HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+        HorizontalDivider(thickness = 1.dp, color = blendedDividerColor)
 
         // Leg 2
         Row(
@@ -1317,7 +1336,7 @@ private fun TransferBreakdownStrip(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp,
                 lineHeight = 15.sp,
-                color = TrenCheckColors.PureWhite,
+                color = RailGlassColors.PrimaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -1328,7 +1347,7 @@ private fun TransferBreakdownStrip(
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp,
-                color = TrenCheckColors.PureWhite,
+                color = RailGlassColors.PrimaryText,
                 maxLines = 1,
                 softWrap = false,
             )
@@ -1403,7 +1422,7 @@ private fun BorderlessStationRow(
                         fontSize = 11.sp,
                         lineHeight = 14.sp,
                         letterSpacing = 0.5.sp,
-                        color = TrenCheckColors.InactiveNavContent,
+                        color = RailGlassColors.MicroLabelText,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -1414,7 +1433,7 @@ private fun BorderlessStationRow(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 18.sp,
                         lineHeight = 22.sp,
-                        color = TrenCheckColors.PureWhite,
+                        color = RailGlassColors.PrimaryText,
                         maxLines = 1,
                         softWrap = false,
                     )
@@ -1426,7 +1445,7 @@ private fun BorderlessStationRow(
         Icon(
             imageVector = Icons.Rounded.KeyboardArrowDown,
             contentDescription = null,
-            tint = TrenCheckColors.InactiveNavContent,
+            tint = RailGlassColors.MicroLabelText,
             modifier = Modifier
                 .size(18.dp)
                 .graphicsLayer { translationY = chevronOffsetY },

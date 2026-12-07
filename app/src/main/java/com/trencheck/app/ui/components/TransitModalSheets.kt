@@ -59,8 +59,12 @@ import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.ui.ride.SyncBalanceSheet
+import com.trencheck.app.ui.theme.RailGlassColors
+import com.trencheck.app.ui.theme.RailGlassPalette
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.railGlassSheetSurface
+import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
@@ -74,10 +78,17 @@ fun CompactSheetSearchBar(
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
+    glassPalette: RailGlassPalette? = null,
 ) {
     var isFocused by remember { mutableStateOf(false) }
+    val unfocusedBorder = glassPalette?.innerBorder ?: TrenCheckColors.HairlineBorder
+    val focusedBorder = glassPalette?.specularBorderStart ?: TrenCheckColors.PureWhite
+    val containerFill = glassPalette?.innerSurface ?: SheetTrackSurface
+    val mutedTint = if (glassPalette != null) RailGlassColors.MicroLabelText else TrenCheckColors.SecondaryText
+    val clearButtonFill = glassPalette?.glassBaseTop ?: TrenCheckColors.SelectedCardSurface
+
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        targetValue = if (isFocused) focusedBorder else unfocusedBorder,
         animationSpec = tween(160),
         label = "search_bar_border_color",
     )
@@ -92,7 +103,7 @@ fun CompactSheetSearchBar(
             .fillMaxWidth()
             .height(46.dp)
             .clip(CircleShape)
-            .background(SheetTrackSurface)
+            .background(containerFill)
             .border(borderWidth, borderColor, CircleShape)
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -100,7 +111,7 @@ fun CompactSheetSearchBar(
         Icon(
             imageVector = Icons.Rounded.Search,
             contentDescription = null,
-            tint = TrenCheckColors.SecondaryText,
+            tint = mutedTint,
             modifier = Modifier.size(18.dp),
         )
         Spacer(modifier = Modifier.width(8.dp))
@@ -114,7 +125,7 @@ fun CompactSheetSearchBar(
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 13.sp,
-                    color = TrenCheckColors.SecondaryText,
+                    color = mutedTint,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -146,7 +157,7 @@ fun CompactSheetSearchBar(
                 Surface(
                     modifier = Modifier.size(26.dp),
                     shape = CircleShape,
-                    color = TrenCheckColors.SelectedCardSurface,
+                    color = clearButtonFill,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -169,8 +180,21 @@ fun FlatStationSheetRow(
     showLineTag: Boolean,
     onClick: () -> Unit,
     showLinePill: Boolean = false,
+    glassPalette: RailGlassPalette? = null,
 ) {
-    val bgColor = if (isSelected) TrenCheckColors.SelectedCardSurface else Color.Transparent
+    val bgColor = when {
+        isSelected && glassPalette != null -> glassPalette.glassBaseTop
+        isSelected -> TrenCheckColors.SelectedCardSurface
+        else -> Color.Transparent
+    }
+    val selectedBorderModifier = if (isSelected && glassPalette != null) {
+        Modifier.border(1.dp, glassPalette.specularBorderStart, SelectedRowShape)
+    } else {
+        Modifier
+    }
+    val subtitleColor = if (glassPalette != null) RailGlassColors.SecondaryText else TrenCheckColors.SecondaryText
+    val pillFill = glassPalette?.innerSurface ?: SheetTrackSurface
+    val pillBorder = glassPalette?.innerBorder ?: TrenCheckColors.HairlineBorder
 
     Row(
         modifier = Modifier
@@ -179,6 +203,7 @@ fun FlatStationSheetRow(
             .defaultMinSize(minHeight = 58.dp)
             .clip(SelectedRowShape)
             .background(bgColor)
+            .then(selectedBorderModifier)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -213,7 +238,7 @@ fun FlatStationSheetRow(
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = TrenCheckColors.SecondaryText,
+                    color = subtitleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -225,8 +250,8 @@ fun FlatStationSheetRow(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(SheetTrackSurface)
-                    .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                    .background(pillFill)
+                    .border(1.dp, pillBorder, CircleShape)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -236,7 +261,7 @@ fun FlatStationSheetRow(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.sp,
                     letterSpacing = 0.5.sp,
-                    color = TrenCheckColors.SecondaryText,
+                    color = subtitleColor,
                     maxLines = 1,
                 )
             }
@@ -255,7 +280,8 @@ fun FlatStationSheetRow(
 }
 
 /**
- * Strict single-line Origin station picker sheet ("Select [Line] Origin") with zero cross-line tabs.
+ * Strict single-line Origin station picker sheet ("Select [Line] Origin") with zero cross-line tabs,
+ * synced to the active train line's dark tinted glassmorphism palette.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -265,6 +291,7 @@ fun OriginLineStationPickerSheet(
     selectedStationId: String?,
     onSelectStation: (StationEntity) -> Unit,
     onDismiss: () -> Unit,
+    glassPalette: RailGlassPalette = rememberAnimatedRailGlassPalette(lineCode),
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
@@ -287,15 +314,23 @@ fun OriginLineStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = glassPalette.sheetContainerColor(),
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.84f),
+                .fillMaxHeight(0.84f)
+                .railGlassSheetSurface(
+                    palette = glassPalette,
+                    shape = TrenCheckBottomSheetShape,
+                ),
         ) {
+            MonochromeSheetDragHandle(
+                handleColor = glassPalette.specularBorderStart.copy(alpha = 0.55f),
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -315,7 +350,11 @@ fun OriginLineStationPickerSheet(
                         color = TrenCheckColors.PureWhite,
                         modifier = Modifier.weight(1f),
                     )
-                    MonochromeSheetCloseButton(onClick = onDismiss)
+                    MonochromeSheetCloseButton(
+                        onClick = onDismiss,
+                        containerColor = glassPalette.innerSurface,
+                        borderColor = glassPalette.innerBorder,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -324,12 +363,13 @@ fun OriginLineStationPickerSheet(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
                     placeholder = "Search $lineCode station or code",
+                    glassPalette = glassPalette,
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+            HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder.copy(alpha = 0.65f))
 
             if (filtered.isEmpty()) {
                 Box(
@@ -344,7 +384,7 @@ fun OriginLineStationPickerSheet(
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 14.sp,
-                        color = TrenCheckColors.SecondaryText,
+                        color = RailGlassColors.SecondaryText,
                     )
                 }
             } else {
@@ -357,6 +397,7 @@ fun OriginLineStationPickerSheet(
                             station = station,
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
+                            glassPalette = glassPalette,
                             onClick = {
                                 onSelectStation(station)
                                 onDismiss()
@@ -365,7 +406,7 @@ fun OriginLineStationPickerSheet(
                         if (index < filtered.lastIndex) {
                             HorizontalDivider(
                                 thickness = 1.dp,
-                                color = TrenCheckColors.SubtleDivider,
+                                color = glassPalette.innerBorder.copy(alpha = 0.45f),
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
                         }
@@ -381,7 +422,8 @@ fun OriginLineStationPickerSheet(
  * - Pre-selects [activeLineCode] so same-line stations appear immediately at the top.
  * - Includes compact CircleShape pill filter below search: [activeLineCode] | All Lines.
  * - Typing any search query automatically searches across all 51 stations, surfacing
- *   cross-line matches with clear monochrome line pills (LRT-1, LRT-2, MRT-3).
+ *   cross-line matches with clear line pills (LRT-1, LRT-2, MRT-3).
+ * - Synced to the active train line's dark tinted glassmorphism palette.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -391,6 +433,7 @@ fun DestinationStationPickerSheet(
     selectedStationId: String?,
     onSelectStation: (StationEntity) -> Unit,
     onDismiss: () -> Unit,
+    glassPalette: RailGlassPalette = rememberAnimatedRailGlassPalette(activeLineCode),
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showAllLines by remember(activeLineCode) { mutableStateOf(false) }
@@ -442,15 +485,23 @@ fun DestinationStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = glassPalette.sheetContainerColor(),
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.84f),
+                .fillMaxHeight(0.84f)
+                .railGlassSheetSurface(
+                    palette = glassPalette,
+                    shape = TrenCheckBottomSheetShape,
+                ),
         ) {
+            MonochromeSheetDragHandle(
+                handleColor = glassPalette.specularBorderStart.copy(alpha = 0.55f),
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -470,7 +521,11 @@ fun DestinationStationPickerSheet(
                         color = TrenCheckColors.PureWhite,
                         modifier = Modifier.weight(1f),
                     )
-                    MonochromeSheetCloseButton(onClick = onDismiss)
+                    MonochromeSheetCloseButton(
+                        onClick = onDismiss,
+                        containerColor = glassPalette.innerSurface,
+                        borderColor = glassPalette.innerBorder,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -479,6 +534,7 @@ fun DestinationStationPickerSheet(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
                     placeholder = "Search station, former name, or code",
+                    glassPalette = glassPalette,
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -497,7 +553,10 @@ fun DestinationStationPickerSheet(
                     },
                     modifier = Modifier.fillMaxWidth(),
                     height = 38.dp,
-                    trackColor = SheetTrackSurface,
+                    trackColor = glassPalette.innerSurface,
+                    trackBorderColor = glassPalette.innerBorder,
+                    selectedTextColor = glassPalette.activePillText,
+                    unselectedTextColor = RailGlassColors.SecondaryText,
                     cellSpacing = 6.dp,
                     fontSizeSp = 12,
                 )
@@ -505,7 +564,7 @@ fun DestinationStationPickerSheet(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
+            HorizontalDivider(thickness = 1.dp, color = glassPalette.innerBorder.copy(alpha = 0.65f))
 
             if (filtered.isEmpty()) {
                 Box(
@@ -518,7 +577,7 @@ fun DestinationStationPickerSheet(
                     Text(
                         text = "No matching station found.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = TrenCheckColors.SecondaryText,
+                        color = RailGlassColors.SecondaryText,
                     )
                 }
             } else {
@@ -532,6 +591,7 @@ fun DestinationStationPickerSheet(
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
                             showLinePill = isCrossLineView,
+                            glassPalette = glassPalette,
                             onClick = {
                                 onSelectStation(station)
                                 onDismiss()
@@ -540,7 +600,7 @@ fun DestinationStationPickerSheet(
                         if (index < filtered.lastIndex) {
                             HorizontalDivider(
                                 thickness = 1.dp,
-                                color = TrenCheckColors.SubtleDivider,
+                                color = glassPalette.innerBorder.copy(alpha = 0.45f),
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
                         }
