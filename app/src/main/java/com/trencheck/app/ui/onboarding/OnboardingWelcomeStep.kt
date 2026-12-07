@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.trencheck.app.ui.components.TrenCheckCardShape
-import com.trencheck.app.ui.components.TrenCheckLogo
+import com.trencheck.app.ui.components.TrenSitLogo
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckTheme
 
@@ -50,15 +50,15 @@ fun OnboardingWelcomeStep(
                 .padding(top = 20.dp),
             horizontalAlignment = Alignment.Start,
         ) {
-            TrenCheckLogo(
+            TrenSitLogo(
                 size = 88.dp,
-                contentDescriptionText = "TrenCheck logo",
+                contentDescriptionText = "TrenSit logo",
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "TRENCHECK",
+                text = "Welcome to TrenSit",
                 style = MaterialTheme.typography.displaySmall,
                 color = TrenCheckColors.PureWhite,
             )

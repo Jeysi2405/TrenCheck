@@ -118,7 +118,7 @@ import com.trencheck.app.ui.components.SegmentedPillToggle
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
-import com.trencheck.app.ui.components.TrenCheckLogo
+import com.trencheck.app.ui.components.TrenSitLogo
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
 import com.trencheck.app.ui.theme.RailGlassColors
@@ -215,7 +215,7 @@ fun RideScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // 1. Compact Header Bar (48.dp height): Logo + TrenCheck on left, History button alone on right
+            // 1. Compact Header Bar (48.dp height): Logo + TrenSit on left, History button alone on right
             item {
                 Row(
                     modifier = Modifier
@@ -228,9 +228,9 @@ fun RideScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TrenCheckLogo(size = 26.dp, contentDescriptionText = "TrenCheck")
+                        TrenSitLogo(size = 28.dp, contentDescriptionText = "TrenSit")
                         Text(
-                            text = "TrenCheck",
+                            text = "TrenSit",
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,

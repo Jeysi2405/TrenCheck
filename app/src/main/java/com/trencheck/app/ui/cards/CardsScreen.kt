@@ -409,7 +409,7 @@ fun CardsScreen(
             // 7. Subtle Copyright Footer
             item(key = "cards_copyright_footer", contentType = "copyright_footer") {
                 Text(
-                    text = "© 2026 TrenCheck · Jeysi2405. All rights reserved.",
+                    text = "© 2026 TrenSit · Jeysi2405. All rights reserved.",
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 12.sp,

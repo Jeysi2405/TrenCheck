@@ -192,7 +192,7 @@ class GitHubUpdateChecker(
         const val OFFLINE_MESSAGE = "No internet connection. Try again when online."
         const val NOT_FOUND_MESSAGE =
             "No published GitHub release found (check if repo is public and release is published)."
-        private const val USER_AGENT = "TrenCheck-Android"
+        private const val USER_AGENT = "TrenSit-Android"
 
         private val TAG_PATH_REGEX = Regex("""/releases/tag/([^/?#]+)""")
         private val SEMVER_REGEX = Regex("""(\d+(?:\.\d+)+)""")

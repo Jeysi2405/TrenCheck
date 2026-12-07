@@ -85,8 +85,8 @@ class ApkUpdateDownloader(
     override suspend fun downloadApk(release: ReleaseInfo) = withContext(Dispatchers.IO) {
         cancelledByUser = false
         val updatesDir = File(appContext.cacheDir, UPDATES_SUBDIR).apply { mkdirs() }
-        val targetFile = File(updatesDir, "TrenCheck-${release.versionName}.apk")
-        val tempFile = File(updatesDir, "TrenCheck-${release.versionName}.apk.part")
+        val targetFile = File(updatesDir, "TrenSit-${release.versionName}.apk")
+        val tempFile = File(updatesDir, "TrenSit-${release.versionName}.apk.part")
 
         // Reuse cached APK if already downloaded and non-empty matching expected size
         if (targetFile.exists() && targetFile.length() > 0L &&
@@ -273,7 +273,7 @@ class ApkUpdateDownloader(
         private const val BUFFER_SIZE_BYTES = 65_536 // 64 KB
         private const val PROGRESS_EMIT_INTERVAL_NANOS = 100_000_000L // 100 ms
         private const val BYTES_PER_MB = 1_048_576.0
-        private const val USER_AGENT = "TrenCheck-Android"
+        private const val USER_AGENT = "TrenSit-Android"
         private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
         fun defaultDownloadClient(): OkHttpClient = OkHttpClient.Builder()
