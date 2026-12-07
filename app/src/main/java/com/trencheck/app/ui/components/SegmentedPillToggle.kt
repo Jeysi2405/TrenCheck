@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,36 +38,37 @@ import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.TrenCheckTheme
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
-private val GlassToggleTrackTop = Color(0xD914161C)
-private val GlassToggleTrackBottom = Color(0xEB0A0B0E)
-private val GlassToggleTrackInset = 4.dp
+private val FlatToggleTrackOnBlack = Color(0xFF121212)
+private val FlatToggleTrackOnGlass = Color(0x73000000)
+private val FlatToggleTrackBorder = Color(0xFF2A2A2A)
+private val FlatToggleInactiveOnBlack = Color(0xFFA3A3A3)
+private val FlatToggleInactiveOnGlass = Color(0xFFFFFFFF)
+private val FlatToggleInset = 4.dp
 
 @Immutable
-data class GlassToggleOption(
+data class SegmentedPillOption(
     val label: String,
     val leadingIcon: (@Composable () -> Unit)? = null,
 )
 
 /**
- * Unified floating-capsule glassmorphic segmented toggle used across every 2-segment and 3-segment
+ * Standardized flat floating-capsule segmented toggle used across every 2-segment and 3-segment
  * switcher in TrenCheck:
- * - Outer track: CircleShape smoked dark glass (0xD914161C -> 0xEB0A0B0E) with top-left light
- *   refraction, 1.25.dp beveled specular rim, and uniform 4.dp inset padding.
- * - Sliding thumb: 4.dp-inset luminous frosted-white CircleShape capsule gliding via
- *   [TrenCheckMotion.PillSlideSpring].
- * - Accessibility: wrapped in a 48.dp minimum touch-height target for Fitts's Law comfort, with
- *   [tactileClickable] press scale + TextHandleMove haptic confirmation.
+ * - Outer track: flat CircleShape track (#121212 on #000000 screens, or flat 45% black 0x73000000
+ *   when nested inside glass cards/sheets), plain 1.dp #2A2A2A solid border, and 4.dp uniform inset.
+ * - Sliding thumb: flat solid #FFFFFF CircleShape pill gliding via [TrenCheckMotion.PillSlideSpring]
+ *   with zero glass gradient or specular rim.
+ * - Accessibility: wrapped in a 48.dp minimum touch-height target with [tactileClickable].
  */
 @Composable
-fun GlassSegmentedToggle(
-    options: List<GlassToggleOption>,
+fun SegmentedPillToggle(
+    options: List<SegmentedPillOption>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onGlassSurface: Boolean = false,
     compact: Boolean = false,
     height: Dp = if (compact) 40.dp else 46.dp,
 ) {
@@ -74,39 +76,39 @@ fun GlassSegmentedToggle(
     val clampedIndex = selectedIndex.coerceIn(0, options.lastIndex)
     val fontSize = if (compact) 12.sp else 13.sp
     val touchHeight = maxOf(height, 48.dp)
+    val trackFill = if (onGlassSurface) FlatToggleTrackOnGlass else FlatToggleTrackOnBlack
+    val inactiveTextColor = if (onGlassSurface) FlatToggleInactiveOnGlass else FlatToggleInactiveOnBlack
 
     BoxWithConstraints(
         modifier = modifier.defaultMinSize(minHeight = 48.dp),
         contentAlignment = Alignment.Center,
     ) {
         val count = options.size
-        val trackInnerWidth = (maxWidth - GlassToggleTrackInset * 2).coerceAtLeast(1.dp)
+        val trackInnerWidth = (maxWidth - FlatToggleInset * 2).coerceAtLeast(1.dp)
         val segmentWidth = trackInnerWidth / count
         val offsetX by animateDpAsState(
             targetValue = segmentWidth * clampedIndex,
             animationSpec = TrenCheckMotion.PillSlideSpring,
-            label = "glass_toggle_thumb_offset",
+            label = "segmented_pill_thumb_offset",
         )
 
-        // Smoked dark glass outer track + 4.dp-inset floating frosted-white sliding capsule
+        // Flat outer track + 4.dp-inset solid white sliding pill thumb
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .smokedDarkGlass(
-                    shape = CircleShape,
-                    topColor = GlassToggleTrackTop,
-                    bottomColor = GlassToggleTrackBottom,
-                    borderWidth = 1.25.dp,
-                )
-                .padding(GlassToggleTrackInset),
+                .clip(CircleShape)
+                .background(trackFill)
+                .border(1.dp, FlatToggleTrackBorder, CircleShape)
+                .padding(FlatToggleInset),
         ) {
             Box(
                 modifier = Modifier
                     .offset(x = offsetX)
                     .width(segmentWidth)
                     .fillMaxHeight()
-                    .frostedWhiteGlass(shape = CircleShape),
+                    .clip(CircleShape)
+                    .background(TrenCheckColors.PureWhite),
             )
         }
 
@@ -115,15 +117,15 @@ fun GlassSegmentedToggle(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(touchHeight)
-                .padding(horizontal = GlassToggleTrackInset),
+                .padding(horizontal = FlatToggleInset),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             options.forEachIndexed { index, option ->
                 val isSelected = index == clampedIndex
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.PureWhite,
+                    targetValue = if (isSelected) TrenCheckColors.PureBlack else inactiveTextColor,
                     animationSpec = tween(180),
-                    label = "glass_toggle_text_color_$index",
+                    label = "segmented_pill_text_color_$index",
                 )
 
                 Row(
@@ -158,7 +160,7 @@ fun GlassSegmentedToggle(
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun GlassSegmentedTogglePreview() {
+private fun SegmentedPillTogglePreview() {
     TrenCheckTheme {
         Column(
             modifier = Modifier
@@ -167,19 +169,20 @@ private fun GlassSegmentedTogglePreview() {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassSegmentedToggle(
+            SegmentedPillToggle(
                 options = listOf(
-                    GlassToggleOption(label = "Beep Card"),
-                    GlassToggleOption(label = "SJT (No Card)"),
+                    SegmentedPillOption(label = "Beep Card"),
+                    SegmentedPillOption(label = "SJT (No Card)"),
                 ),
                 selectedIndex = 0,
                 onSelect = {},
                 modifier = Modifier.fillMaxWidth(),
+                onGlassSurface = true,
                 height = 42.dp,
             )
-            GlassSegmentedToggle(
+            SegmentedPillToggle(
                 options = listOf("LRT-1", "LRT-2", "MRT-3").map { code ->
-                    GlassToggleOption(
+                    SegmentedPillOption(
                         label = code,
                         leadingIcon = { TrainLineIcon(lineCode = code, size = 20.dp) },
                     )
@@ -189,10 +192,10 @@ private fun GlassSegmentedTogglePreview() {
                 modifier = Modifier.fillMaxWidth(),
                 height = 46.dp,
             )
-            GlassSegmentedToggle(
+            SegmentedPillToggle(
                 options = listOf(
-                    GlassToggleOption(label = "List"),
-                    GlassToggleOption(label = "Map"),
+                    SegmentedPillOption(label = "List"),
+                    SegmentedPillOption(label = "Map"),
                 ),
                 selectedIndex = 0,
                 onSelect = {},

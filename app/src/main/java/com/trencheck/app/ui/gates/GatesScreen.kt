@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,13 +72,18 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 private val GateCardShape = RoundedCornerShape(18.dp)
 private val DirectionSubCardShape = RoundedCornerShape(12.dp)
 private val TransferStepBodyText = Color(0xFFE5E5E5)
+private val FlatSearchBarFill = Color(0xFF111111)
+private val FlatChipFill = Color(0xFF141414)
+private val FlatCardInnerPillFill = Color(0xFF1A1A1A)
+private val FlatControlBorder = Color(0xFF2E2E2E)
+private val FlatSubCardFill = Color(0x73000000)
+private val FlatSubCardBorder = Color(0xFF2A2A2A)
 
 @Composable
 fun GatesScreen(
@@ -277,18 +283,13 @@ private fun GatesPillSearchBar(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val borderStart by animateColorAsState(
-        targetValue = if (isFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
+    val borderColor by animateColorAsState(
+        targetValue = if (isFocused) TrenCheckColors.PureWhite else FlatControlBorder,
         animationSpec = tween(160),
-        label = "gates_search_border_start",
-    )
-    val borderEnd by animateColorAsState(
-        targetValue = if (isFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
-        animationSpec = tween(160),
-        label = "gates_search_border_end",
+        label = "gates_search_border_color",
     )
     val borderWidth by animateDpAsState(
-        targetValue = if (isFocused) 1.5.dp else 1.25.dp,
+        targetValue = if (isFocused) 1.5.dp else 1.dp,
         animationSpec = tween(160),
         label = "gates_search_border_width",
     )
@@ -297,12 +298,9 @@ private fun GatesPillSearchBar(
         modifier = modifier
             .fillMaxWidth()
             .height(46.dp)
-            .smokedDarkGlass(
-                shape = CircleShape,
-                borderStart = borderStart,
-                borderEnd = borderEnd,
-                borderWidth = borderWidth,
-            )
+            .clip(CircleShape)
+            .background(FlatSearchBarFill)
+            .border(borderWidth, borderColor, CircleShape)
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -427,9 +425,14 @@ private fun GateFilterPill(
             .height(38.dp)
             .then(
                 if (selected) {
-                    Modifier.frostedWhiteGlass(shape = CircleShape)
+                    Modifier
+                        .clip(CircleShape)
+                        .background(TrenCheckColors.PureWhite)
                 } else {
-                    Modifier.smokedDarkGlass(shape = CircleShape)
+                    Modifier
+                        .clip(CircleShape)
+                        .background(FlatChipFill)
+                        .border(1.dp, FlatControlBorder, CircleShape)
                 },
             )
             .semantics { this.selected = selected }
@@ -507,7 +510,9 @@ private fun InterchangeGuideCard(
         ) {
             Row(
                 modifier = Modifier
-                    .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                    .clip(CircleShape)
+                    .background(FlatCardInnerPillFill)
+                    .border(1.dp, FlatControlBorder, CircleShape)
                     .padding(horizontal = 9.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -547,7 +552,9 @@ private fun InterchangeGuideCard(
             ) {
                 Box(
                     modifier = Modifier
-                        .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                        .clip(CircleShape)
+                        .background(FlatCardInnerPillFill)
+                        .border(1.dp, FlatControlBorder, CircleShape)
                         .padding(horizontal = 9.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -745,7 +752,8 @@ private fun StationGateRowItem(
                 if (gate.isTransferHub) {
                     Box(
                         modifier = Modifier
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -830,7 +838,9 @@ private fun StationGateRowItem(
                         landmarkList.forEach { landmark ->
                             Box(
                                 modifier = Modifier
-                                    .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                                    .clip(CircleShape)
+                                    .background(FlatCardInnerPillFill)
+                                    .border(1.dp, FlatControlBorder, CircleShape)
                                     .padding(horizontal = 10.dp, vertical = 5.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -861,7 +871,9 @@ private fun DirectionEntranceSubCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .smokedDarkGlass(shape = DirectionSubCardShape, borderWidth = 1.dp)
+            .clip(DirectionSubCardShape)
+            .background(FlatSubCardFill)
+            .border(1.dp, FlatSubCardBorder, DirectionSubCardShape)
             .padding(10.dp),
     ) {
         Text(

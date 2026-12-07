@@ -57,23 +57,24 @@ import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
-import com.trencheck.app.ui.components.GlassSegmentedToggle
-import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.OriginLineStationPickerSheet
+import com.trencheck.app.ui.components.SegmentedPillOption
+import com.trencheck.app.ui.components.SegmentedPillToggle
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 private val FARES_RAIL_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 private val ActiveOriginCardShape = RoundedCornerShape(16.dp)
 private val OriginMicroLabelColor = Color(0xFF94A3B8)
-private val TransferPillFill = Color(0x80121419)
-private val TransferPillBorder = Color(0x24FFFFFF)
+private val FlatFaresControlFill = Color(0xFF141414)
+private val FlatFaresControlBorder = Color(0xFF2E2E2E)
+private val TransferPillFill = Color(0xFF141414)
+private val TransferPillBorder = Color(0xFF2E2E2E)
 
 @Composable
 fun FaresScreen(
@@ -93,13 +94,13 @@ fun FaresScreen(
 
     val viewModeOptions = remember {
         listOf(
-            GlassToggleOption(label = "List"),
-            GlassToggleOption(label = "Map"),
+            SegmentedPillOption(label = "List"),
+            SegmentedPillOption(label = "Map"),
         )
     }
     val lineOptions = remember {
         FARES_RAIL_LINES.map { code ->
-            GlassToggleOption(
+            SegmentedPillOption(
                 label = code,
                 leadingIcon = { TrainLineIcon(lineCode = code, size = 20.dp) },
             )
@@ -108,8 +109,8 @@ fun FaresScreen(
     val selectedLineIndex = FARES_RAIL_LINES.indexOf(uiState.selectedLineCode).coerceAtLeast(0)
     val ticketOptions = remember {
         listOf(
-            GlassToggleOption(label = "Stored Value"),
-            GlassToggleOption(label = "Single Journey"),
+            SegmentedPillOption(label = "Stored Value"),
+            SegmentedPillOption(label = "Single Journey"),
         )
     }
 
@@ -155,7 +156,7 @@ fun FaresScreen(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            GlassSegmentedToggle(
+            SegmentedPillToggle(
                 options = viewModeOptions,
                 selectedIndex = if (uiState.viewMode == FaresViewMode.LIST) 0 else 1,
                 onSelect = { idx ->
@@ -169,8 +170,8 @@ fun FaresScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 2. LRT-1 | LRT-2 | MRT-3 Unified Glass Segmented Toggle (46.dp height)
-        GlassSegmentedToggle(
+        // 2. LRT-1 | LRT-2 | MRT-3 Unified Flat Segmented Toggle (46.dp height)
+        SegmentedPillToggle(
             options = lineOptions,
             selectedIndex = selectedLineIndex,
             onSelect = { idx -> viewModel.onSelectLine(FARES_RAIL_LINES[idx]) },
@@ -181,7 +182,7 @@ fun FaresScreen(
         // 1.dp bottom margin + 4.dp spacer + 3.dp top touch margin = 8.dp visual gap
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 3. Fare Type & Ticket Mode Glass Filter Row (42.dp visual height, 8.dp horizontal gap)
+        // 3. Fare Type & Ticket Mode Flat Filter Row (42.dp visual height, 8.dp horizontal gap)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -200,7 +201,9 @@ fun FaresScreen(
                 Box(
                     modifier = Modifier
                         .height(42.dp)
-                        .smokedDarkGlass(shape = CircleShape)
+                        .clip(CircleShape)
+                        .background(FlatFaresControlFill)
+                        .border(1.dp, FlatFaresControlBorder, CircleShape)
                         .animateContentSize(
                             animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
                         )
@@ -238,8 +241,8 @@ fun FaresScreen(
                 }
             }
 
-            // Right Toggle (Stored Value | Single Journey): 42.dp height floating-capsule glass toggle
-            GlassSegmentedToggle(
+            // Right Toggle (Stored Value | Single Journey): 42.dp height flat floating-capsule toggle
+            SegmentedPillToggle(
                 options = ticketOptions,
                 selectedIndex = if (uiState.ticketMode == TicketMode.BEEP_CARD) 0 else 1,
                 onSelect = { idx ->
@@ -355,7 +358,9 @@ private fun CompactOriginSelectorPill(
         modifier = Modifier
             .fillMaxWidth()
             .height(54.dp)
-            .smokedDarkGlass(shape = CircleShape)
+            .clip(CircleShape)
+            .background(FlatFaresControlFill)
+            .border(1.dp, FlatFaresControlBorder, CircleShape)
             .tactileClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -485,7 +490,8 @@ private fun ActiveOriginStationCard(
 
         Box(
             modifier = Modifier
-                .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                .clip(CircleShape)
+                .background(TrenCheckColors.PureWhite)
                 .padding(horizontal = 10.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {

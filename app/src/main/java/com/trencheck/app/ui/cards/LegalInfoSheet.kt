@@ -1,6 +1,7 @@
 package com.trencheck.app.ui.cards
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +38,6 @@ import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 
@@ -55,6 +55,8 @@ private data class LegalSection(
 private val LegalDragHandleColor = Color(0x4DFFFFFF)
 private val LegalSectionShape = RoundedCornerShape(16.dp)
 private val LegalSectionFill = Color(0x80121419)
+private val FlatLegalCloseFill = Color(0xFF1A1A1A)
+private val FlatLegalCloseBorder = Color(0xFF2E2E2E)
 
 private fun sectionsFor(type: LegalDocumentType): List<LegalSection> = when (type) {
     LegalDocumentType.TERMS -> listOf(
@@ -162,7 +164,9 @@ fun LegalInfoSheet(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .smokedDarkGlass(shape = CircleShape),
+                            .clip(CircleShape)
+                            .background(FlatLegalCloseFill)
+                            .border(1.dp, FlatLegalCloseBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

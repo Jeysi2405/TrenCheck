@@ -47,7 +47,6 @@ import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.text.SimpleDateFormat
@@ -60,6 +59,8 @@ private val HistoryRowFillColor = Color(0x80121419)
 private val HistoryRowBorderColor = Color(0x24FFFFFF)
 private val HistoryRowBadgeBacking = Color(0xFF121419)
 private val HistoryRowShape = RoundedCornerShape(16.dp)
+private val FlatHistoryControlFill = Color(0xFF1A1A1A)
+private val FlatHistoryControlBorder = Color(0xFF2E2E2E)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,7 +145,9 @@ fun TripHistorySheet(
                             Box(
                                 modifier = Modifier
                                     .height(34.dp)
-                                    .smokedDarkGlass(shape = CircleShape)
+                                    .clip(CircleShape)
+                                    .background(FlatHistoryControlFill)
+                                    .border(1.dp, FlatHistoryControlBorder, CircleShape)
                                     .padding(horizontal = 13.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -154,7 +157,7 @@ fun TripHistorySheet(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                     letterSpacing = 0.2.sp,
-                                    color = RailGlassColors.SecondaryText,
+                                    color = TrenCheckColors.PureWhite,
                                     maxLines = 1,
                                     softWrap = false,
                                 )
@@ -171,7 +174,9 @@ fun TripHistorySheet(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .smokedDarkGlass(shape = CircleShape),
+                                .clip(CircleShape)
+                                .background(FlatHistoryControlFill)
+                                .border(1.dp, FlatHistoryControlBorder, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(

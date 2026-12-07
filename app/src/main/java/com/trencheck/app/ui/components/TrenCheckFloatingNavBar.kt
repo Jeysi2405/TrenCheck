@@ -41,6 +41,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
@@ -59,7 +60,6 @@ import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.TrenCheckTheme
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
@@ -161,14 +161,15 @@ fun TrenCheckFloatingNavBar(
                     label = "floating_nav_pill_slide",
                 )
 
-                // Sliding concentric frosted-white glass capsule indicator
+                // Sliding flat solid #FFFFFF capsule indicator inside glass nav container
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffsetX)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .padding(5.dp)
-                        .frostedWhiteGlass(shape = CircleShape),
+                        .clip(CircleShape)
+                        .background(TrenCheckColors.PureWhite),
                 )
 
                 // Interactive 4-tab overlay

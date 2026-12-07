@@ -313,9 +313,6 @@ private object RailGlassBrushes {
     val SmokedDarkBaseEnabled: Brush = Brush.linearGradient(
         colors = listOf(Color(0xDB181A20), Color(0xE80B0C0F)),
     )
-    val SmokedToggleTrackBase: Brush = Brush.linearGradient(
-        colors = listOf(Color(0xD914161C), Color(0xEB0A0B0E)),
-    )
     val SmokedDarkBaseDisabled: Brush = Brush.linearGradient(
         colors = listOf(Color(0xA6131418), Color(0xBF0A0B0D)),
     )
@@ -368,8 +365,6 @@ fun Modifier.smokedDarkGlass(
     val fillBrush = when {
         !isDisabled && topColor == Color(0xDB181A20) && bottomColor == Color(0xE80B0C0F) ->
             RailGlassBrushes.SmokedDarkBaseEnabled
-        !isDisabled && topColor == Color(0xD914161C) && bottomColor == Color(0xEB0A0B0E) ->
-            RailGlassBrushes.SmokedToggleTrackBase
         isDisabled && topColor == Color(0xA6131418) && bottomColor == Color(0xBF0A0B0D) ->
             RailGlassBrushes.SmokedDarkBaseDisabled
         else -> Brush.linearGradient(colors = listOf(topColor, bottomColor))

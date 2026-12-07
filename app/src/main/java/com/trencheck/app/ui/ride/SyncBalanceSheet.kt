@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -69,13 +70,15 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val SyncDragHandleColor = Color(0x4DFFFFFF)
+private val FlatSyncInputFill = Color(0xFF111111)
+private val FlatSyncChipFill = Color(0xFF141414)
+private val FlatSyncIconFill = Color(0xFF1A1A1A)
+private val FlatSyncControlBorder = Color(0xFF2E2E2E)
 private val QUICK_RELOAD_AMOUNTS_PESOS = listOf(50, 100, 200, 500)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,18 +117,13 @@ fun SyncBalanceSheet(
         }
     }
 
-    val inputBorderStart by animateColorAsState(
-        targetValue = if (isInputFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
+    val inputBorderColor by animateColorAsState(
+        targetValue = if (isInputFocused) TrenCheckColors.PureWhite else FlatSyncControlBorder,
         animationSpec = tween(160),
-        label = "sync_input_border_start",
-    )
-    val inputBorderEnd by animateColorAsState(
-        targetValue = if (isInputFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
-        animationSpec = tween(160),
-        label = "sync_input_border_end",
+        label = "sync_input_border_color",
     )
     val inputBorderWidth by animateDpAsState(
-        targetValue = if (isInputFocused) 1.5.dp else 1.25.dp,
+        targetValue = if (isInputFocused) 1.5.dp else 1.dp,
         animationSpec = tween(160),
         label = "sync_input_border_width",
     )
@@ -207,7 +205,9 @@ fun SyncBalanceSheet(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .smokedDarkGlass(shape = CircleShape),
+                            .clip(CircleShape)
+                            .background(FlatSyncIconFill)
+                            .border(1.dp, FlatSyncControlBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -242,7 +242,9 @@ fun SyncBalanceSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .smokedDarkGlass(shape = CircleShape)
+                            .clip(CircleShape)
+                            .background(FlatSyncChipFill)
+                            .border(1.dp, FlatSyncControlBorder, CircleShape)
                             .tactileClickable(role = Role.Button) {
                                 val current = parsePesoInputToCentavos(balanceText) ?: 0L
                                 val next = (current + pesos * 100L)
@@ -282,12 +284,9 @@ fun SyncBalanceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .smokedDarkGlass(
-                        shape = CircleShape,
-                        borderStart = inputBorderStart,
-                        borderEnd = inputBorderEnd,
-                        borderWidth = inputBorderWidth,
-                    )
+                    .clip(CircleShape)
+                    .background(FlatSyncInputFill)
+                    .border(inputBorderWidth, inputBorderColor, CircleShape)
                     .padding(start = 18.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -353,7 +352,9 @@ fun SyncBalanceSheet(
                     Box(
                         modifier = Modifier
                             .size(30.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                            .clip(CircleShape)
+                            .background(FlatSyncIconFill)
+                            .border(1.dp, FlatSyncControlBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -396,7 +397,8 @@ fun SyncBalanceSheet(
                         scaleX = saveScale
                         scaleY = saveScale
                     }
-                    .frostedWhiteGlass(shape = CircleShape)
+                    .clip(CircleShape)
+                    .background(TrenCheckColors.PureWhite)
                     .clickable(
                         interactionSource = saveInteraction,
                         indication = null,

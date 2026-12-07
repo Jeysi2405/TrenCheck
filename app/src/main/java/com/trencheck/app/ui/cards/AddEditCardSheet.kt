@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -64,13 +65,15 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val CardSheetDragHandleColor = Color(0x4DFFFFFF)
+private val FlatInputFill = Color(0xFF111111)
+private val FlatChipFill = Color(0xFF141414)
+private val FlatIconControlFill = Color(0xFF1A1A1A)
+private val FlatControlBorder = Color(0xFF2E2E2E)
 private val QUICK_BALANCE_PESOS = listOf(50, 100, 200, 500)
 private val THRESHOLD_PRESETS_PESOS = listOf(15, 20, 30, 50)
 
@@ -118,33 +121,23 @@ fun AddEditCardSheet(
         onDismiss()
     }
 
-    val labelBorderStart by animateColorAsState(
-        targetValue = if (isLabelFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
+    val labelBorderColor by animateColorAsState(
+        targetValue = if (isLabelFocused) TrenCheckColors.PureWhite else FlatControlBorder,
         animationSpec = tween(160),
-        label = "card_label_border_start",
-    )
-    val labelBorderEnd by animateColorAsState(
-        targetValue = if (isLabelFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
-        animationSpec = tween(160),
-        label = "card_label_border_end",
+        label = "card_label_border_color",
     )
     val labelBorderWidth by animateDpAsState(
-        targetValue = if (isLabelFocused) 1.5.dp else 1.25.dp,
+        targetValue = if (isLabelFocused) 1.5.dp else 1.dp,
         animationSpec = tween(160),
         label = "card_label_border_width",
     )
-    val balanceBorderStart by animateColorAsState(
-        targetValue = if (isBalanceFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
+    val balanceBorderColor by animateColorAsState(
+        targetValue = if (isBalanceFocused) TrenCheckColors.PureWhite else FlatControlBorder,
         animationSpec = tween(160),
-        label = "card_balance_border_start",
-    )
-    val balanceBorderEnd by animateColorAsState(
-        targetValue = if (isBalanceFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
-        animationSpec = tween(160),
-        label = "card_balance_border_end",
+        label = "card_balance_border_color",
     )
     val balanceBorderWidth by animateDpAsState(
-        targetValue = if (isBalanceFocused) 1.5.dp else 1.25.dp,
+        targetValue = if (isBalanceFocused) 1.5.dp else 1.dp,
         animationSpec = tween(160),
         label = "card_balance_border_width",
     )
@@ -206,7 +199,9 @@ fun AddEditCardSheet(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .smokedDarkGlass(shape = CircleShape),
+                            .clip(CircleShape)
+                            .background(FlatIconControlFill)
+                            .border(1.dp, FlatControlBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -236,12 +231,9 @@ fun AddEditCardSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .smokedDarkGlass(
-                        shape = CircleShape,
-                        borderStart = labelBorderStart,
-                        borderEnd = labelBorderEnd,
-                        borderWidth = labelBorderWidth,
-                    )
+                    .clip(CircleShape)
+                    .background(FlatInputFill)
+                    .border(labelBorderWidth, labelBorderColor, CircleShape)
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -285,7 +277,9 @@ fun AddEditCardSheet(
                         Box(
                             modifier = Modifier
                                 .size(26.dp)
-                                .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                                .clip(CircleShape)
+                                .background(FlatIconControlFill)
+                                .border(1.dp, FlatControlBorder, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -316,12 +310,9 @@ fun AddEditCardSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .smokedDarkGlass(
-                        shape = CircleShape,
-                        borderStart = balanceBorderStart,
-                        borderEnd = balanceBorderEnd,
-                        borderWidth = balanceBorderWidth,
-                    )
+                    .clip(CircleShape)
+                    .background(FlatInputFill)
+                    .border(balanceBorderWidth, balanceBorderColor, CircleShape)
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -392,9 +383,14 @@ fun AddEditCardSheet(
                             .height(36.dp)
                             .then(
                                 if (isSelected) {
-                                    Modifier.frostedWhiteGlass(shape = CircleShape)
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(TrenCheckColors.PureWhite)
                                 } else {
-                                    Modifier.smokedDarkGlass(shape = CircleShape)
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(FlatChipFill)
+                                        .border(1.dp, FlatControlBorder, CircleShape)
                                 },
                             )
                             .tactileClickable(role = Role.Button) {
@@ -447,9 +443,14 @@ fun AddEditCardSheet(
                             .height(40.dp)
                             .then(
                                 if (isSelected) {
-                                    Modifier.frostedWhiteGlass(shape = CircleShape)
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(TrenCheckColors.PureWhite)
                                 } else {
-                                    Modifier.smokedDarkGlass(shape = CircleShape)
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(FlatChipFill)
+                                        .border(1.dp, FlatControlBorder, CircleShape)
                                 },
                             )
                             .tactileClickable(role = Role.RadioButton) {
@@ -500,7 +501,8 @@ fun AddEditCardSheet(
                         scaleX = saveScale
                         scaleY = saveScale
                     }
-                    .frostedWhiteGlass(shape = CircleShape)
+                    .clip(CircleShape)
+                    .background(TrenCheckColors.PureWhite)
                     .clickable(
                         interactionSource = saveInteraction,
                         indication = null,

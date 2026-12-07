@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -58,7 +59,6 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 import kotlinx.coroutines.delay
@@ -68,7 +68,11 @@ private val TutorialScrimColor = Color(0xCC000000)
 private val TutorialCardShape = RoundedCornerShape(24.dp)
 private val TutorialPreviewBoxShape = RoundedCornerShape(16.dp)
 private val TutorialPreviewBg = Color(0x80090A0D)
-private val TutorialDisabledLabelColor = Color(0xFF94A3B8)
+private val TutorialFlatButtonFill = Color(0xFF1A1A1A)
+private val TutorialFlatButtonBorder = Color(0xFF2E2E2E)
+private val TutorialDisabledFill = Color(0xFF161616)
+private val TutorialDisabledBorder = Color(0xFF2A2A2A)
+private val TutorialDisabledLabelColor = Color(0xFF666666)
 private val TutorialProgressTrackColor = Color(0x24FFFFFF)
 
 private data class TutorialStepSpec(
@@ -174,7 +178,9 @@ fun AppTutorialOverlay(
             ) {
                 Box(
                     modifier = Modifier
-                        .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                        .clip(CircleShape)
+                        .background(TutorialFlatButtonFill)
+                        .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                         .padding(horizontal = 11.dp, vertical = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -282,7 +288,9 @@ fun AppTutorialOverlay(
                         modifier = Modifier
                             .weight(0.85f)
                             .height(48.dp)
-                            .smokedDarkGlass(shape = CircleShape)
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                             .tactileClickable(role = Role.Button) {
                                 currentStep = (currentStep - 1).coerceAtLeast(0)
                             },
@@ -293,7 +301,7 @@ fun AppTutorialOverlay(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp,
-                            color = RailGlassColors.SecondaryText,
+                            color = TrenCheckColors.PureWhite,
                             maxLines = 1,
                         )
                     }
@@ -316,9 +324,14 @@ fun AppTutorialOverlay(
                         }
                         .then(
                             if (canAdvance) {
-                                Modifier.frostedWhiteGlass(shape = CircleShape)
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(TrenCheckColors.PureWhite)
                             } else {
-                                Modifier.smokedDarkGlass(shape = CircleShape, isDisabled = true)
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(TutorialDisabledFill)
+                                    .border(1.dp, TutorialDisabledBorder, CircleShape)
                             },
                         )
                         .clickable(
@@ -372,7 +385,8 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Row(
                         modifier = Modifier
                             .height(34.dp)
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -390,7 +404,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                         Row(
                             modifier = Modifier
                                 .height(34.dp)
-                                .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                                .clip(CircleShape)
+                                .background(TutorialFlatButtonFill)
+                                .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                                 .padding(horizontal = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -432,7 +448,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .smokedDarkGlass(shape = CircleShape),
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -453,7 +471,8 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .height(32.dp)
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -468,7 +487,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .height(32.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                             .padding(horizontal = 11.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -483,7 +504,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .height(32.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -506,7 +529,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Row(
                         modifier = Modifier
                             .height(32.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                             .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -528,7 +553,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Row(
                         modifier = Modifier
                             .height(32.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape)
                             .padding(horizontal = 9.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -550,7 +577,8 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .height(32.dp)
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -573,7 +601,9 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Box(
                         modifier = Modifier
                             .size(44.dp)
-                            .smokedDarkGlass(shape = CircleShape),
+                            .clip(CircleShape)
+                            .background(TutorialFlatButtonFill)
+                            .border(1.dp, TutorialFlatButtonBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -614,7 +644,8 @@ private fun TutorialVisualPreview(stepIndex: Int) {
                     Row(
                         modifier = Modifier
                             .fillMaxHeight()
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),

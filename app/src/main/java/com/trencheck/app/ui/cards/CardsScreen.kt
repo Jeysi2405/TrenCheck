@@ -86,10 +86,10 @@ import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.data.update.ApkDownloadState
 import com.trencheck.app.data.update.ApkUpdateDownloader
 import com.trencheck.app.data.update.ReleaseInfo
-import com.trencheck.app.ui.components.GlassSegmentedToggle
-import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeTag
+import com.trencheck.app.ui.components.SegmentedPillOption
+import com.trencheck.app.ui.components.SegmentedPillToggle
 import com.trencheck.app.ui.components.StationPickerModalSheet
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
@@ -98,7 +98,6 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
@@ -109,10 +108,10 @@ import java.util.Locale
 
 private val CardsPrimaryCardShape = RoundedCornerShape(20.dp)
 private val CardsTripLogCardShape = RoundedCornerShape(16.dp)
-private val CardsTripLogFill = Color(0x80121419)
-private val CardsTripLogBorder = Color(0x24FFFFFF)
 private val CardsTripBadgeBacking = Color(0xFF121419)
 private val CardsSheetDragHandle = Color(0x4DFFFFFF)
+private val FlatCardsControlFill = Color(0xFF1A1A1A)
+private val FlatCardsControlBorder = Color(0xFF2E2E2E)
 
 @Composable
 fun CardsScreen(
@@ -255,7 +254,8 @@ fun CardsScreen(
                         Row(
                             modifier = Modifier
                                 .height(38.dp)
-                                .frostedWhiteGlass(shape = CircleShape)
+                                .clip(CircleShape)
+                                .background(TrenCheckColors.PureWhite)
                                 .padding(horizontal = 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -712,7 +712,8 @@ private fun BeepCardItem(
                 if (isActive) {
                     Box(
                         modifier = Modifier
-                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(TrenCheckColors.PureWhite)
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -730,7 +731,9 @@ private fun BeepCardItem(
                 } else {
                     Box(
                         modifier = Modifier
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .clip(CircleShape)
+                            .background(FlatCardsControlFill)
+                            .border(1.dp, FlatCardsControlBorder, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -760,7 +763,9 @@ private fun BeepCardItem(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                            .clip(CircleShape)
+                            .background(FlatCardsControlFill)
+                            .border(1.dp, FlatCardsControlBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -781,7 +786,9 @@ private fun BeepCardItem(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                            .clip(CircleShape)
+                            .background(FlatCardsControlFill)
+                            .border(1.dp, FlatCardsControlBorder, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -847,7 +854,9 @@ private fun BeepCardItem(
                 Row(
                     modifier = Modifier
                         .height(40.dp)
-                        .smokedDarkGlass(shape = CircleShape)
+                        .clip(CircleShape)
+                        .background(FlatCardsControlFill)
+                        .border(1.dp, FlatCardsControlBorder, CircleShape)
                         .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -884,14 +893,14 @@ private fun UnifiedCommuterSettingsCard(
 ) {
     val profileOptions = remember {
         listOf(
-            GlassToggleOption(label = "Regular"),
-            GlassToggleOption(label = "Discounted (50%)"),
+            SegmentedPillOption(label = "Regular"),
+            SegmentedPillOption(label = "Discounted (50%)"),
         )
     }
     val ticketModeOptions = remember {
         listOf(
-            GlassToggleOption(label = "Beep Card"),
-            GlassToggleOption(label = "SJT (No Card)"),
+            SegmentedPillOption(label = "Beep Card"),
+            SegmentedPillOption(label = "SJT (No Card)"),
         )
     }
 
@@ -927,13 +936,14 @@ private fun UnifiedCommuterSettingsCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        GlassSegmentedToggle(
+        SegmentedPillToggle(
             options = profileOptions,
             selectedIndex = if (commuterType == CommuterType.REGULAR) 0 else 1,
             onSelect = { idx ->
                 onSelectCommuterType(if (idx == 0) CommuterType.REGULAR else CommuterType.DISCOUNTED)
             },
             modifier = Modifier.fillMaxWidth(),
+            onGlassSurface = true,
             height = 44.dp,
         )
 
@@ -968,19 +978,20 @@ private fun UnifiedCommuterSettingsCard(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        GlassSegmentedToggle(
+        SegmentedPillToggle(
             options = ticketModeOptions,
             selectedIndex = if (defaultTicketMode == TicketMode.BEEP_CARD) 0 else 1,
             onSelect = { idx ->
                 onSelectDefaultTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
             },
             modifier = Modifier.fillMaxWidth(),
+            onGlassSurface = true,
             height = 44.dp,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Row 3: Home Station Selector Glass Pill
+        // Row 3: Home Station Selector Flat Pill
         Text(
             text = "HOME STATION",
             fontFamily = UrbanistFontFamily,
@@ -995,7 +1006,9 @@ private fun UnifiedCommuterSettingsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .smokedDarkGlass(shape = CircleShape)
+                .clip(CircleShape)
+                .background(FlatCardsControlFill)
+                .border(1.dp, FlatCardsControlBorder, CircleShape)
                 .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onPickHomeStation)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1122,7 +1135,8 @@ private fun CompactAppUpdateRow(
             Box(
                 modifier = Modifier
                     .height(38.dp)
-                    .frostedWhiteGlass(shape = CircleShape)
+                    .clip(CircleShape)
+                    .background(TrenCheckColors.PureWhite)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1167,9 +1181,7 @@ private fun CardsTripLogRow(trip: TripLogEntity) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(CardsTripLogCardShape)
-            .background(CardsTripLogFill)
-            .border(1.dp, CardsTripLogBorder, CardsTripLogCardShape)
+            .smokedDarkGlass(shape = CardsTripLogCardShape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1306,7 +1318,9 @@ private fun UpdatePromptModalSheet(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .smokedDarkGlass(shape = CircleShape),
+                                .clip(CircleShape)
+                                .background(FlatCardsControlFill)
+                                .border(1.dp, FlatCardsControlBorder, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -1500,7 +1514,9 @@ private fun UpdateSecondaryButton(
     Box(
         modifier = modifier
             .height(50.dp)
-            .smokedDarkGlass(shape = CircleShape)
+            .clip(CircleShape)
+            .background(FlatCardsControlFill)
+            .border(1.dp, FlatCardsControlBorder, CircleShape)
             .tactileClickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

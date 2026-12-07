@@ -88,7 +88,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -110,12 +109,12 @@ import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.data.repository.TransferRouteBreakdown
 import com.trencheck.app.domain.geofence.StopAlertState
 import com.trencheck.app.ui.components.DestinationStationPickerSheet
-import com.trencheck.app.ui.components.GlassSegmentedToggle
-import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeSheetCloseButton
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.OriginLineStationPickerSheet
+import com.trencheck.app.ui.components.SegmentedPillOption
+import com.trencheck.app.ui.components.SegmentedPillToggle
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
@@ -127,7 +126,6 @@ import com.trencheck.app.ui.theme.RailGlassPalette
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.railGlassCard
 import com.trencheck.app.ui.theme.railTransferGlassCard
 import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
@@ -138,9 +136,13 @@ import kotlinx.coroutines.delay
 private val RideCardShape = RoundedCornerShape(20.dp)
 private val TripGlassCardShape = RoundedCornerShape(24.dp)
 private val TransferBreakdownShape = RoundedCornerShape(14.dp)
-private val DisabledGlassActionText = Color(0xFF737373)
-private val RecessedGlassTrackSurface = Color(0xB807080B)
-private val RecessedGlassTrackBorder = Color(0x24FFFFFF)
+private val FlatControlSurface = Color(0xFF141414)
+private val FlatCardControlSurface = Color(0xFF1A1A1A)
+private val FlatControlBorder = Color(0xFF2E2E2E)
+private val FlatDisabledFill = Color(0xFF161616)
+private val FlatDisabledBorder = Color(0xFF2A2A2A)
+private val FlatDisabledText = Color(0xFF666666)
+private val FlatLowBalanceFill = Color(0x73000000)
 private val DeepTrackSurfaceColor = Color(0xFF0A0A0A)
 private val RIDE_TRAIN_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 
@@ -248,7 +250,9 @@ fun RideScreen(
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
-                                .smokedDarkGlass(shape = CircleShape),
+                                .clip(CircleShape)
+                                .background(FlatControlSurface)
+                                .border(1.dp, FlatControlBorder, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -332,34 +336,22 @@ fun RideScreen(
             animationSpec = TrenCheckMotion.TactileBounceSpring,
             label = "stop_alert_scale",
         )
-        val alertBorderStart by animateColorAsState(
+        val alertBorderColor by animateColorAsState(
             targetValue = when {
                 alertActive -> TrenCheckColors.PureWhite
-                canToggleAlert -> Color(0x59FFFFFF)
-                else -> Color(0x26FFFFFF)
+                canToggleAlert -> FlatControlBorder
+                else -> FlatDisabledBorder
             },
             animationSpec = tween(200),
-            label = "stop_alert_border_start",
-        )
-        val alertBorderEnd by animateColorAsState(
-            targetValue = when {
-                alertActive -> TrenCheckColors.PureWhite
-                canToggleAlert -> Color(0x1AFFFFFF)
-                else -> Color(0x0DFFFFFF)
-            },
-            animationSpec = tween(200),
-            label = "stop_alert_border_end",
+            label = "stop_alert_border_color",
         )
         val alertBorderWidth by animateDpAsState(
-            targetValue = when {
-                alertActive -> 1.5.dp
-                canToggleAlert -> 1.25.dp
-                else -> 1.dp
-            },
+            targetValue = if (alertActive) 1.5.dp else 1.dp,
             animationSpec = tween(200),
             label = "stop_alert_border_width",
         )
-        val alertContentColor = if (canToggleAlert) TrenCheckColors.PureWhite else DisabledGlassActionText
+        val alertFillColor = if (canToggleAlert) FlatControlSurface else FlatDisabledFill
+        val alertContentColor = if (canToggleAlert) TrenCheckColors.PureWhite else FlatDisabledText
 
         val logInteraction = remember { MutableInteractionSource() }
         val logPressed by logInteraction.collectIsPressedAsState()
@@ -382,7 +374,7 @@ fun RideScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert (Smoked Dark Glass)
+                // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert (Flat matte dark pill)
                 Box(
                     modifier = Modifier
                         .weight(0.95f)
@@ -391,13 +383,9 @@ fun RideScreen(
                             scaleX = alertScale
                             scaleY = alertScale
                         }
-                        .smokedDarkGlass(
-                            shape = CircleShape,
-                            isDisabled = !canToggleAlert,
-                            borderStart = alertBorderStart,
-                            borderEnd = alertBorderEnd,
-                            borderWidth = alertBorderWidth,
-                        )
+                        .clip(CircleShape)
+                        .background(alertFillColor)
+                        .border(alertBorderWidth, alertBorderColor, CircleShape)
                         .clickable(
                             enabled = canToggleAlert,
                             interactionSource = alertInteraction,
@@ -437,7 +425,7 @@ fun RideScreen(
                     }
                 }
 
-                // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX (Frosted White Crystal Glass / Disabled Smoked Dark Glass)
+                // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX (Flat solid white / Disabled flat matte)
                 Box(
                     modifier = Modifier
                         .weight(1.35f)
@@ -448,9 +436,14 @@ fun RideScreen(
                         }
                         .then(
                             if (canLogEnabled) {
-                                Modifier.frostedWhiteGlass(shape = CircleShape)
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(TrenCheckColors.PureWhite)
                             } else {
-                                Modifier.smokedDarkGlass(shape = CircleShape, isDisabled = true)
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(FlatDisabledFill)
+                                    .border(1.dp, FlatDisabledBorder, CircleShape)
                             },
                         )
                         .clickable(
@@ -502,7 +495,7 @@ fun RideScreen(
                                 fontWeight = if (canLogEnabled) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
                                 letterSpacing = 0.2.sp,
-                                color = if (canLogEnabled) TrenCheckColors.PureBlack else DisabledGlassActionText,
+                                color = if (canLogEnabled) TrenCheckColors.PureBlack else FlatDisabledText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -739,8 +732,8 @@ private fun TicketStatusStrip(
 ) {
     val modeOptions = remember {
         listOf(
-            GlassToggleOption(label = "Beep Card"),
-            GlassToggleOption(label = "SJT (No Card)"),
+            SegmentedPillOption(label = "Beep Card"),
+            SegmentedPillOption(label = "SJT (No Card)"),
         )
     }
 
@@ -760,14 +753,15 @@ private fun TicketStatusStrip(
                 bottom = if (isBeepMode) 2.dp else 12.dp,
             ),
     ) {
-        // Top Row: Standardized 42.dp floating-capsule glass segmented switcher (Beep Card | SJT (No Card))
-        GlassSegmentedToggle(
+        // Top Row: Standardized 42.dp flat floating-capsule segmented switcher (Beep Card | SJT (No Card))
+        SegmentedPillToggle(
             options = modeOptions,
             selectedIndex = if (isBeepMode) 0 else 1,
             onSelect = { idx ->
                 onToggleTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
             },
             modifier = Modifier.fillMaxWidth(),
+            onGlassSurface = true,
             height = 42.dp,
         )
 
@@ -825,7 +819,9 @@ private fun TicketStatusStrip(
                                 Box(
                                     modifier = Modifier
                                         .height(28.dp)
-                                        .smokedDarkGlass(shape = CircleShape)
+                                        .clip(CircleShape)
+                                        .background(FlatCardControlSurface)
+                                        .border(1.dp, FlatControlBorder, CircleShape)
                                         .padding(horizontal = 11.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -861,8 +857,8 @@ private fun TicketStatusStrip(
                                 .fillMaxWidth()
                                 .padding(bottom = 10.dp)
                                 .clip(CircleShape)
-                                .background(RecessedGlassTrackSurface)
-                                .border(1.dp, RecessedGlassTrackBorder, CircleShape)
+                                .background(FlatLowBalanceFill)
+                                .border(1.dp, FlatDisabledBorder, CircleShape)
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                         )
                     }
@@ -893,7 +889,8 @@ private fun TicketStatusStrip(
                             Box(
                                 modifier = Modifier
                                     .height(28.dp)
-                                    .frostedWhiteGlass(shape = CircleShape)
+                                    .clip(CircleShape)
+                                    .background(TrenCheckColors.PureWhite)
                                     .padding(horizontal = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -950,7 +947,7 @@ private fun TripAndFareCard(
 ) {
     val lineOptions = remember {
         RIDE_TRAIN_LINES.map { code ->
-            GlassToggleOption(
+            SegmentedPillOption(
                 label = code,
                 leadingIcon = { TrainLineIcon(lineCode = code, size = 20.dp) },
             )
@@ -979,15 +976,7 @@ private fun TripAndFareCard(
     }
     val isCrossLine = origin != null && destination != null && origin.lineCode != destination.lineCode
 
-    val innerSpecularBorder = BorderStroke(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-            colors = listOf(
-                glassPalette.specularBorderStart.copy(alpha = 0.65f),
-                glassPalette.innerBorder,
-            ),
-        ),
-    )
+    val flatInnerButtonBorder = remember { BorderStroke(1.dp, FlatControlBorder) }
 
     Column(
         modifier = Modifier
@@ -995,12 +984,13 @@ private fun TripAndFareCard(
             .railGlassCard(palette = glassPalette, shape = TripGlassCardShape)
             .padding(14.dp),
     ) {
-        // 1. Train Line Selector (46.dp standardized floating-capsule glass toggle)
-        GlassSegmentedToggle(
+        // 1. Train Line Selector (46.dp standardized flat floating-capsule toggle)
+        SegmentedPillToggle(
             options = lineOptions,
             selectedIndex = selectedLineIndex,
             onSelect = { idx -> onSelectLine(RIDE_TRAIN_LINES[idx]) },
             modifier = Modifier.fillMaxWidth(),
+            onGlassSurface = true,
             height = 46.dp,
         )
 
@@ -1045,8 +1035,8 @@ private fun TripAndFareCard(
                 Surface(
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
-                    color = glassPalette.innerSurface,
-                    border = innerSpecularBorder,
+                    color = FlatCardControlSurface,
+                    border = flatInnerButtonBorder,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1126,8 +1116,8 @@ private fun TripAndFareCard(
                                     animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
                                 ),
                             shape = CircleShape,
-                            color = glassPalette.innerSurface,
-                            border = innerSpecularBorder,
+                            color = FlatCardControlSurface,
+                            border = flatInnerButtonBorder,
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 9.dp),
@@ -1173,8 +1163,8 @@ private fun TripAndFareCard(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = glassPalette.innerSurface,
-                        border = innerSpecularBorder,
+                        color = FlatCardControlSurface,
+                        border = flatInnerButtonBorder,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
