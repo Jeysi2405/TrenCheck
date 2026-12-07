@@ -186,6 +186,14 @@ fun TrenCheckNavGraph(
                         gatesViewModel.focusStationQuery(stationName)
                         onSelectTab(TrenCheckTab.GATES)
                     },
+                    onOpenInRide = { originId, destinationId, ticketMode ->
+                        rideViewModel.onLoadRouteFromMap(
+                            originStationId = originId,
+                            destinationStationId = destinationId,
+                            ticketMode = ticketMode,
+                        )
+                        onSelectTab(TrenCheckTab.RIDE)
+                    },
                 )
             }
             composable(TrenCheckTab.GATES.route) {

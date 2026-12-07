@@ -5,6 +5,7 @@ import com.trencheck.app.data.local.FareMatrixEntity
 import com.trencheck.app.data.local.GateGuideEntity
 import com.trencheck.app.data.local.InterchangeGuide
 import com.trencheck.app.data.local.StationEntity
+import com.trencheck.app.data.local.StationGeoCoordinates
 import com.trencheck.app.data.local.TransitOfflineSeedData
 import com.trencheck.app.data.local.TripLogEntity
 import com.trencheck.app.data.model.CommuterType
@@ -522,6 +523,84 @@ class MainShellAndTransitTest {
         assertEquals(6, vm.uiState.value.gateGuides.size) // 3 interchanges x 2 stations
         assertEquals(3, vm.uiState.value.interchangeGuides.size)
         assertNotNull(vm.uiState.value.interchangeGuides.firstOrNull { it.id == "TRANSFER-CUBAO" })
+    }
+
+    @Test
+    fun stationGeoCoordinates_matchAll51SeedStationsWithinMetroManilaBounds() {
+        val stations = TransitOfflineSeedData.stations
+        assertEquals(51, StationGeoCoordinates.byStationId.size)
+        assertEquals(51, stations.size)
+        stations.forEach { station ->
+            val coord = StationGeoCoordinates.requireCoordinate(station.id)
+            assertEquals(coord.latitude, station.latitude, 1e-6)
+            assertEquals(coord.longitude, station.longitude, 1e-6)
+            assertTrue("${station.id} lat in bounds", station.latitude in 14.475..14.668)
+            assertTrue("${station.id} lon in bounds", station.longitude in 120.972..121.132)
+        }
+    }
+
+    @Test
+    fun faresViewModel_mapTapSelectionSupportsCrossLineRoutingAndRideHandoff() = runTest {
+        val prefsRepo = FakeUserTransitPreferencesRepository(
+            UserTransitPreferences(
+                commuterType = CommuterType.REGULAR,
+                defaultTicketMode = TicketMode.BEEP_CARD,
+                onboardingCompleted = true,
+            ),
+        )
+        val transitRepo = InMemoryTransitRepository()
+        val faresVm = FaresViewModel(prefsRepo, transitRepo)
+        val rideVm = RideViewModel(
+            prefsRepo,
+            FakeBeepCardRepository(),
+            transitRepo,
+            FakeStopAlertController(permissionGranted = true),
+        )
+        advanceUntilIdle()
+
+        val fpj = TransitOfflineSeedData.stations.first { it.id == "LRT1-FPJ" }
+        val ayala = TransitOfflineSeedData.stations.first { it.id == "MRT3-AYA" }
+        val katipunan = TransitOfflineSeedData.stations.first { it.id == "LRT2-KAT" }
+
+        // 1st Tap: sets Origin, clears Destination, updates top ORIGIN bar
+        faresVm.onTapMapStation(fpj)
+        assertEquals("LRT1-FPJ", faresVm.uiState.value.mapOriginStationId)
+        assertEquals("LRT1-FPJ", faresVm.uiState.value.originStationId)
+        assertEquals(null, faresVm.uiState.value.mapDestinationStationId)
+        assertEquals(null, faresVm.uiState.value.resolvedMapFare)
+
+        // 2nd Tap (cross-line): sets Destination and resolves exact 2-leg fare (₱42 + ₱16 = ₱58)
+        faresVm.onTapMapStation(ayala)
+        assertEquals("MRT3-AYA", faresVm.uiState.value.mapDestinationStationId)
+        val resolved = faresVm.uiState.value.resolvedMapFare
+        assertNotNull(resolved)
+        assertEquals(5_800L, resolved!!.finalFareCentavos)
+        assertEquals("EDSA ↔ Taft Avenue", resolved.transferBreakdown?.hubName)
+
+        // Live 50% discount toggle updates map route fare immediately to ₱29.00
+        faresVm.onToggleCommuterType()
+        assertEquals(2_900L, faresVm.uiState.value.resolvedMapFare?.finalFareCentavos)
+
+        // Handoff to RideViewModel loads exact cross-line Origin & Destination
+        rideVm.onLoadRouteFromMap(
+            originStationId = fpj.id,
+            destinationStationId = ayala.id,
+            ticketMode = TicketMode.SJT,
+        )
+        assertEquals("LRT-1", rideVm.uiState.value.selectedLineCode)
+        assertEquals("LRT1-FPJ", rideVm.uiState.value.originStationId)
+        assertEquals("MRT3-AYA", rideVm.uiState.value.destinationStationId)
+
+        // 3rd Tap (when route already complete): starts a fresh Origin & clears Destination
+        faresVm.onTapMapStation(katipunan)
+        assertEquals("LRT2-KAT", faresVm.uiState.value.mapOriginStationId)
+        assertEquals("LRT-2", faresVm.uiState.value.selectedLineCode)
+        assertEquals(null, faresVm.uiState.value.mapDestinationStationId)
+
+        // Clear resets map selection completely
+        faresVm.onClearMapRoute()
+        assertEquals(null, faresVm.uiState.value.mapOriginStationId)
+        assertEquals(null, faresVm.uiState.value.mapDestinationStationId)
     }
 }
 

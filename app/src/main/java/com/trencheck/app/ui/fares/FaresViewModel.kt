@@ -9,6 +9,7 @@ import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.data.model.UserTransitPreferences
 import com.trencheck.app.data.repository.FareCalculator
+import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.data.repository.TransitRepository
 import com.trencheck.app.data.repository.UserTransitPreferencesRepository
 import kotlin.math.abs
@@ -43,9 +44,18 @@ data class FaresUiState(
     val previewStationId: String? = null,
     val fareRows: List<StationFareRow> = emptyList(),
     val homeStationId: String? = null,
+    val mapOriginStationId: String? = null,
+    val mapDestinationStationId: String? = null,
+    val resolvedMapFare: ResolvedTripFare? = null,
 ) {
     val originStation: StationEntity?
         get() = lineStations.firstOrNull { it.id == originStationId }
+
+    val mapOriginStation: StationEntity?
+        get() = mapOriginStationId?.let { id -> allStations.firstOrNull { it.id == id } }
+
+    val mapDestinationStation: StationEntity?
+        get() = mapDestinationStationId?.let { id -> allStations.firstOrNull { it.id == id } }
 
     val previewRow: StationFareRow?
         get() = previewStationId
@@ -63,11 +73,16 @@ class FaresViewModel(
     private val ticketModeOverride = MutableStateFlow<TicketMode?>(null)
     private val originOverrideByLine = MutableStateFlow<Map<String, String>>(emptyMap())
     private val previewStationId = MutableStateFlow<String?>(null)
+    private val mapOriginStationId = MutableStateFlow<String?>(null)
+    private val mapDestinationStationId = MutableStateFlow<String?>(null)
 
     // In-memory cache for synchronous < 1ms fare recalculation (Doherty Threshold)
     private var cachedPrefs: UserTransitPreferences = UserTransitPreferences()
     private var cachedStations: List<StationEntity> = emptyList()
+    private var cachedStationsById: Map<String, StationEntity> = emptyMap()
+    private var cachedStationsByLine: Map<String, List<StationEntity>> = emptyMap()
     private var cachedFares: List<FareMatrixEntity> = emptyList()
+    private var cachedFaresByPair: Map<Pair<String, String>, FareMatrixEntity> = emptyMap()
 
     private val _uiState = MutableStateFlow(FaresUiState())
     val uiState: StateFlow<FaresUiState> = _uiState.asStateFlow()
@@ -77,18 +92,41 @@ class FaresViewModel(
             transitRepository.ensureSeeded()
         }
 
+        val mapSelectionFlow = combine(mapOriginStationId, mapDestinationStationId) { origin, dest ->
+            origin to dest
+        }
+
         viewModelScope.launch {
             combine(
                 preferencesRepository.preferences,
                 transitRepository.observeAllStations(),
                 transitRepository.observeAllFares(),
-                combine(selectedLine, viewMode, ticketModeOverride, originOverrideByLine, previewStationId) { line, mode, ticket, origins, preview ->
-                    LocalControls(line, mode, ticket, origins, preview)
+                combine(
+                    selectedLine,
+                    viewMode,
+                    ticketModeOverride,
+                    originOverrideByLine,
+                    combine(previewStationId, mapSelectionFlow) { preview, mapSel -> preview to mapSel },
+                ) { line, mode, ticket, origins, previewAndMap ->
+                    LocalControls(
+                        lineCode = line,
+                        viewMode = mode,
+                        ticketModeOverride = ticket,
+                        originOverrides = origins,
+                        previewStationId = previewAndMap.first,
+                        mapOriginStationId = previewAndMap.second.first,
+                        mapDestinationStationId = previewAndMap.second.second,
+                    )
                 },
             ) { prefs, stations, fares, controls ->
                 cachedPrefs = prefs
                 cachedStations = stations
+                cachedStationsById = stations.associateBy { it.id }
+                cachedStationsByLine = stations
+                    .groupBy { it.lineCode }
+                    .mapValues { (_, list) -> list.sortedBy { it.sequence } }
                 cachedFares = fares
+                cachedFaresByPair = fares.associateBy { it.originStationId to it.destinationStationId }
                 computeUiState(prefs, stations, fares, controls)
             }.collect { nextState ->
                 _uiState.value = nextState
@@ -125,12 +163,43 @@ class FaresViewModel(
     }
 
     fun onSelectOriginStation(stationId: String) {
-        val line = selectedLine.value
-        if (_uiState.value.originStationId == stationId && originOverrideByLine.value[line] == stationId) {
-            return
-        }
+        val station = cachedStationsById[stationId]
+        val line = station?.lineCode ?: selectedLine.value
+        selectedLine.value = line
         originOverrideByLine.update { it + (line to stationId) }
+        if (viewMode.value == FaresViewMode.MAP) {
+            mapOriginStationId.value = stationId
+            mapDestinationStationId.value = null
+        }
         previewStationId.value = null
+        recomputeSynchronously()
+    }
+
+    /**
+     * Interactive geographic map tap-to-select state machine:
+     * - 1st tap (or tapping when a complete route is already selected, or tapping current origin):
+     *   sets tapped station as Origin, clears Destination, and syncs the top ORIGIN bar.
+     * - 2nd tap (on any different station, including cross-line):
+     *   sets tapped station as Destination and resolves exact same-line or 2-leg transfer fare.
+     */
+    fun onTapMapStation(station: StationEntity) {
+        val currentOrigin = mapOriginStationId.value
+        val currentDest = mapDestinationStationId.value
+
+        if (currentOrigin == null || currentDest != null || station.id == currentOrigin) {
+            selectedLine.value = station.lineCode
+            originOverrideByLine.update { it + (station.lineCode to station.id) }
+            mapOriginStationId.value = station.id
+            mapDestinationStationId.value = null
+        } else {
+            mapDestinationStationId.value = station.id
+        }
+        recomputeSynchronously()
+    }
+
+    fun onClearMapRoute() {
+        mapOriginStationId.value = null
+        mapDestinationStationId.value = null
         recomputeSynchronously()
     }
 
@@ -151,6 +220,8 @@ class FaresViewModel(
             ticketModeOverride = ticketModeOverride.value,
             originOverrides = originOverrideByLine.value,
             previewStationId = previewStationId.value,
+            mapOriginStationId = mapOriginStationId.value,
+            mapDestinationStationId = mapDestinationStationId.value,
         )
         _uiState.value = computeUiState(cachedPrefs, cachedStations, cachedFares, controls)
     }
@@ -204,6 +275,23 @@ class FaresViewModel(
         val activePreview = controls.previewStationId
             ?.takeIf { id -> id != originId && lineStations.any { it.id == id } }
 
+        val validMapOriginId = controls.mapOriginStationId?.takeIf { cachedStationsById.containsKey(it) }
+        val validMapDestId = controls.mapDestinationStationId
+            ?.takeIf { it != validMapOriginId && cachedStationsById.containsKey(it) }
+        val resolvedMapFare = if (validMapOriginId != null && validMapDestId != null) {
+            FareCalculator.resolveFareInMemory(
+                stationsById = cachedStationsById,
+                stationsByLine = cachedStationsByLine,
+                faresByPair = cachedFaresByPair,
+                originStationId = validMapOriginId,
+                destinationStationId = validMapDestId,
+                ticketMode = effectiveTicketMode,
+                commuterType = prefs.commuterType,
+            )
+        } else {
+            null
+        }
+
         return FaresUiState(
             selectedLineCode = controls.lineCode,
             viewMode = controls.viewMode,
@@ -215,6 +303,9 @@ class FaresViewModel(
             previewStationId = activePreview,
             fareRows = rows,
             homeStationId = prefs.homeStationId,
+            mapOriginStationId = validMapOriginId,
+            mapDestinationStationId = validMapDestId,
+            resolvedMapFare = resolvedMapFare,
         )
     }
 
@@ -224,6 +315,8 @@ class FaresViewModel(
         val ticketModeOverride: TicketMode?,
         val originOverrides: Map<String, String>,
         val previewStationId: String?,
+        val mapOriginStationId: String?,
+        val mapDestinationStationId: String?,
     )
 
     class Factory(

@@ -448,8 +448,34 @@ class RideViewModel(
         selectedLine.value = origin.lineCode
         selectedOriginId.value = origin.id
         selectedDestinationId.value = destination.id
+        initializedDefaults.value = true
         recalculateFareImmediately()
         showSnackbar("Route loaded")
+    }
+
+    /**
+     * One-tap handoff from the Fares geographic rail map: loads the exact selected Origin
+     * (and Destination, if chosen) onto the Ride tab and optionally aligns TicketMode.
+     */
+    fun onLoadRouteFromMap(
+        originStationId: String,
+        destinationStationId: String? = null,
+        ticketMode: TicketMode? = null,
+    ) {
+        val origin = stationsById[originStationId] ?: return
+        val validDest = destinationStationId
+            ?.takeIf { it != origin.id && stationsById.containsKey(it) }
+            ?: defaultDestinationForLine(lineCode = origin.lineCode, originId = origin.id)
+
+        selectedLine.value = origin.lineCode
+        selectedOriginId.value = origin.id
+        selectedDestinationId.value = validDest
+        initializedDefaults.value = true
+
+        if (ticketMode != null && ticketMode != _uiState.value.preferences.defaultTicketMode) {
+            onToggleTicketMode(ticketMode)
+        }
+        recalculateFareImmediately()
     }
 
     fun onDeleteTrip(tripId: Long) {

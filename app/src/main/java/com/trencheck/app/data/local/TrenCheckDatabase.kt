@@ -18,7 +18,7 @@ import kotlinx.coroutines.sync.withLock
         BeepCardEntity::class,
         TripLogEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class TrenCheckDatabase : RoomDatabase() {
@@ -64,6 +64,17 @@ abstract class TrenCheckDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Non-destructive migration from v3 -> v4:
+         * Refreshes static station GPS coordinates (WGS84) for the interactive geographic rail map
+         * while preserving all user Beep cards and trip logs.
+         */
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("DELETE FROM stations")
+            }
+        }
+
         @Volatile
         private var instance: TrenCheckDatabase? = null
 
@@ -74,7 +85,7 @@ abstract class TrenCheckDatabase : RoomDatabase() {
                     TrenCheckDatabase::class.java,
                     DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_2_3)
+                    .addMigrations(MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { instance = it }
