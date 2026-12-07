@@ -8,15 +8,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -36,12 +34,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -67,19 +62,20 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
-import com.trencheck.app.ui.components.MonochromeSheetCloseButton
-import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
+import com.trencheck.app.ui.theme.smokedDarkGlass
+import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
-private val SyncSheetInputFill = Color(0xFF0A0A0A)
-private val SyncSheetQuickPillFill = Color(0xFF161616)
+private val SyncDragHandleColor = Color(0x4DFFFFFF)
 private val QUICK_RELOAD_AMOUNTS_PESOS = listOf(50, 100, 200, 500)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,13 +114,18 @@ fun SyncBalanceSheet(
         }
     }
 
-    val inputBorderColor by animateColorAsState(
-        targetValue = if (isInputFocused) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+    val inputBorderStart by animateColorAsState(
+        targetValue = if (isInputFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
         animationSpec = tween(160),
-        label = "sync_input_border_color",
+        label = "sync_input_border_start",
+    )
+    val inputBorderEnd by animateColorAsState(
+        targetValue = if (isInputFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
+        animationSpec = tween(160),
+        label = "sync_input_border_end",
     )
     val inputBorderWidth by animateDpAsState(
-        targetValue = if (isInputFocused) 1.5.dp else 1.dp,
+        targetValue = if (isInputFocused) 1.5.dp else 1.25.dp,
         animationSpec = tween(160),
         label = "sync_input_border_width",
     )
@@ -133,19 +134,35 @@ fun SyncBalanceSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .imePadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
-            // Standardized Sheet Header
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(SyncDragHandleColor),
+                )
+            }
+
+            // Glassmorphic Sheet Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -174,26 +191,45 @@ fun SyncBalanceSheet(
                             fontWeight = FontWeight.Normal,
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                MonochromeSheetCloseButton(onClick = onDismiss)
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .tactileClickable(role = Role.Button, onClick = onDismiss),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .smokedDarkGlass(shape = CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.PureWhite,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Quick Reload Row: 4 equal-width CircleShape pills incrementing input amount smoothly
+            // Quick Reload Row: 4 equal-width CircleShape smoked glass pills
             Text(
                 text = "QUICK RELOAD",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -206,9 +242,7 @@ fun SyncBalanceSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(44.dp)
-                            .clip(CircleShape)
-                            .background(SyncSheetQuickPillFill)
-                            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                            .smokedDarkGlass(shape = CircleShape)
                             .tactileClickable(role = Role.Button) {
                                 val current = parsePesoInputToCentavos(balanceText) ?: 0L
                                 val next = (current + pesos * 100L)
@@ -240,7 +274,7 @@ fun SyncBalanceSheet(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -248,9 +282,12 @@ fun SyncBalanceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .clip(CircleShape)
-                    .background(SyncSheetInputFill)
-                    .border(inputBorderWidth, inputBorderColor, CircleShape)
+                    .smokedDarkGlass(
+                        shape = CircleShape,
+                        borderStart = inputBorderStart,
+                        borderEnd = inputBorderEnd,
+                        borderWidth = inputBorderWidth,
+                    )
                     .padding(start = 18.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -272,7 +309,7 @@ fun SyncBalanceSheet(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
-                            color = TrenCheckColors.InactiveNavContent,
+                            color = RailGlassColors.MicroLabelText,
                         )
                     }
                     BasicTextField(
@@ -313,19 +350,18 @@ fun SyncBalanceSheet(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        modifier = Modifier.size(30.dp),
-                        shape = CircleShape,
-                        color = TrenCheckColors.SelectedCardSurface,
+                    Box(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = if (showReset) Icons.Rounded.Replay else Icons.Rounded.Close,
-                                contentDescription = if (showReset) "Reset balance" else "Clear amount",
-                                tint = TrenCheckColors.SecondaryText,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = if (showReset) Icons.Rounded.Replay else Icons.Rounded.Close,
+                            contentDescription = if (showReset) "Reset balance" else "Clear amount",
+                            tint = RailGlassColors.SecondaryText,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }
@@ -343,7 +379,7 @@ fun SyncBalanceSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Primary Save CTA: 50.dp CircleShape #FFFFFF button
+            // Primary Save CTA: 50.dp CircleShape frosted white crystal glass button
             val saveInteraction = remember { MutableInteractionSource() }
             val savePressed by saveInteraction.collectIsPressedAsState()
             val saveScale by animateFloatAsState(
@@ -352,25 +388,26 @@ fun SyncBalanceSheet(
                 label = "sync_save_scale",
             )
 
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    submitBalance()
-                },
-                interactionSource = saveInteraction,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
                     .graphicsLayer {
                         scaleX = saveScale
                         scaleY = saveScale
-                    },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TrenCheckColors.PureWhite,
-                    contentColor = TrenCheckColors.PureBlack,
-                ),
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                    }
+                    .frostedWhiteGlass(shape = CircleShape)
+                    .clickable(
+                        interactionSource = saveInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            submitBalance()
+                        },
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Save Balance",
@@ -378,6 +415,7 @@ fun SyncBalanceSheet(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     letterSpacing = 0.2.sp,
+                    color = TrenCheckColors.PureBlack,
                 )
             }
         }

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
 import android.os.VibrationEffect
@@ -44,6 +45,8 @@ interface StopAlertController {
     val state: StateFlow<StopAlertState>
 
     fun hasLocationPermission(): Boolean
+
+    fun isLocationProviderEnabled(): Boolean = true
 
     fun startAlert(
         origin: StationEntity,
@@ -97,13 +100,27 @@ class StopAlertManager(
         return fineGranted || coarseGranted
     }
 
+    override fun isLocationProviderEnabled(): Boolean {
+        return runCatching {
+            val manager = appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                ?: return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                manager.isLocationEnabled
+            } else {
+                @Suppress("DEPRECATION")
+                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                    manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            }
+        }.getOrDefault(false)
+    }
+
     @SuppressLint("MissingPermission")
     override fun startAlert(
         origin: StationEntity,
         destination: StationEntity,
         triggerStation: StationEntity,
     ): Boolean {
-        if (!hasLocationPermission()) {
+        if (!hasLocationPermission() || !isLocationProviderEnabled()) {
             return false
         }
 
@@ -116,61 +133,66 @@ class StopAlertManager(
             "Alert armed: vibrates at ${triggerStation.name} (1 stop before ${destination.name})."
         }
 
-        _state.value = StopAlertState(
-            isActive = true,
-            originStation = origin,
-            destinationStation = destination,
-            triggerStation = triggerStation,
-            distanceToTriggerMeters = null,
-            alertTriggered = false,
-            statusMessage = status,
-        )
+        return try {
+            // 1. Register Geofence on the alert station (1 stop before destination)
+            val geofence = Geofence.Builder()
+                .setRequestId(GEOFENCE_ID)
+                .setCircularRegion(
+                    triggerStation.latitude,
+                    triggerStation.longitude,
+                    TRIGGER_RADIUS_METERS,
+                )
+                .setExpirationDuration(GEOFENCE_EXPIRATION_MS)
+                .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
+                .build()
 
-        // 1. Register Geofence on the alert station (1 stop before destination)
-        val geofence = Geofence.Builder()
-            .setRequestId(GEOFENCE_ID)
-            .setCircularRegion(
-                triggerStation.latitude,
-                triggerStation.longitude,
-                TRIGGER_RADIUS_METERS,
-            )
-            .setExpirationDuration(GEOFENCE_EXPIRATION_MS)
-            .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER)
-            .build()
+            val geofencingRequest = GeofencingRequest.Builder()
+                .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
+                .addGeofence(geofence)
+                .build()
 
-        val geofencingRequest = GeofencingRequest.Builder()
-            .setInitialTrigger(GeofencingRequest.INITIAL_TRIGGER_ENTER)
-            .addGeofence(geofence)
-            .build()
-
-        runCatching {
             geofencingClient.addGeofences(geofencingRequest, geofencePendingIntent)
-        }
 
-        // 2. Start Fused Location proximity monitoring for live distance & foreground backup trigger
-        val locationRequest = LocationRequest.Builder(
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            LOCATION_INTERVAL_MS,
-        )
-            .setMinUpdateIntervalMillis(LOCATION_FASTEST_INTERVAL_MS)
-            .build()
+            // 2. Start Fused Location proximity monitoring for live distance & foreground backup trigger
+            val locationRequest = LocationRequest.Builder(
+                Priority.PRIORITY_BALANCED_POWER_ACCURACY,
+                LOCATION_INTERVAL_MS,
+            )
+                .setMinUpdateIntervalMillis(LOCATION_FASTEST_INTERVAL_MS)
+                .build()
 
-        val callback = object : LocationCallback() {
-            override fun onLocationResult(result: LocationResult) {
-                val loc = result.lastLocation ?: return
-                onLocationUpdated(loc)
+            val callback = object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    val loc = result.lastLocation ?: return
+                    onLocationUpdated(loc)
+                }
             }
-        }
-        activeLocationCallback = callback
-        runCatching {
+            activeLocationCallback = callback
             fusedLocationClient.requestLocationUpdates(
                 locationRequest,
                 callback,
                 Looper.getMainLooper(),
             )
-        }
 
-        return true
+            _state.value = StopAlertState(
+                isActive = true,
+                originStation = origin,
+                destinationStation = destination,
+                triggerStation = triggerStation,
+                distanceToTriggerMeters = null,
+                alertTriggered = false,
+                statusMessage = status,
+            )
+            true
+        } catch (_: SecurityException) {
+            stopTrackingInternal()
+            _state.value = StopAlertState()
+            false
+        } catch (_: Exception) {
+            stopTrackingInternal()
+            _state.value = StopAlertState()
+            false
+        }
     }
 
     override fun cancelAlert() {

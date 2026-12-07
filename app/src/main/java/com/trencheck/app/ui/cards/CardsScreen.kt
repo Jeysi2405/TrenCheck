@@ -39,6 +39,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -72,6 +73,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,6 +117,7 @@ private val CardsSheetDragHandle = Color(0x4DFFFFFF)
 @Composable
 fun CardsScreen(
     viewModel: CardsViewModel,
+    onReplayTutorial: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -125,6 +128,7 @@ fun CardsScreen(
     var showAddCardSheet by remember { mutableStateOf(false) }
     var editingCard by remember { mutableStateOf<BeepCardEntity?>(null) }
     var syncingCard by remember { mutableStateOf<BeepCardEntity?>(null) }
+    var activeLegalDocument by remember { mutableStateOf<LegalDocumentType?>(null) }
     var autoTriggeredApkPath by remember { mutableStateOf<String?>(null) }
 
     val unknownSourcesLauncher = rememberLauncherForActivityResult(
@@ -311,6 +315,7 @@ fun CardsScreen(
                 items(
                     items = uiState.cards,
                     key = { "card_${it.id}" },
+                    contentType = { "beep_card" },
                 ) { card ->
                     val isActive = card.id == uiState.preferences.activeBeepCardId
                     BeepCardItem(
@@ -341,7 +346,7 @@ fun CardsScreen(
             }
 
             // 4. Compact APP UPDATE Row
-            item(key = "section_app_update") {
+            item(key = "section_app_update", contentType = "app_update") {
                 CompactAppUpdateRow(
                     updateState = uiState.updateState,
                     onCheckForUpdate = viewModel::onCheckForUpdate,
@@ -349,8 +354,19 @@ fun CardsScreen(
                 )
             }
 
-            // 5. RECENT TRIP LOGS Section (Divider-Free Translucent Glass Cards)
-            item(key = "section_recent_trips") {
+            // 5. LEGAL & ABOUT Section
+            item(key = "section_legal_about", contentType = "legal_about") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionMicroHeader(text = "LEGAL & ABOUT")
+                    LegalAndAboutCard(
+                        onOpenDocument = { activeLegalDocument = it },
+                        onReplayTutorial = onReplayTutorial,
+                    )
+                }
+            }
+
+            // 6. RECENT TRIP LOGS Section (Divider-Free Translucent Glass Cards)
+            item(key = "section_recent_trips", contentType = "recent_trips") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionMicroHeader(text = "RECENT TRIP LOGS (${uiState.recentTrips.size})")
 
@@ -388,6 +404,21 @@ fun CardsScreen(
                         }
                     }
                 }
+            }
+
+            // 7. Subtle Copyright Footer
+            item(key = "cards_copyright_footer", contentType = "copyright_footer") {
+                Text(
+                    text = "© 2026 TrenCheck · Jeysi2405. All rights reserved.",
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 12.sp,
+                    color = TrenCheckColors.InactiveNavContent,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp, bottom = 8.dp),
+                )
             }
         }
 
@@ -510,6 +541,81 @@ fun CardsScreen(
                 viewModel.onSetExactCardBalance(cardBeingSynced.id, exactCentavos)
             },
             onDismiss = { syncingCard = null },
+        )
+    }
+
+    // Legal & About Glassmorphic Bottom Sheet
+    val legalDoc = activeLegalDocument
+    if (legalDoc != null) {
+        LegalInfoSheet(
+            documentType = legalDoc,
+            onDismiss = { activeLegalDocument = null },
+        )
+    }
+}
+
+@Composable
+private fun LegalAndAboutCard(
+    onOpenDocument: (LegalDocumentType) -> Unit,
+    onReplayTutorial: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .smokedDarkGlass(shape = CardsPrimaryCardShape)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        LegalAndAboutRow(
+            label = "Terms & Conditions",
+            onClick = { onOpenDocument(LegalDocumentType.TERMS) },
+        )
+        LegalAndAboutRow(
+            label = "Offline Privacy Policy",
+            onClick = { onOpenDocument(LegalDocumentType.PRIVACY) },
+        )
+        LegalAndAboutRow(
+            label = "Copyright & Transit Disclaimer",
+            onClick = { onOpenDocument(LegalDocumentType.COPYRIGHT) },
+        )
+        LegalAndAboutRow(
+            label = "Replay App Tutorial",
+            onClick = onReplayTutorial,
+        )
+    }
+}
+
+@Composable
+private fun LegalAndAboutRow(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onClick)
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            color = TrenCheckColors.PureWhite,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = RailGlassColors.MicroLabelText,
+            modifier = Modifier.size(18.dp),
         )
     }
 }

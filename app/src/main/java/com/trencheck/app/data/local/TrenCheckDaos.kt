@@ -49,6 +49,9 @@ interface FareMatrixDao {
 
     @Query("SELECT * FROM fare_matrix")
     fun observeAllFares(): Flow<List<FareMatrixEntity>>
+
+    @Query("SELECT * FROM fare_matrix")
+    suspend fun getAllFares(): List<FareMatrixEntity>
 }
 
 @Dao

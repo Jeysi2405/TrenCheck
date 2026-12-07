@@ -329,6 +329,9 @@ fun FaresScreen(
                         items(
                             items = uiState.fareRows,
                             key = { row -> row.destination.id },
+                            contentType = { row ->
+                                if (row.destination.id == uiState.originStationId) "origin_card" else "fare_row"
+                            },
                         ) { row ->
                             val isOrigin = row.destination.id == uiState.originStationId
 
@@ -357,6 +360,9 @@ fun FaresScreen(
                         itemsIndexed(
                             items = uiState.fareRows,
                             key = { _, row -> "map_${row.destination.id}" },
+                            contentType = { _, row ->
+                                if (row.destination.id == uiState.originStationId) "map_origin" else "map_row"
+                            },
                         ) { index, row ->
                             val isOrigin = row.destination.id == uiState.originStationId
 

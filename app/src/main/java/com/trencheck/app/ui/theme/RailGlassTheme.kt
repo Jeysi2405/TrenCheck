@@ -309,9 +309,47 @@ fun Modifier.railGlassSheetSurface(
         shape = shape,
     )
 
+private object RailGlassBrushes {
+    val SmokedDarkBaseEnabled: Brush = Brush.linearGradient(
+        colors = listOf(Color(0xDB181A20), Color(0xE80B0C0F)),
+    )
+    val SmokedDarkBaseDisabled: Brush = Brush.linearGradient(
+        colors = listOf(Color(0xA6131418), Color(0xBF0A0B0D)),
+    )
+    val SmokedDarkBorderEnabled: Brush = Brush.linearGradient(
+        colors = listOf(Color(0x59FFFFFF), Color(0x1AFFFFFF)),
+    )
+    val SmokedDarkBorderDisabled: Brush = Brush.linearGradient(
+        colors = listOf(Color(0x26FFFFFF), Color(0x0DFFFFFF)),
+    )
+    val SmokedDarkSheenDefault: Brush = Brush.radialGradient(
+        colors = listOf(Color(0x16FFFFFF), Color.Transparent),
+        center = Offset(0f, 0f),
+        radius = 520f,
+    )
+    val SmokedSheetBase: Brush = Brush.linearGradient(
+        colors = listOf(Color(0xEB181A20), Color(0xF5090A0D)),
+    )
+    val SmokedSheetBorder: Brush = Brush.linearGradient(
+        colors = listOf(Color(0x66FFFFFF), Color(0x1AFFFFFF)),
+    )
+    val SmokedSheetSheen: Brush = Brush.radialGradient(
+        colors = listOf(Color(0x1AFFFFFF), Color.Transparent),
+        center = Offset(0f, 0f),
+        radius = 620f,
+    )
+    val FrostedWhiteBase: Brush = Brush.linearGradient(
+        colors = listOf(Color(0xF5FFFFFF), Color(0xE0E2E8F0)),
+    )
+    val FrostedWhiteBorder: Brush = Brush.linearGradient(
+        colors = listOf(Color(0xFFFFFFFF), Color(0x80CBD5E1)),
+    )
+}
+
 /**
  * Monochrome smoked dark frosted glass modifier for Ride screen cards, secondary/disabled CTAs,
- * icon circles, and the floating bottom navigation capsule.
+ * icon circles, and the floating bottom navigation capsule. Reuses cached static [Brush] shaders
+ * whenever default tokens are used so Compose avoids per-frame shader allocations.
  */
 fun Modifier.smokedDarkGlass(
     shape: Shape,
@@ -323,81 +361,78 @@ fun Modifier.smokedDarkGlass(
     borderWidth: Dp = if (isDisabled) 1.dp else 1.25.dp,
     topSheenColor: Color = Color(0x16FFFFFF),
     sheenRadius: Float = 520f,
-): Modifier = this
-    .clip(shape)
-    .background(
-        brush = Brush.linearGradient(
-            colors = listOf(topColor, bottomColor),
-        ),
-        shape = shape,
-    )
-    .then(
-        if (!isDisabled) {
-            Modifier.drawBehind {
-                drawRect(
-                    brush = Brush.radialGradient(
-                        colors = listOf(topSheenColor, Color.Transparent),
-                        center = Offset(0f, 0f),
-                        radius = sheenRadius,
-                    ),
-                )
-            }
+): Modifier {
+    val fillBrush = when {
+        !isDisabled && topColor == Color(0xDB181A20) && bottomColor == Color(0xE80B0C0F) ->
+            RailGlassBrushes.SmokedDarkBaseEnabled
+        isDisabled && topColor == Color(0xA6131418) && bottomColor == Color(0xBF0A0B0D) ->
+            RailGlassBrushes.SmokedDarkBaseDisabled
+        else -> Brush.linearGradient(colors = listOf(topColor, bottomColor))
+    }
+    val borderBrush = when {
+        !isDisabled && borderStart == Color(0x59FFFFFF) && borderEnd == Color(0x1AFFFFFF) ->
+            RailGlassBrushes.SmokedDarkBorderEnabled
+        isDisabled && borderStart == Color(0x26FFFFFF) && borderEnd == Color(0x0DFFFFFF) ->
+            RailGlassBrushes.SmokedDarkBorderDisabled
+        else -> Brush.linearGradient(colors = listOf(borderStart, borderEnd))
+    }
+    val sheenBrush = if (!isDisabled) {
+        if (topSheenColor == Color(0x16FFFFFF) && sheenRadius == 520f) {
+            RailGlassBrushes.SmokedDarkSheenDefault
         } else {
-            Modifier
-        },
-    )
-    .border(
-        border = BorderStroke(
-            width = borderWidth,
-            brush = Brush.linearGradient(
-                colors = listOf(borderStart, borderEnd),
-            ),
-        ),
-        shape = shape,
-    )
+            Brush.radialGradient(
+                colors = listOf(topSheenColor, Color.Transparent),
+                center = Offset(0f, 0f),
+                radius = sheenRadius,
+            )
+        }
+    } else {
+        null
+    }
+
+    return this
+        .clip(shape)
+        .background(brush = fillBrush, shape = shape)
+        .then(
+            if (sheenBrush != null) {
+                Modifier.drawBehind { drawRect(brush = sheenBrush) }
+            } else {
+                Modifier
+            },
+        )
+        .border(
+            border = BorderStroke(width = borderWidth, brush = borderBrush),
+            shape = shape,
+        )
+}
 
 /**
- * Dark smoked glassmorphic bottom sheet surface (~94% frosted opacity):
- * - Translucent dark vertical gradient (#EB181A20 -> #F5090A0D)
- * - Subtle top-left radial light refraction (#1AFFFFFF, radius 620f)
- * - 1.25.dp beveled specular glass rim (#66FFFFFF -> #1AFFFFFF)
+ * Dark smoked glassmorphic bottom sheet surface (~94% frosted opacity) backed by cached static
+ * brushes for zero per-frame shader allocations.
  */
 fun Modifier.smokedDarkGlassSheet(
     shape: Shape,
     borderWidth: Dp = 1.25.dp,
-): Modifier = smokedDarkGlass(
-    shape = shape,
-    isDisabled = false,
-    topColor = Color(0xEB181A20),
-    bottomColor = Color(0xF5090A0D),
-    borderStart = Color(0x66FFFFFF),
-    borderEnd = Color(0x1AFFFFFF),
-    borderWidth = borderWidth,
-    topSheenColor = Color(0x1AFFFFFF),
-    sheenRadius = 620f,
-)
+): Modifier = this
+    .clip(shape)
+    .background(brush = RailGlassBrushes.SmokedSheetBase, shape = shape)
+    .drawBehind { drawRect(brush = RailGlassBrushes.SmokedSheetSheen) }
+    .border(
+        border = BorderStroke(width = borderWidth, brush = RailGlassBrushes.SmokedSheetBorder),
+        shape = shape,
+    )
 
 /**
  * Polished frosted white crystal glass modifier for primary active pills,
- * floating nav active tab thumb, and the primary Log Trip glass CTA.
+ * floating nav active tab thumb, and primary glass CTAs.
  */
 fun Modifier.frostedWhiteGlass(
     shape: Shape,
     borderWidth: Dp = 1.25.dp,
 ): Modifier = this
     .clip(shape)
-    .background(
-        brush = Brush.linearGradient(
-            colors = listOf(Color(0xF5FFFFFF), Color(0xE0E2E8F0)),
-        ),
-        shape = shape,
-    )
+    .background(brush = RailGlassBrushes.FrostedWhiteBase, shape = shape)
     .border(
-        border = BorderStroke(
-            width = borderWidth,
-            brush = Brush.linearGradient(
-                colors = listOf(Color(0xFFFFFFFF), Color(0x80CBD5E1)),
-            ),
-        ),
+        border = BorderStroke(width = borderWidth, brush = RailGlassBrushes.FrostedWhiteBorder),
         shape = shape,
     )

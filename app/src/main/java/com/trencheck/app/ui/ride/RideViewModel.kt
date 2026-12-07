@@ -287,7 +287,23 @@ class RideViewModel(
     }
 
     fun onSelectDestination(station: StationEntity) {
+        val previousDestId = selectedDestinationId.value
         selectedDestinationId.value = station.id
+        // Same-station guard: automatically swap or pick a distinct origin so invalid ₱0.00 states cannot occur
+        if (selectedOriginId.value == station.id) {
+            val replacementOrigin = previousDestId
+                ?.takeIf { it != station.id && stationsById.containsKey(it) }
+                ?: defaultDestinationForLine(
+                    lineCode = station.lineCode,
+                    originId = station.id,
+                )
+            if (replacementOrigin != null) {
+                selectedOriginId.value = replacementOrigin
+                stationsById[replacementOrigin]?.lineCode?.let { nextLine ->
+                    selectedLine.value = nextLine
+                }
+            }
+        }
         recalculateFareImmediately()
     }
 
@@ -428,6 +444,7 @@ class RideViewModel(
     fun onLoadTripFromHistory(trip: TripLogEntity) {
         val origin = stationsById[trip.originStationId] ?: return
         val destination = stationsById[trip.destinationStationId] ?: return
+        if (origin.id == destination.id) return
         selectedLine.value = origin.lineCode
         selectedOriginId.value = origin.id
         selectedDestinationId.value = destination.id
@@ -457,6 +474,12 @@ class RideViewModel(
             return
         }
 
+        if (!stopAlertController.isLocationProviderEnabled()) {
+            _uiState.update { it.copy(needsLocationPermissionPrompt = false) }
+            showSnackbar("Turn on device Location (GPS) to start a stop alert.")
+            return
+        }
+
         val started = stopAlertController.startAlert(
             origin = resolved.origin,
             destination = resolved.destination,
@@ -466,7 +489,8 @@ class RideViewModel(
             _uiState.update { it.copy(needsLocationPermissionPrompt = false) }
             showSnackbar("Stop alert set: vibrates at ${trigger.name}.")
         } else {
-            _uiState.update { it.copy(needsLocationPermissionPrompt = true) }
+            _uiState.update { it.copy(needsLocationPermissionPrompt = false) }
+            showSnackbar("Unable to start stop alert. Check location permission and GPS.")
         }
     }
 

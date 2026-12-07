@@ -21,6 +21,8 @@ interface UserTransitPreferencesRepository {
 
     suspend fun setOnboardingCompleted(completed: Boolean)
 
+    suspend fun setTutorialCompleted(completed: Boolean)
+
     suspend fun reset()
 }
 
@@ -51,6 +53,10 @@ class DefaultUserTransitPreferencesRepository(
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.updateOnboardingCompleted(completed)
+    }
+
+    override suspend fun setTutorialCompleted(completed: Boolean) {
+        dataStore.updateTutorialCompleted(completed)
     }
 
     override suspend fun reset() {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -379,7 +380,8 @@ fun OriginLineStationPickerSheet(
                             shape = TrenCheckBottomSheetShape,
                         )
                     },
-                ),
+                )
+                .imePadding(),
         ) {
             MonochromeSheetDragHandle(
                 handleColor = if (useSmokedDarkGlass) {
@@ -473,7 +475,11 @@ fun OriginLineStationPickerSheet(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(filtered, key = { it.id }) { station ->
+                    items(
+                        items = filtered,
+                        key = { it.id },
+                        contentType = { "station_sheet_row" },
+                    ) { station ->
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,
@@ -572,7 +578,8 @@ fun DestinationStationPickerSheet(
                 .railGlassSheetSurface(
                     palette = glassPalette,
                     shape = TrenCheckBottomSheetShape,
-                ),
+                )
+                .imePadding(),
         ) {
             MonochromeSheetDragHandle(
                 handleColor = glassPalette.specularBorderStart.copy(alpha = 0.55f),
@@ -660,7 +667,11 @@ fun DestinationStationPickerSheet(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(filtered, key = { it.id }) { station ->
+                    items(
+                        items = filtered,
+                        key = { it.id },
+                        contentType = { "station_sheet_row" },
+                    ) { station ->
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,
@@ -725,7 +736,8 @@ fun StationPickerModalSheet(
                 .railGlassSheetSurface(
                     palette = activeGlassPalette,
                     shape = TrenCheckBottomSheetShape,
-                ),
+                )
+                .imePadding(),
         ) {
             MonochromeSheetDragHandle(
                 handleColor = if (selectedLine == null) {
@@ -871,7 +883,11 @@ fun StationPickerModalSheet(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(filtered, key = { it.id }) { station ->
+                    items(
+                        items = filtered,
+                        key = { it.id },
+                        contentType = { "station_sheet_row" },
+                    ) { station ->
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,

@@ -32,6 +32,7 @@ class UserTransitPreferencesDataStore(
         val ACTIVE_BEEP_CARD_ID = longPreferencesKey("active_beep_card_id")
         val HOME_STATION_ID = stringPreferencesKey("home_station_id")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val TUTORIAL_COMPLETED = booleanPreferencesKey("tutorial_completed")
     }
 
     val preferencesFlow: Flow<UserTransitPreferences> = dataStore.data
@@ -53,6 +54,7 @@ class UserTransitPreferencesDataStore(
                 activeBeepCardId = prefs[Keys.ACTIVE_BEEP_CARD_ID],
                 homeStationId = prefs[Keys.HOME_STATION_ID],
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+                tutorialCompleted = prefs[Keys.TUTORIAL_COMPLETED] ?: false,
             )
         }
 
@@ -76,6 +78,7 @@ class UserTransitPreferencesDataStore(
             }
 
             mutablePrefs[Keys.ONBOARDING_COMPLETED] = preferences.onboardingCompleted
+            mutablePrefs[Keys.TUTORIAL_COMPLETED] = preferences.tutorialCompleted
         }
     }
 
@@ -109,6 +112,10 @@ class UserTransitPreferencesDataStore(
 
     suspend fun updateOnboardingCompleted(completed: Boolean) {
         dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun updateTutorialCompleted(completed: Boolean) {
+        dataStore.edit { it[Keys.TUTORIAL_COMPLETED] = completed }
     }
 
     suspend fun resetAll() {

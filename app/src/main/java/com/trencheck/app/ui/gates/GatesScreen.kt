@@ -205,6 +205,7 @@ fun GatesScreen(
                 items(
                     items = uiState.interchangeGuides,
                     key = { it.id },
+                    contentType = { "interchange_guide" },
                 ) { transfer ->
                     InterchangeGuideCard(
                         guide = transfer,
@@ -235,6 +236,7 @@ fun GatesScreen(
                 items(
                     items = uiState.gateGuides,
                     key = { gate -> gate.stationId },
+                    contentType = { "station_gate" },
                 ) { gate ->
                     val expanded = isStationExpanded(gate.stationId)
 

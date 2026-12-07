@@ -16,4 +16,5 @@ data class UserTransitPreferences(
     val activeBeepCardId: Long? = null,
     val homeStationId: String? = null,
     val onboardingCompleted: Boolean = false,
+    val tutorialCompleted: Boolean = false,
 )

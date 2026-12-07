@@ -220,6 +220,7 @@ fun TripHistorySheet(
                     items(
                         items = trips,
                         key = { trip -> trip.id },
+                        contentType = { "trip_history_row" },
                     ) { trip ->
                         TripHistoryItemRow(
                             trip = trip,

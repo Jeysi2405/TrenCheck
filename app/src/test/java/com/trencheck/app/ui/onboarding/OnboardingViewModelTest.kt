@@ -203,6 +203,10 @@ internal class FakeUserTransitPreferencesRepository(
         state.value = state.value.copy(onboardingCompleted = completed)
     }
 
+    override suspend fun setTutorialCompleted(completed: Boolean) {
+        state.value = state.value.copy(tutorialCompleted = completed)
+    }
+
     override suspend fun reset() {
         state.value = UserTransitPreferences()
     }
