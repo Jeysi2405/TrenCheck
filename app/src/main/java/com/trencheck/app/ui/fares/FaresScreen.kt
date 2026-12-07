@@ -2,7 +2,6 @@ package com.trencheck.app.ui.fares
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -49,8 +48,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,9 +57,9 @@ import com.trencheck.app.data.local.BeepCardEntity
 import com.trencheck.app.data.local.StationEntity
 import com.trencheck.app.data.model.CommuterType
 import com.trencheck.app.data.model.TicketMode
+import com.trencheck.app.ui.components.GlassSegmentedToggle
+import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.OriginLineStationPickerSheet
-import com.trencheck.app.ui.components.SlidingPillSegmentedControl
-import com.trencheck.app.ui.components.SlidingSegmentOption
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
@@ -96,14 +93,23 @@ fun FaresScreen(
 
     val viewModeOptions = remember {
         listOf(
-            SlidingSegmentOption(label = "List"),
-            SlidingSegmentOption(label = "Map"),
+            GlassToggleOption(label = "List"),
+            GlassToggleOption(label = "Map"),
         )
     }
+    val lineOptions = remember {
+        FARES_RAIL_LINES.map { code ->
+            GlassToggleOption(
+                label = code,
+                leadingIcon = { TrainLineIcon(lineCode = code, size = 20.dp) },
+            )
+        }
+    }
+    val selectedLineIndex = FARES_RAIL_LINES.indexOf(uiState.selectedLineCode).coerceAtLeast(0)
     val ticketOptions = remember {
         listOf(
-            SlidingSegmentOption(label = "Stored Value"),
-            SlidingSegmentOption(label = "Single Journey"),
+            GlassToggleOption(label = "Stored Value"),
+            GlassToggleOption(label = "Single Journey"),
         )
     }
 
@@ -149,88 +155,39 @@ fun FaresScreen(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            SlidingPillSegmentedControl(
+            GlassSegmentedToggle(
                 options = viewModeOptions,
                 selectedIndex = if (uiState.viewMode == FaresViewMode.LIST) 0 else 1,
                 onSelect = { idx ->
                     viewModel.onSelectViewMode(if (idx == 0) FaresViewMode.LIST else FaresViewMode.MAP)
                 },
                 modifier = Modifier.width(128.dp),
+                compact = true,
                 height = 40.dp,
-                selectedTextColor = TrenCheckColors.PureBlack,
-                unselectedTextColor = TrenCheckColors.SecondaryText,
-                unselectedFontWeight = FontWeight.Medium,
-                useSmokedDarkGlassTrack = true,
-                useFrostedWhiteThumb = true,
-                cellSpacing = 4.dp,
-                fontSizeSp = 13,
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // 2. LRT-1 | LRT-2 | MRT-3 Glass Line Selector Pills (42.dp height)
-        Row(
+        // 2. LRT-1 | LRT-2 | MRT-3 Unified Glass Segmented Toggle (46.dp height)
+        GlassSegmentedToggle(
+            options = lineOptions,
+            selectedIndex = selectedLineIndex,
+            onSelect = { idx -> viewModel.onSelectLine(FARES_RAIL_LINES[idx]) },
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FARES_RAIL_LINES.forEach { code ->
-                val isSelected = uiState.selectedLineCode == code
-                val labelColor by animateColorAsState(
-                    targetValue = if (isSelected) TrenCheckColors.PureBlack else RailGlassColors.SecondaryText,
-                    animationSpec = tween(180),
-                    label = "fares_line_pill_text_$code",
-                )
+            height = 46.dp,
+        )
 
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                        .then(
-                            if (isSelected) {
-                                Modifier.frostedWhiteGlass(shape = CircleShape)
-                            } else {
-                                Modifier.smokedDarkGlass(shape = CircleShape)
-                            },
-                        )
-                        .semantics { selected = isSelected }
-                        .tactileClickable(role = Role.Tab, pressedScale = 0.97f) {
-                            viewModel.onSelectLine(code)
-                        }
-                        .padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        TrainLineIcon(lineCode = code, size = 18.dp)
-                        Text(
-                            text = code,
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                            fontSize = 13.sp,
-                            letterSpacing = 0.2.sp,
-                            color = labelColor,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
-        }
-
-        // 4.dp + 4.dp transparent vertical touch margin on the 48.dp-tall pill = 8.dp visual top gap
+        // 1.dp bottom margin + 4.dp spacer + 3.dp top touch margin = 8.dp visual gap
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 3. Fare Type & Ticket Mode Glass Filter Row (40.dp visual height, 8.dp horizontal gap)
+        // 3. Fare Type & Ticket Mode Glass Filter Row (42.dp visual height, 8.dp horizontal gap)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Left Pill (REGULAR ⇄ / 50% DISC ⇄): 40.dp visual height inside 48.dp min touch target
+            // Left Pill (REGULAR ⇄ / 50% DISC ⇄): 42.dp visual height inside 48.dp min touch target
             Box(
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
@@ -242,7 +199,7 @@ fun FaresScreen(
             ) {
                 Box(
                     modifier = Modifier
-                        .height(40.dp)
+                        .height(42.dp)
                         .smokedDarkGlass(shape = CircleShape)
                         .animateContentSize(
                             animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
@@ -281,27 +238,20 @@ fun FaresScreen(
                 }
             }
 
-            // Right Toggle (Stored Value | Single Journey): 40.dp height, CircleShape, smoked dark glass
-            SlidingPillSegmentedControl(
+            // Right Toggle (Stored Value | Single Journey): 42.dp height floating-capsule glass toggle
+            GlassSegmentedToggle(
                 options = ticketOptions,
                 selectedIndex = if (uiState.ticketMode == TicketMode.BEEP_CARD) 0 else 1,
                 onSelect = { idx ->
                     viewModel.onSelectTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
                 },
                 modifier = Modifier.weight(1f),
-                height = 40.dp,
-                selectedTextColor = TrenCheckColors.PureBlack,
-                unselectedTextColor = TrenCheckColors.SecondaryText,
-                unselectedFontWeight = FontWeight.Medium,
-                useSmokedDarkGlassTrack = true,
-                useFrostedWhiteThumb = true,
-                cellSpacing = 4.dp,
-                fontSizeSp = 12,
+                height = 42.dp,
             )
         }
 
-        // 4.dp bottom touch margin + 4.dp spacer = 8.dp visual top gap above ORIGIN selector pill
-        Spacer(modifier = Modifier.height(4.dp))
+        // 3.dp bottom touch margin + 5.dp spacer = 8.dp visual top gap above ORIGIN selector pill
+        Spacer(modifier = Modifier.height(5.dp))
 
         // 4. ORIGIN Station Selector Glass Pill (54.dp height)
         CompactOriginSelectorPill(

@@ -1,7 +1,6 @@
 package com.trencheck.app.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -11,17 +10,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,138 +47,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.frostedWhiteGlass
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
 val TrenCheckCardShape = RoundedCornerShape(12.dp)
 val TrenCheckButtonShape = RoundedCornerShape(10.dp)
 val TrenCheckChipShape = RoundedCornerShape(8.dp)
 val TrenCheckBottomSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-
-data class SlidingSegmentOption(
-    val label: String,
-    val leadingIcon: (@Composable () -> Unit)? = null,
-)
-
-/**
- * Reusable pill-rounded segmented control with a smoothly gliding #FFFFFF CircleShape thumb
- * driven by TrenCheckMotion.PillSlideSpring, animated label color crossfades, and haptic clicks.
- */
-@Composable
-fun SlidingPillSegmentedControl(
-    options: List<SlidingSegmentOption>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    height: Dp = 48.dp,
-    trackColor: Color = TrenCheckColors.PureBlack,
-    trackBorderColor: Color = TrenCheckColors.HairlineBorder,
-    selectedTextColor: Color = TrenCheckColors.PureBlack,
-    unselectedTextColor: Color = TrenCheckColors.SecondaryText,
-    unselectedFontWeight: FontWeight = FontWeight.SemiBold,
-    useSmokedDarkGlassTrack: Boolean = false,
-    useFrostedWhiteThumb: Boolean = false,
-    cellSpacing: Dp = 6.dp,
-    fontSizeSp: Int = 12,
-) {
-    if (options.isEmpty()) return
-    val clampedIndex = selectedIndex.coerceIn(0, options.lastIndex)
-
-    BoxWithConstraints(
-        modifier = modifier
-            .height(height)
-            .then(
-                if (useSmokedDarkGlassTrack) {
-                    Modifier.smokedDarkGlass(shape = CircleShape)
-                } else {
-                    Modifier
-                        .clip(CircleShape)
-                        .background(trackColor)
-                        .border(1.dp, trackBorderColor, CircleShape)
-                },
-            )
-            .padding(if (height <= 40.dp) 3.dp else 4.dp),
-    ) {
-        val count = options.size
-        val totalGap = cellSpacing * (count - 1)
-        val slotWidth = ((maxWidth - totalGap) / count).coerceAtLeast(1.dp)
-        val indicatorOffset by animateDpAsState(
-            targetValue = (slotWidth + cellSpacing) * clampedIndex,
-            animationSpec = TrenCheckMotion.PillSlideSpring,
-            label = "sliding_pill_offset",
-        )
-
-        // Sliding white capsule thumb (frosted crystal glass when enabled, flat monochrome by default)
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffset)
-                .width(slotWidth)
-                .fillMaxHeight()
-                .then(
-                    if (useFrostedWhiteThumb) {
-                        Modifier.frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
-                    } else {
-                        Modifier
-                            .clip(CircleShape)
-                            .background(TrenCheckColors.PureWhite)
-                    },
-                ),
-        )
-
-        // Foreground clickable segment labels
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(cellSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            options.forEachIndexed { index, option ->
-                val isSelected = index == clampedIndex
-                val textColor by animateColorAsState(
-                    targetValue = if (isSelected) selectedTextColor else unselectedTextColor,
-                    animationSpec = tween(180),
-                    label = "segment_text_color_$index",
-                )
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .semantics { this.selected = isSelected }
-                        .clip(CircleShape)
-                        .tactileClickable(role = Role.Tab, pressedScale = 0.97f) {
-                            onSelect(index)
-                        }
-                        .padding(horizontal = 6.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        option.leadingIcon?.invoke()
-                        Text(
-                            text = option.label,
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = if (isSelected) FontWeight.Bold else unselectedFontWeight,
-                            fontSize = fontSizeSp.sp,
-                            letterSpacing = 0.2.sp,
-                            color = textColor,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun MonochromeSheetDragHandle(

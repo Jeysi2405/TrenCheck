@@ -526,11 +526,11 @@ fun DestinationStationPickerSheet(
 
     val filterOptions = remember(activeLineCode) {
         listOf(
-            SlidingSegmentOption(
+            GlassToggleOption(
                 label = activeLineCode,
-                leadingIcon = { TrainLineIcon(lineCode = activeLineCode, size = 16.dp) },
+                leadingIcon = { TrainLineIcon(lineCode = activeLineCode, size = 18.dp) },
             ),
-            SlidingSegmentOption(label = "All Lines"),
+            GlassToggleOption(label = "All Lines"),
         )
     }
 
@@ -620,10 +620,10 @@ fun DestinationStationPickerSheet(
                     glassPalette = glassPalette,
                 )
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(7.dp))
 
-                // Compact CircleShape pill filter: [Active Line] | All Lines
-                SlidingPillSegmentedControl(
+                // Standardized floating-capsule glass filter: [Active Line] | All Lines
+                GlassSegmentedToggle(
                     options = filterOptions,
                     selectedIndex = if (isCrossLineView) 1 else 0,
                     onSelect = { idx ->
@@ -635,16 +635,10 @@ fun DestinationStationPickerSheet(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    height = 38.dp,
-                    trackColor = glassPalette.innerSurface,
-                    trackBorderColor = glassPalette.innerBorder,
-                    selectedTextColor = glassPalette.activePillText,
-                    unselectedTextColor = RailGlassColors.SecondaryText,
-                    cellSpacing = 6.dp,
-                    fontSizeSp = 12,
+                    height = 42.dp,
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(9.dp))
             }
 
             if (filtered.isEmpty()) {

@@ -110,12 +110,12 @@ import com.trencheck.app.data.repository.ResolvedTripFare
 import com.trencheck.app.data.repository.TransferRouteBreakdown
 import com.trencheck.app.domain.geofence.StopAlertState
 import com.trencheck.app.ui.components.DestinationStationPickerSheet
+import com.trencheck.app.ui.components.GlassSegmentedToggle
+import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeSheetCloseButton
 import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.OriginLineStationPickerSheet
-import com.trencheck.app.ui.components.SlidingPillSegmentedControl
-import com.trencheck.app.ui.components.SlidingSegmentOption
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.TrenCheckButtonShape
@@ -739,8 +739,8 @@ private fun TicketStatusStrip(
 ) {
     val modeOptions = remember {
         listOf(
-            SlidingSegmentOption(label = "Beep Card"),
-            SlidingSegmentOption(label = "SJT (No Card)"),
+            GlassToggleOption(label = "Beep Card"),
+            GlassToggleOption(label = "SJT (No Card)"),
         )
     }
 
@@ -754,27 +754,21 @@ private fun TicketStatusStrip(
             .padding(
                 start = 12.dp,
                 end = 12.dp,
-                top = 12.dp,
+                // 3.dp built-in top touch margin on the 42.dp toggle inside its 48.dp touch target = 12.dp visual top padding
+                top = 9.dp,
                 // Preserve 12.dp visual bottom padding when a 48.dp touch target wraps a 28.dp pill (10.dp built-in bottom touch padding)
                 bottom = if (isBeepMode) 2.dp else 12.dp,
             ),
     ) {
-        // Top Row: Compact 38.dp CircleShape recessed glass segmented switcher (Beep Card | SJT (No Card))
-        SlidingPillSegmentedControl(
+        // Top Row: Standardized 42.dp floating-capsule glass segmented switcher (Beep Card | SJT (No Card))
+        GlassSegmentedToggle(
             options = modeOptions,
             selectedIndex = if (isBeepMode) 0 else 1,
             onSelect = { idx ->
                 onToggleTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
             },
             modifier = Modifier.fillMaxWidth(),
-            height = 38.dp,
-            trackColor = RecessedGlassTrackSurface,
-            trackBorderColor = RecessedGlassTrackBorder,
-            selectedTextColor = TrenCheckColors.PureBlack,
-            unselectedTextColor = RailGlassColors.SecondaryText,
-            useFrostedWhiteThumb = true,
-            cellSpacing = 6.dp,
-            fontSizeSp = 12,
+            height = 42.dp,
         )
 
         when (ticketMode) {
@@ -920,7 +914,7 @@ private fun TicketStatusStrip(
             }
 
             TicketMode.SJT -> {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = "SJT mode · Teller rate active (no card deduction)",
                     fontFamily = UrbanistFontFamily,
@@ -956,9 +950,9 @@ private fun TripAndFareCard(
 ) {
     val lineOptions = remember {
         RIDE_TRAIN_LINES.map { code ->
-            SlidingSegmentOption(
+            GlassToggleOption(
                 label = code,
-                leadingIcon = { TrainLineIcon(lineCode = code, size = 18.dp) },
+                leadingIcon = { TrainLineIcon(lineCode = code, size = 20.dp) },
             )
         }
     }
@@ -1001,20 +995,13 @@ private fun TripAndFareCard(
             .railGlassCard(palette = glassPalette, shape = TripGlassCardShape)
             .padding(14.dp),
     ) {
-        // 1. Train Line Pill Row (44.dp, CircleShape, tinted inner glass track, frosted white active pill)
-        SlidingPillSegmentedControl(
+        // 1. Train Line Selector (46.dp standardized floating-capsule glass toggle)
+        GlassSegmentedToggle(
             options = lineOptions,
             selectedIndex = selectedLineIndex,
             onSelect = { idx -> onSelectLine(RIDE_TRAIN_LINES[idx]) },
             modifier = Modifier.fillMaxWidth(),
-            height = 44.dp,
-            trackColor = glassPalette.innerSurface,
-            trackBorderColor = glassPalette.innerBorder,
-            selectedTextColor = glassPalette.activePillText,
-            unselectedTextColor = RailGlassColors.SecondaryText,
-            useFrostedWhiteThumb = true,
-            cellSpacing = 6.dp,
-            fontSizeSp = 12,
+            height = 46.dp,
         )
 
         Spacer(modifier = Modifier.height(10.dp))

@@ -86,10 +86,10 @@ import com.trencheck.app.data.model.TicketMode
 import com.trencheck.app.data.update.ApkDownloadState
 import com.trencheck.app.data.update.ApkUpdateDownloader
 import com.trencheck.app.data.update.ReleaseInfo
+import com.trencheck.app.ui.components.GlassSegmentedToggle
+import com.trencheck.app.ui.components.GlassToggleOption
 import com.trencheck.app.ui.components.MonochromePrimaryButton
 import com.trencheck.app.ui.components.MonochromeTag
-import com.trencheck.app.ui.components.SlidingPillSegmentedControl
-import com.trencheck.app.ui.components.SlidingSegmentOption
 import com.trencheck.app.ui.components.StationPickerModalSheet
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
@@ -884,14 +884,14 @@ private fun UnifiedCommuterSettingsCard(
 ) {
     val profileOptions = remember {
         listOf(
-            SlidingSegmentOption(label = "Regular"),
-            SlidingSegmentOption(label = "Discounted (50%)"),
+            GlassToggleOption(label = "Regular"),
+            GlassToggleOption(label = "Discounted (50%)"),
         )
     }
     val ticketModeOptions = remember {
         listOf(
-            SlidingSegmentOption(label = "Beep Card"),
-            SlidingSegmentOption(label = "SJT (No Card)"),
+            GlassToggleOption(label = "Beep Card"),
+            GlassToggleOption(label = "SJT (No Card)"),
         )
     }
 
@@ -925,25 +925,19 @@ private fun UnifiedCommuterSettingsCard(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-        SlidingPillSegmentedControl(
+        GlassSegmentedToggle(
             options = profileOptions,
             selectedIndex = if (commuterType == CommuterType.REGULAR) 0 else 1,
             onSelect = { idx ->
                 onSelectCommuterType(if (idx == 0) CommuterType.REGULAR else CommuterType.DISCOUNTED)
             },
             modifier = Modifier.fillMaxWidth(),
-            height = 40.dp,
-            selectedTextColor = TrenCheckColors.PureBlack,
-            unselectedTextColor = RailGlassColors.SecondaryText,
-            useSmokedDarkGlassTrack = true,
-            useFrostedWhiteThumb = true,
-            cellSpacing = 6.dp,
-            fontSizeSp = 12,
+            height = 44.dp,
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
         Text(
             text = if (commuterType == CommuterType.REGULAR) {
@@ -972,25 +966,19 @@ private fun UnifiedCommuterSettingsCard(
             color = RailGlassColors.MicroLabelText,
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
-        SlidingPillSegmentedControl(
+        GlassSegmentedToggle(
             options = ticketModeOptions,
             selectedIndex = if (defaultTicketMode == TicketMode.BEEP_CARD) 0 else 1,
             onSelect = { idx ->
                 onSelectDefaultTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
             },
             modifier = Modifier.fillMaxWidth(),
-            height = 40.dp,
-            selectedTextColor = TrenCheckColors.PureBlack,
-            unselectedTextColor = RailGlassColors.SecondaryText,
-            useSmokedDarkGlassTrack = true,
-            useFrostedWhiteThumb = true,
-            cellSpacing = 6.dp,
-            fontSizeSp = 12,
+            height = 44.dp,
         )
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Row 3: Home Station Selector Glass Pill
         Text(
