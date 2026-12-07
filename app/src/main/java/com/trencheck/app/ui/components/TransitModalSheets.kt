@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,7 +62,9 @@ import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.RailGlassPalette
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
 import com.trencheck.app.ui.theme.railGlassSheetSurface
+import com.trencheck.app.ui.theme.rememberAnimatedOptionalRailGlassPalette
 import com.trencheck.app.ui.theme.rememberAnimatedRailGlassPalette
 import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.smokedDarkGlassSheet
@@ -362,7 +362,7 @@ fun OriginLineStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = if (useSmokedDarkGlass) Color.Transparent else glassPalette.sheetContainerColor(),
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
         dragHandle = null,
     ) {
@@ -561,7 +561,7 @@ fun DestinationStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = glassPalette.sheetContainerColor(),
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
         dragHandle = null,
     ) {
@@ -694,6 +694,7 @@ fun StationPickerModalSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedLine by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
+    val activeGlassPalette = rememberAnimatedOptionalRailGlassPalette(selectedLine)
 
     val filtered = remember(stations, selectedLine, searchQuery) {
         val query = searchQuery.trim().lowercase(Locale.ROOT)
@@ -713,15 +714,27 @@ fun StationPickerModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .fillMaxHeight(0.84f),
+                .fillMaxHeight(0.84f)
+                .railGlassSheetSurface(
+                    palette = activeGlassPalette,
+                    shape = TrenCheckBottomSheetShape,
+                ),
         ) {
+            MonochromeSheetDragHandle(
+                handleColor = if (selectedLine == null) {
+                    SmokedSheetDragHandleColor
+                } else {
+                    activeGlassPalette.specularBorderStart.copy(alpha = 0.55f)
+                },
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -741,7 +754,11 @@ fun StationPickerModalSheet(
                         color = TrenCheckColors.PureWhite,
                         modifier = Modifier.weight(1f),
                     )
-                    MonochromeSheetCloseButton(onClick = onDismiss)
+                    MonochromeSheetCloseButton(
+                        onClick = onDismiss,
+                        containerColor = activeGlassPalette.innerSurface,
+                        borderColor = activeGlassPalette.innerBorder,
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -750,6 +767,7 @@ fun StationPickerModalSheet(
                     value = searchQuery,
                     onValueChange = { searchQuery = it.take(40) },
                     placeholder = "Search station, former name, or code",
+                    glassPalette = activeGlassPalette,
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -762,29 +780,27 @@ fun StationPickerModalSheet(
                 ) {
                     LINE_FILTERS.forEach { lineCode ->
                         val isSelected = selectedLine == lineCode
-                        val pillBg by animateColorAsState(
-                            targetValue = if (isSelected) TrenCheckColors.PureWhite else SheetTrackSurface,
-                            animationSpec = tween(160),
-                            label = "picker_filter_bg_${lineCode ?: "all"}",
-                        )
-                        val pillBorder by animateColorAsState(
-                            targetValue = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                            animationSpec = tween(160),
-                            label = "picker_filter_border_${lineCode ?: "all"}",
-                        )
                         val pillText by animateColorAsState(
-                            targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                            targetValue = if (isSelected) {
+                                activeGlassPalette.activePillText
+                            } else {
+                                RailGlassColors.SecondaryText
+                            },
                             animationSpec = tween(160),
                             label = "picker_filter_text_${lineCode ?: "all"}",
                         )
                         Box(
                             modifier = Modifier
                                 .height(36.dp)
-                                .clip(CircleShape)
-                                .background(pillBg)
-                                .border(1.dp, pillBorder, CircleShape)
+                                .then(
+                                    if (isSelected) {
+                                        Modifier.frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                                    } else {
+                                        Modifier.smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                                    },
+                                )
                                 .tactileClickable(role = Role.Tab) { selectedLine = lineCode }
-                                .padding(horizontal = if (lineCode != null) 10.dp else 12.dp),
+                                .padding(horizontal = if (lineCode != null) 10.dp else 13.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Row(
@@ -814,9 +830,7 @@ fun StationPickerModalSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(38.dp)
-                            .clip(CircleShape)
-                            .background(TrenCheckColors.SelectedCardSurface)
-                            .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape)
+                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
                             .tactileClickable(role = Role.Button) {
                                 onClearSelection()
                                 onDismiss()
@@ -828,7 +842,7 @@ fun StationPickerModalSheet(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                             maxLines = 1,
                         )
                     }
@@ -837,27 +851,37 @@ fun StationPickerModalSheet(
                 Spacer(modifier = Modifier.height(12.dp))
             }
 
-            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
-
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
-            ) {
-                itemsIndexed(filtered, key = { _, s -> s.id }) { index, station ->
-                    FlatStationSheetRow(
-                        station = station,
-                        isSelected = station.id == selectedStationId,
-                        showLineTag = true,
-                        onClick = {
-                            onSelectStation(station)
-                            onDismiss()
-                        },
+            if (filtered.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = "No matching station found.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = RailGlassColors.SecondaryText,
                     )
-                    if (index < filtered.lastIndex) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = TrenCheckColors.SubtleDivider,
-                            modifier = Modifier.padding(horizontal = 20.dp),
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    items(filtered, key = { it.id }) { station ->
+                        FlatStationSheetRow(
+                            station = station,
+                            isSelected = station.id == selectedStationId,
+                            showLineTag = true,
+                            glassPalette = activeGlassPalette,
+                            applyOuterPadding = false,
+                            onClick = {
+                                onSelectStation(station)
+                                onDismiss()
+                            },
                         )
                     }
                 }

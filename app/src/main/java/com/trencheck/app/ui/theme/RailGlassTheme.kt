@@ -90,6 +90,18 @@ object RailGlassPalettes {
         activePillText = Color(0xFF22070D),
     )
 
+    /** Neutral Smoked Dark Glass (used when "All" lines are shown in Select Home Station) */
+    val NeutralSmoked = RailGlassPalette(
+        glassBaseTop = Color(0xEE181A20),
+        glassBaseBottom = Color(0xF5090A0D),
+        ambientGlow = Color(0x1AFFFFFF),
+        specularBorderStart = Color(0x66FFFFFF),
+        specularBorderEnd = Color(0x1AFFFFFF),
+        innerSurface = Color(0xBF0E1015),
+        innerBorder = Color(0x2EFFFFFF),
+        activePillText = Color(0xFF000000),
+    )
+
     fun forLine(line: RailLine): RailGlassPalette = when (line) {
         RailLine.LRT_1 -> Lrt1
         RailLine.LRT_2 -> Lrt2
@@ -97,6 +109,13 @@ object RailGlassPalettes {
     }
 
     fun forLineCode(lineCode: String?): RailGlassPalette = forLine(railLineFromCode(lineCode))
+
+    fun forOptionalLineCode(lineCode: String?): RailGlassPalette = when (lineCode?.trim()?.uppercase()) {
+        "LRT-1", "LRT_1" -> Lrt1
+        "LRT-2", "LRT_2" -> Lrt2
+        "MRT-3", "MRT_3" -> Mrt3
+        else -> NeutralSmoked
+    }
 }
 
 fun railLineFromCode(lineCode: String?): RailLine = when (lineCode?.trim()?.uppercase()) {
@@ -112,9 +131,23 @@ private val RailGlassColorTween = tween<Color>(
 )
 
 @Composable
-fun rememberAnimatedRailGlassPalette(line: RailLine): RailGlassPalette {
-    val target = RailGlassPalettes.forLine(line)
+fun rememberAnimatedRailGlassPalette(line: RailLine): RailGlassPalette =
+    rememberAnimatedGlassPaletteTarget(RailGlassPalettes.forLine(line))
 
+@Composable
+fun rememberAnimatedRailGlassPalette(lineCode: String?): RailGlassPalette =
+    rememberAnimatedRailGlassPalette(railLineFromCode(lineCode))
+
+/**
+ * Smoothly animates between neutral smoked dark glass (when [lineCode] is null / "All")
+ * and line-reactive tinted glass when LRT-1, LRT-2, or MRT-3 is selected.
+ */
+@Composable
+fun rememberAnimatedOptionalRailGlassPalette(lineCode: String?): RailGlassPalette =
+    rememberAnimatedGlassPaletteTarget(RailGlassPalettes.forOptionalLineCode(lineCode))
+
+@Composable
+private fun rememberAnimatedGlassPaletteTarget(target: RailGlassPalette): RailGlassPalette {
     val glassBaseTop by animateColorAsState(
         targetValue = target.glassBaseTop,
         animationSpec = RailGlassColorTween,
@@ -167,10 +200,6 @@ fun rememberAnimatedRailGlassPalette(line: RailLine): RailGlassPalette {
         activePillText = activePillText,
     )
 }
-
-@Composable
-fun rememberAnimatedRailGlassPalette(lineCode: String?): RailGlassPalette =
-    rememberAnimatedRailGlassPalette(railLineFromCode(lineCode))
 
 /**
  * Multi-layer dark tinted glassmorphic card surface:
@@ -240,8 +269,9 @@ fun Modifier.railTransferGlassCard(
     )
 
 /**
- * Dark tinted glass modal bottom sheet surface with subtle top-left radial refraction
- * and a luminous top specular rim that fades smoothly down the side edges.
+ * High-density dark tinted glass modal bottom sheet surface (~94%-96% frosted opacity over #000000
+ * so underlying screen numerals never distractingly bleed through) with subtle top-left radial
+ * refraction and a luminous top specular rim.
  */
 fun Modifier.railGlassSheetSurface(
     palette: RailGlassPalette,
@@ -249,7 +279,15 @@ fun Modifier.railGlassSheetSurface(
     borderWidth: Dp = 1.25.dp,
 ): Modifier = this
     .clip(shape)
-    .background(color = palette.sheetContainerColor(), shape = shape)
+    .background(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                palette.glassBaseTop.copy(alpha = 0.94f),
+                palette.glassBaseBottom.copy(alpha = 0.96f),
+            ),
+        ),
+        shape = shape,
+    )
     .drawBehind {
         drawRect(
             brush = Brush.radialGradient(
@@ -264,8 +302,8 @@ fun Modifier.railGlassSheetSurface(
             width = borderWidth,
             brush = Brush.verticalGradient(
                 0.0f to palette.specularBorderStart,
-                0.12f to palette.specularBorderEnd,
-                0.30f to Color.Transparent,
+                0.14f to palette.specularBorderEnd,
+                0.34f to Color.Transparent,
             ),
         ),
         shape = shape,
@@ -319,8 +357,8 @@ fun Modifier.smokedDarkGlass(
     )
 
 /**
- * Dark smoked glassmorphic bottom sheet surface:
- * - Translucent dark vertical gradient (#E6181A20 -> #F2090A0D)
+ * Dark smoked glassmorphic bottom sheet surface (~94% frosted opacity):
+ * - Translucent dark vertical gradient (#EB181A20 -> #F5090A0D)
  * - Subtle top-left radial light refraction (#1AFFFFFF, radius 620f)
  * - 1.25.dp beveled specular glass rim (#66FFFFFF -> #1AFFFFFF)
  */
@@ -330,8 +368,8 @@ fun Modifier.smokedDarkGlassSheet(
 ): Modifier = smokedDarkGlass(
     shape = shape,
     isDisabled = false,
-    topColor = Color(0xE6181A20),
-    bottomColor = Color(0xF2090A0D),
+    topColor = Color(0xEB181A20),
+    bottomColor = Color(0xF5090A0D),
     borderStart = Color(0x66FFFFFF),
     borderEnd = Color(0x1AFFFFFF),
     borderWidth = borderWidth,

@@ -5,13 +5,12 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -30,12 +29,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -61,19 +57,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.trencheck.app.data.local.BeepCardEntity
-import com.trencheck.app.ui.components.MonochromeSheetCloseButton
-import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.components.filterPesoText
 import com.trencheck.app.ui.onboarding.parsePesoInputToCentavos
+import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
+import com.trencheck.app.ui.theme.smokedDarkGlass
+import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
-private val CardSheetInputFill = Color(0xFF0A0A0A)
-private val CardSheetPillFill = Color(0xFF161616)
+private val CardSheetDragHandleColor = Color(0x4DFFFFFF)
 private val QUICK_BALANCE_PESOS = listOf(50, 100, 200, 500)
 private val THRESHOLD_PRESETS_PESOS = listOf(15, 20, 30, 50)
 
@@ -121,23 +118,33 @@ fun AddEditCardSheet(
         onDismiss()
     }
 
-    val labelBorderColor by animateColorAsState(
-        targetValue = if (isLabelFocused) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+    val labelBorderStart by animateColorAsState(
+        targetValue = if (isLabelFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
         animationSpec = tween(160),
-        label = "card_label_border_color",
+        label = "card_label_border_start",
+    )
+    val labelBorderEnd by animateColorAsState(
+        targetValue = if (isLabelFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
+        animationSpec = tween(160),
+        label = "card_label_border_end",
     )
     val labelBorderWidth by animateDpAsState(
-        targetValue = if (isLabelFocused) 1.5.dp else 1.dp,
+        targetValue = if (isLabelFocused) 1.5.dp else 1.25.dp,
         animationSpec = tween(160),
         label = "card_label_border_width",
     )
-    val balanceBorderColor by animateColorAsState(
-        targetValue = if (isBalanceFocused) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+    val balanceBorderStart by animateColorAsState(
+        targetValue = if (isBalanceFocused) TrenCheckColors.PureWhite else Color(0x59FFFFFF),
         animationSpec = tween(160),
-        label = "card_balance_border_color",
+        label = "card_balance_border_start",
+    )
+    val balanceBorderEnd by animateColorAsState(
+        targetValue = if (isBalanceFocused) Color(0x80FFFFFF) else Color(0x1AFFFFFF),
+        animationSpec = tween(160),
+        label = "card_balance_border_end",
     )
     val balanceBorderWidth by animateDpAsState(
-        targetValue = if (isBalanceFocused) 1.5.dp else 1.dp,
+        targetValue = if (isBalanceFocused) 1.5.dp else 1.25.dp,
         animationSpec = tween(160),
         label = "card_balance_border_width",
     )
@@ -146,19 +153,36 @@ fun AddEditCardSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .imePadding()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
-            // Standardized Sheet Header
+            // Frosted white drag handle
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(CardSheetDragHandleColor),
+                )
+            }
+
+            // Glassmorphic Sheet Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,19 +197,38 @@ fun AddEditCardSheet(
                     color = TrenCheckColors.PureWhite,
                     modifier = Modifier.weight(1f),
                 )
-                MonochromeSheetCloseButton(onClick = onDismiss)
+                Box(
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .tactileClickable(role = Role.Button, onClick = onDismiss),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .smokedDarkGlass(shape = CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Close",
+                            tint = TrenCheckColors.PureWhite,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // 1. Card Label (CircleShape 48.dp pill input)
+            // 1. Card Label (CircleShape 48.dp smoked glass pill input)
             Text(
                 text = "CARD LABEL",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -193,9 +236,12 @@ fun AddEditCardSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .clip(CircleShape)
-                    .background(CardSheetInputFill)
-                    .border(labelBorderWidth, labelBorderColor, CircleShape)
+                    .smokedDarkGlass(
+                        shape = CircleShape,
+                        borderStart = labelBorderStart,
+                        borderEnd = labelBorderEnd,
+                        borderWidth = labelBorderWidth,
+                    )
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -209,7 +255,7 @@ fun AddEditCardSheet(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Normal,
                             fontSize = 14.sp,
-                            color = TrenCheckColors.InactiveNavContent,
+                            color = RailGlassColors.MicroLabelText,
                         )
                     }
                     BasicTextField(
@@ -236,19 +282,18 @@ fun AddEditCardSheet(
                             .tactileClickable(role = Role.Button) { label = "" },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Surface(
-                            modifier = Modifier.size(26.dp),
-                            shape = CircleShape,
-                            color = TrenCheckColors.SelectedCardSurface,
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = "Clear label",
-                                    tint = TrenCheckColors.SecondaryText,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear label",
+                                tint = RailGlassColors.SecondaryText,
+                                modifier = Modifier.size(14.dp),
+                            )
                         }
                     }
                 }
@@ -256,14 +301,14 @@ fun AddEditCardSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 2. Current Balance (₱) (CircleShape 50.dp currency input + 4 quick-set chips)
+            // 2. Current Balance (₱) (CircleShape 50.dp smoked glass currency input + 4 quick-set chips)
             Text(
                 text = "CURRENT BALANCE (₱)",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -271,9 +316,12 @@ fun AddEditCardSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
-                    .clip(CircleShape)
-                    .background(CardSheetInputFill)
-                    .border(balanceBorderWidth, balanceBorderColor, CircleShape)
+                    .smokedDarkGlass(
+                        shape = CircleShape,
+                        borderStart = balanceBorderStart,
+                        borderEnd = balanceBorderEnd,
+                        borderWidth = balanceBorderWidth,
+                    )
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -295,7 +343,7 @@ fun AddEditCardSheet(
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp,
-                            color = TrenCheckColors.InactiveNavContent,
+                            color = RailGlassColors.MicroLabelText,
                         )
                     }
                     BasicTextField(
@@ -333,18 +381,8 @@ fun AddEditCardSheet(
                 QUICK_BALANCE_PESOS.forEach { pesos ->
                     val targetCentavos = pesos * 100L
                     val isSelected = parsedBalance == targetCentavos
-                    val bg by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureWhite else CardSheetPillFill,
-                        animationSpec = tween(160),
-                        label = "quick_bal_bg_$pesos",
-                    )
-                    val border by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                        animationSpec = tween(160),
-                        label = "quick_bal_border_$pesos",
-                    )
                     val textColor by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                        targetValue = if (isSelected) TrenCheckColors.PureBlack else RailGlassColors.SecondaryText,
                         animationSpec = tween(160),
                         label = "quick_bal_text_$pesos",
                     )
@@ -352,9 +390,13 @@ fun AddEditCardSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(36.dp)
-                            .clip(CircleShape)
-                            .background(bg)
-                            .border(1.dp, border, CircleShape)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.frostedWhiteGlass(shape = CircleShape)
+                                } else {
+                                    Modifier.smokedDarkGlass(shape = CircleShape)
+                                },
+                            )
                             .tactileClickable(role = Role.Button) {
                                 balanceText = String.format(Locale.US, "%.2f", pesos.toDouble())
                                 errorText = null
@@ -376,14 +418,14 @@ fun AddEditCardSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 3. Low-Balance Alert (₱) — 4 quick-select CircleShape pills
+            // 3. Low-Balance Alert (₱) — 4 quick-select glass CircleShape pills
             Text(
                 text = "LOW-BALANCE ALERT (₱)",
                 fontFamily = UrbanistFontFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 11.sp,
                 letterSpacing = 0.8.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -394,18 +436,8 @@ fun AddEditCardSheet(
                 THRESHOLD_PRESETS_PESOS.forEach { pesos ->
                     val presetCentavos = pesos * 100L
                     val isSelected = selectedThresholdCentavos == presetCentavos
-                    val bg by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureWhite else CardSheetPillFill,
-                        animationSpec = tween(160),
-                        label = "threshold_bg_$pesos",
-                    )
-                    val border by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-                        animationSpec = tween(160),
-                        label = "threshold_border_$pesos",
-                    )
                     val textColor by animateColorAsState(
-                        targetValue = if (isSelected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
+                        targetValue = if (isSelected) TrenCheckColors.PureBlack else RailGlassColors.SecondaryText,
                         animationSpec = tween(160),
                         label = "threshold_text_$pesos",
                     )
@@ -413,9 +445,13 @@ fun AddEditCardSheet(
                         modifier = Modifier
                             .weight(1f)
                             .height(40.dp)
-                            .clip(CircleShape)
-                            .background(bg)
-                            .border(1.dp, border, CircleShape)
+                            .then(
+                                if (isSelected) {
+                                    Modifier.frostedWhiteGlass(shape = CircleShape)
+                                } else {
+                                    Modifier.smokedDarkGlass(shape = CircleShape)
+                                },
+                            )
                             .tactileClickable(role = Role.RadioButton) {
                                 selectedThresholdCentavos = presetCentavos
                             },
@@ -447,7 +483,7 @@ fun AddEditCardSheet(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // 4. Primary CTA: Full-width 50.dp CircleShape #FFFFFF Save Card button
+            // 4. Primary CTA: Full-width 50.dp CircleShape frosted white crystal glass Save Card button
             val saveInteraction = remember { MutableInteractionSource() }
             val savePressed by saveInteraction.collectIsPressedAsState()
             val saveScale by animateFloatAsState(
@@ -456,25 +492,26 @@ fun AddEditCardSheet(
                 label = "add_edit_card_save_scale",
             )
 
-            Button(
-                onClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    submit()
-                },
-                interactionSource = saveInteraction,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
                     .graphicsLayer {
                         scaleX = saveScale
                         scaleY = saveScale
-                    },
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = TrenCheckColors.PureWhite,
-                    contentColor = TrenCheckColors.PureBlack,
-                ),
-                contentPadding = PaddingValues(horizontal = 20.dp),
+                    }
+                    .frostedWhiteGlass(shape = CircleShape)
+                    .clickable(
+                        interactionSource = saveInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            submit()
+                        },
+                    )
+                    .padding(horizontal = 20.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "Save Card",
@@ -482,6 +519,7 @@ fun AddEditCardSheet(
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     letterSpacing = 0.2.sp,
+                    color = TrenCheckColors.PureBlack,
                 )
             }
         }

@@ -39,19 +39,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -87,8 +85,6 @@ import com.trencheck.app.data.update.ApkDownloadState
 import com.trencheck.app.data.update.ApkUpdateDownloader
 import com.trencheck.app.data.update.ReleaseInfo
 import com.trencheck.app.ui.components.MonochromePrimaryButton
-import com.trencheck.app.ui.components.MonochromeSheetCloseButton
-import com.trencheck.app.ui.components.MonochromeSheetDragHandle
 import com.trencheck.app.ui.components.MonochromeTag
 import com.trencheck.app.ui.components.SlidingPillSegmentedControl
 import com.trencheck.app.ui.components.SlidingSegmentOption
@@ -96,9 +92,13 @@ import com.trencheck.app.ui.components.StationPickerModalSheet
 import com.trencheck.app.ui.components.TrainLineIcon
 import com.trencheck.app.ui.components.TrenCheckBottomSheetShape
 import com.trencheck.app.ui.ride.SyncBalanceSheet
+import com.trencheck.app.ui.theme.RailGlassColors
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.UrbanistFontFamily
+import com.trencheck.app.ui.theme.frostedWhiteGlass
+import com.trencheck.app.ui.theme.smokedDarkGlass
+import com.trencheck.app.ui.theme.smokedDarkGlassSheet
 import com.trencheck.app.ui.theme.tactileClickable
 import java.io.File
 import java.text.SimpleDateFormat
@@ -106,10 +106,11 @@ import java.util.Date
 import java.util.Locale
 
 private val CardsPrimaryCardShape = RoundedCornerShape(20.dp)
-private val CardsSecondaryCardShape = RoundedCornerShape(18.dp)
-private val ActiveBeepCardSurface = Color(0xFF141414)
-private val DeepTrackSurface = Color(0xFF0A0A0A)
-private val PillActionBorder = Color(0xFF383838)
+private val CardsTripLogCardShape = RoundedCornerShape(16.dp)
+private val CardsTripLogFill = Color(0x80121419)
+private val CardsTripLogBorder = Color(0x24FFFFFF)
+private val CardsTripBadgeBacking = Color(0xFF121419)
+private val CardsSheetDragHandle = Color(0x4DFFFFFF)
 
 @Composable
 fun CardsScreen(
@@ -247,32 +248,29 @@ fun CardsScreen(
                             .tactileClickable(role = Role.Button) { showAddCardSheet = true },
                         contentAlignment = Alignment.CenterEnd,
                     ) {
-                        Surface(
-                            modifier = Modifier.height(36.dp),
-                            shape = CircleShape,
-                            color = TrenCheckColors.PureWhite,
+                        Row(
+                            modifier = Modifier
+                                .height(38.dp)
+                                .frostedWhiteGlass(shape = CircleShape)
+                                .padding(horizontal = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Add,
-                                    contentDescription = null,
-                                    tint = TrenCheckColors.PureBlack,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = "Add Card",
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = TrenCheckColors.PureBlack,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                tint = TrenCheckColors.PureBlack,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = "Add Card",
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                color = TrenCheckColors.PureBlack,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
                         }
                     }
                 }
@@ -288,9 +286,7 @@ fun CardsScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(CardsPrimaryCardShape)
-                            .background(TrenCheckColors.CardSurface)
-                            .border(1.dp, TrenCheckColors.HairlineBorder, CardsPrimaryCardShape)
+                            .smokedDarkGlass(shape = CardsPrimaryCardShape)
                             .padding(16.dp),
                     ) {
                         Text(
@@ -307,7 +303,7 @@ fun CardsScreen(
                             fontWeight = FontWeight.Normal,
                             fontSize = 12.sp,
                             lineHeight = 16.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                         )
                     }
                 }
@@ -353,7 +349,7 @@ fun CardsScreen(
                 )
             }
 
-            // 5. RECENT TRIP LOGS Section
+            // 5. RECENT TRIP LOGS Section (Divider-Free Translucent Glass Cards)
             item(key = "section_recent_trips") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionMicroHeader(text = "RECENT TRIP LOGS (${uiState.recentTrips.size})")
@@ -362,9 +358,7 @@ fun CardsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(CardsSecondaryCardShape)
-                                .background(TrenCheckColors.CardSurface)
-                                .border(1.dp, TrenCheckColors.HairlineBorder, CardsSecondaryCardShape)
+                                .smokedDarkGlass(shape = CardsPrimaryCardShape)
                                 .padding(14.dp),
                         ) {
                             Text(
@@ -380,26 +374,16 @@ fun CardsScreen(
                                 fontFamily = UrbanistFontFamily,
                                 fontWeight = FontWeight.Normal,
                                 fontSize = 12.sp,
-                                color = TrenCheckColors.SecondaryText,
+                                color = RailGlassColors.SecondaryText,
                             )
                         }
                     } else {
                         Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(CardsSecondaryCardShape)
-                                .background(TrenCheckColors.CardSurface)
-                                .border(1.dp, TrenCheckColors.HairlineBorder, CardsSecondaryCardShape)
-                                .padding(horizontal = 14.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            uiState.recentTrips.forEachIndexed { index, trip ->
+                            uiState.recentTrips.forEach { trip ->
                                 CardsTripLogRow(trip = trip)
-                                if (index < uiState.recentTrips.lastIndex) {
-                                    HorizontalDivider(
-                                        thickness = 1.dp,
-                                        color = TrenCheckColors.SubtleDivider,
-                                    )
-                                }
                             }
                         }
                     }
@@ -572,24 +556,31 @@ private fun BeepCardItem(
         1.0f
     }
 
-    val surfaceColor = if (isActive) ActiveBeepCardSurface else TrenCheckColors.CardSurface
-    val borderWidth = if (isActive || isLowBalance) 1.5.dp else 1.dp
-    val borderColor = when {
+    val borderWidth = if (isActive || isLowBalance) 1.5.dp else 1.25.dp
+    val borderStart = when {
         isLowBalance -> TrenCheckColors.PureWhite.copy(alpha = lowBalancePulseAlpha)
-        isActive -> TrenCheckColors.PureWhite
-        else -> TrenCheckColors.HairlineBorder
+        isActive -> Color(0xB3FFFFFF)
+        else -> Color(0x59FFFFFF)
+    }
+    val borderEnd = when {
+        isLowBalance -> TrenCheckColors.PureWhite.copy(alpha = lowBalancePulseAlpha * 0.55f)
+        isActive -> Color(0x40FFFFFF)
+        else -> Color(0x1AFFFFFF)
     }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(CardsPrimaryCardShape)
-            .background(surfaceColor)
-            .border(borderWidth, borderColor, CardsPrimaryCardShape)
+            .smokedDarkGlass(
+                shape = CardsPrimaryCardShape,
+                borderStart = borderStart,
+                borderEnd = borderEnd,
+                borderWidth = borderWidth,
+            )
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSetActive)
             .padding(16.dp),
     ) {
-        // Top Card Row: Label + status pill on left; Edit + Delete circular buttons on right
+        // Top Card Row: Label + glass status pill on left; Edit + Delete glass circular buttons on right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -613,9 +604,11 @@ private fun BeepCardItem(
                 )
 
                 if (isActive) {
-                    Surface(
-                        shape = CircleShape,
-                        color = TrenCheckColors.PureWhite,
+                    Box(
+                        modifier = Modifier
+                            .frostedWhiteGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "ACTIVE",
@@ -626,24 +619,23 @@ private fun BeepCardItem(
                             color = TrenCheckColors.PureBlack,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                         )
                     }
                 } else {
-                    Surface(
-                        shape = CircleShape,
-                        color = TrenCheckColors.SelectedCardSurface,
-                        border = BorderStroke(1.dp, PillActionBorder),
+                    Box(
+                        modifier = Modifier
+                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp)
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
                             text = "Set Active",
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
-                            color = TrenCheckColors.SecondaryText,
+                            color = RailGlassColors.SecondaryText,
                             maxLines = 1,
                             softWrap = false,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
                         )
                     }
                 }
@@ -659,20 +651,18 @@ private fun BeepCardItem(
                         .tactileClickable(role = Role.Button, onClick = onEdit),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        modifier = Modifier.size(36.dp),
-                        shape = CircleShape,
-                        color = TrenCheckColors.SelectedCardSurface,
-                        border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = "Edit card",
-                                tint = TrenCheckColors.PureWhite,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = "Edit card",
+                            tint = TrenCheckColors.PureWhite,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
 
@@ -682,20 +672,18 @@ private fun BeepCardItem(
                         .tactileClickable(role = Role.Button, onClick = onDelete),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Surface(
-                        modifier = Modifier.size(36.dp),
-                        shape = CircleShape,
-                        color = TrenCheckColors.SelectedCardSurface,
-                        border = BorderStroke(1.dp, TrenCheckColors.HairlineBorder),
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .smokedDarkGlass(shape = CircleShape, borderWidth = 1.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.DeleteOutline,
-                                contentDescription = "Delete card",
-                                tint = TrenCheckColors.SecondaryText,
-                                modifier = Modifier.size(16.dp),
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = "Delete card",
+                            tint = RailGlassColors.SecondaryText,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
             }
@@ -703,7 +691,7 @@ private fun BeepCardItem(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Bottom Card Row: Rolling 30.sp balance + alert line on left; Reload / Sync pill on right
+        // Bottom Card Row: Rolling 30.sp balance + alert line on left; glass Reload / Sync pill on right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -736,7 +724,7 @@ private fun BeepCardItem(
                     fontWeight = if (isLowBalance) FontWeight.Medium else FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = if (isLowBalance) TrenCheckColors.PureWhite else TrenCheckColors.SecondaryText,
+                    color = if (isLowBalance) TrenCheckColors.PureWhite else RailGlassColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -750,33 +738,29 @@ private fun BeepCardItem(
                     .tactileClickable(role = Role.Button, onClick = onReloadOrSync),
                 contentAlignment = Alignment.BottomEnd,
             ) {
-                Surface(
-                    modifier = Modifier.height(40.dp),
-                    shape = CircleShape,
-                    color = TrenCheckColors.SelectedCardSurface,
-                    border = BorderStroke(1.dp, PillActionBorder),
+                Row(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .smokedDarkGlass(shape = CircleShape)
+                        .padding(horizontal = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 13.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Sync,
-                            contentDescription = null,
-                            tint = TrenCheckColors.PureWhite,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Text(
-                            text = "Reload / Sync",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 12.sp,
-                            color = TrenCheckColors.PureWhite,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Sync,
+                        contentDescription = null,
+                        tint = TrenCheckColors.PureWhite,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Reload / Sync",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 12.sp,
+                        color = TrenCheckColors.PureWhite,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
@@ -808,9 +792,7 @@ private fun UnifiedCommuterSettingsCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(CardsPrimaryCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, CardsPrimaryCardShape)
+            .smokedDarkGlass(shape = CardsPrimaryCardShape)
             .padding(14.dp),
     ) {
         // Row 1: Commuter Profile
@@ -825,7 +807,7 @@ private fun UnifiedCommuterSettingsCard(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 10.sp,
                 letterSpacing = 0.6.sp,
-                color = TrenCheckColors.InactiveNavContent,
+                color = RailGlassColors.MicroLabelText,
             )
             Text(
                 text = if (commuterType == CommuterType.DISCOUNTED) "50% OFF" else "100% RATE",
@@ -847,7 +829,10 @@ private fun UnifiedCommuterSettingsCard(
             },
             modifier = Modifier.fillMaxWidth(),
             height = 40.dp,
-            trackColor = DeepTrackSurface,
+            selectedTextColor = TrenCheckColors.PureBlack,
+            unselectedTextColor = RailGlassColors.SecondaryText,
+            useSmokedDarkGlassTrack = true,
+            useFrostedWhiteThumb = true,
             cellSpacing = 6.dp,
             fontSizeSp = 12,
         )
@@ -864,14 +849,12 @@ private fun UnifiedCommuterSettingsCard(
             fontWeight = FontWeight.Normal,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            color = TrenCheckColors.SecondaryText,
+            color = RailGlassColors.SecondaryText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
         // Row 2: Default Ticket Mode
         Text(
@@ -880,7 +863,7 @@ private fun UnifiedCommuterSettingsCard(
             fontWeight = FontWeight.SemiBold,
             fontSize = 10.sp,
             letterSpacing = 0.6.sp,
-            color = TrenCheckColors.InactiveNavContent,
+            color = RailGlassColors.MicroLabelText,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -892,63 +875,66 @@ private fun UnifiedCommuterSettingsCard(
                 onSelectDefaultTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
             },
             modifier = Modifier.fillMaxWidth(),
-            height = 38.dp,
-            trackColor = DeepTrackSurface,
+            height = 40.dp,
+            selectedTextColor = TrenCheckColors.PureBlack,
+            unselectedTextColor = RailGlassColors.SecondaryText,
+            useSmokedDarkGlassTrack = true,
+            useFrostedWhiteThumb = true,
             cellSpacing = 6.dp,
             fontSizeSp = 12,
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.SubtleDivider)
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // Row 3: Home Station
+        // Row 3: Home Station Selector Glass Pill
+        Text(
+            text = "HOME STATION",
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.sp,
+            letterSpacing = 0.6.sp,
+            color = RailGlassColors.MicroLabelText,
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .defaultMinSize(minHeight = 46.dp)
+                .smokedDarkGlass(shape = CircleShape)
                 .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onPickHomeStation)
-                .padding(vertical = 2.dp),
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "HOME STATION",
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    letterSpacing = 0.6.sp,
-                    color = TrenCheckColors.InactiveNavContent,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                if (homeStation != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        TrainLineIcon(lineCode = homeStation.lineCode, size = 20.dp)
-                        Text(
-                            text = homeStation.name,
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 15.sp,
-                            lineHeight = 19.sp,
-                            color = TrenCheckColors.PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                } else {
+            if (homeStation != null) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TrainLineIcon(lineCode = homeStation.lineCode, size = 22.dp)
                     Text(
-                        text = "Not set",
+                        text = homeStation.name,
                         fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Medium,
+                        fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
                         lineHeight = 19.sp,
-                        color = TrenCheckColors.SecondaryText,
+                        color = TrenCheckColors.PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
+            } else {
+                Text(
+                    text = "Not set",
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 15.sp,
+                    lineHeight = 19.sp,
+                    color = RailGlassColors.SecondaryText,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -993,9 +979,7 @@ private fun CompactAppUpdateRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(CardsSecondaryCardShape)
-            .background(TrenCheckColors.CardSurface)
-            .border(1.dp, TrenCheckColors.HairlineBorder, CardsSecondaryCardShape)
+            .smokedDarkGlass(shape = CardsPrimaryCardShape)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
@@ -1018,7 +1002,7 @@ private fun CompactAppUpdateRow(
                 fontWeight = FontWeight.Normal,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
-                color = TrenCheckColors.SecondaryText,
+                color = RailGlassColors.SecondaryText,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1041,33 +1025,30 @@ private fun CompactAppUpdateRow(
                 },
             contentAlignment = Alignment.CenterEnd,
         ) {
-            Surface(
-                modifier = Modifier.height(36.dp),
-                shape = CircleShape,
-                color = TrenCheckColors.PureWhite,
+            Box(
+                modifier = Modifier
+                    .height(38.dp)
+                    .frostedWhiteGlass(shape = CircleShape)
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier.padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (updateState.isChecking) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = TrenCheckColors.PureBlack,
-                            trackColor = TrenCheckColors.HairlineBorder,
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Text(
-                            text = if (hasAvailableRelease) "View Update" else "Check for Update",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = TrenCheckColors.PureBlack,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                if (updateState.isChecking) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = TrenCheckColors.PureBlack,
+                        trackColor = TrenCheckColors.HairlineBorder,
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Text(
+                        text = if (hasAvailableRelease) "View Update" else "Check for Update",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = TrenCheckColors.PureBlack,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
             }
         }
@@ -1085,39 +1066,42 @@ private fun CardsTripLogRow(trip: TripLogEntity) {
     val formattedTimestamp = remember(trip.loggedAtEpochMillis) {
         SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(trip.loggedAtEpochMillis))
     }
-    val modeLabel = if (trip.ticketMode == TicketMode.BEEP_CARD.name) "Beep" else "SJT"
+    val modeLabel = if (trip.ticketMode == TicketMode.BEEP_CARD.name) "Beep Card" else "SJT"
     val commuterLabel = if (trip.commuterType == CommuterType.DISCOUNTED.name) "50% Disc" else "Regular"
     val formattedFare = BeepCardEntity.formatPesoFromCentavos(trip.fareCentavos)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
+            .clip(CardsTripLogCardShape)
+            .background(CardsTripLogFill)
+            .border(1.dp, CardsTripLogBorder, CardsTripLogCardShape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (destinationLine != null) {
-            Box(modifier = Modifier.size(width = 30.dp, height = 28.dp)) {
+            Box(modifier = Modifier.size(width = 32.dp, height = 30.dp)) {
                 TrainLineIcon(
                     lineCode = originLine,
-                    size = 20.dp,
+                    size = 22.dp,
                     modifier = Modifier.align(Alignment.TopStart),
                 )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .clip(CircleShape)
-                        .background(TrenCheckColors.CardSurface)
-                        .border(1.dp, TrenCheckColors.CardSurface, CircleShape),
+                        .background(CardsTripBadgeBacking)
+                        .border(1.dp, CardsTripBadgeBacking, CircleShape),
                 ) {
-                    TrainLineIcon(lineCode = destinationLine, size = 20.dp)
+                    TrainLineIcon(lineCode = destinationLine, size = 22.dp)
                 }
             }
         } else {
             Box(
-                modifier = Modifier.width(30.dp),
+                modifier = Modifier.width(32.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                TrainLineIcon(lineCode = originLine, size = 24.dp)
+                TrainLineIcon(lineCode = originLine, size = 26.dp)
             }
         }
 
@@ -1179,15 +1163,31 @@ private fun UpdatePromptModalSheet(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = Color.Transparent,
         contentColor = TrenCheckColors.PureWhite,
-        dragHandle = { MonochromeSheetDragHandle() },
+        dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(CardsSheetDragHandle),
+                )
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1203,7 +1203,26 @@ private fun UpdatePromptModalSheet(
                     modifier = Modifier.weight(1f),
                 )
                 if (!isDownloading) {
-                    MonochromeSheetCloseButton(onClick = onDismiss)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            .tactileClickable(role = Role.Button, onClick = onDismiss),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .smokedDarkGlass(shape = CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Close",
+                                tint = TrenCheckColors.PureWhite,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1218,15 +1237,13 @@ private fun UpdatePromptModalSheet(
                     Text(
                         text = ApkUpdateDownloader.formatBytesToMb(bytes),
                         style = MaterialTheme.typography.labelMedium,
-                        color = TrenCheckColors.SecondaryText,
+                        color = RailGlassColors.SecondaryText,
                     )
                 }
             }
 
             if (!release.releaseNotes.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(14.dp))
-                HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
-                Spacer(modifier = Modifier.height(10.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1236,14 +1253,12 @@ private fun UpdatePromptModalSheet(
                     Text(
                         text = release.releaseNotes,
                         style = MaterialTheme.typography.bodySmall,
-                        color = TrenCheckColors.SecondaryText,
+                        color = RailGlassColors.SecondaryText,
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider(thickness = 1.dp, color = TrenCheckColors.HairlineBorder)
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             when (downloadState) {
                 is ApkDownloadState.Downloading -> {
@@ -1388,19 +1403,19 @@ private fun UpdateSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(50.dp),
-        shape = CircleShape,
-        border = BorderStroke(1.dp, TrenCheckColors.PureWhite),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = TrenCheckColors.PureBlack,
-            contentColor = TrenCheckColors.PureWhite,
-        ),
+    Box(
+        modifier = modifier
+            .height(50.dp)
+            .smokedDarkGlass(shape = CircleShape)
+            .tactileClickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp,
+            color = TrenCheckColors.PureWhite,
         )
     }
 }

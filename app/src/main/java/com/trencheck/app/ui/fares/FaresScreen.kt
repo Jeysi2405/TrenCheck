@@ -385,7 +385,6 @@ fun FaresScreen(
                 showOriginPickerSheet = false
             },
             onDismiss = { showOriginPickerSheet = false },
-            useSmokedDarkGlass = true,
         )
     }
 }
