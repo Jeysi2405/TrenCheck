@@ -52,13 +52,13 @@ fun OnboardingWelcomeStep(
         ) {
             TrenSitLogo(
                 size = 88.dp,
-                contentDescriptionText = "TrenSit logo",
+                contentDescriptionText = "Trensit logo",
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Welcome to TrenSit",
+                text = "Welcome to Trensit",
                 style = MaterialTheme.typography.displaySmall,
                 color = TrenCheckColors.PureWhite,
             )

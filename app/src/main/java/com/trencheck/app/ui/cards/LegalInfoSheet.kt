@@ -62,7 +62,7 @@ private fun sectionsFor(type: LegalDocumentType): List<LegalSection> = when (typ
     LegalDocumentType.TERMS -> listOf(
         LegalSection(
             heading = "Commuter Reference Tool",
-            body = "TrenSit provides offline fare calculations, gate entrances, and transfer guides for LRT-1, LRT-2, and MRT-3 in Metro Manila.",
+            body = "Trensit provides offline fare calculations, gate entrances, and transfer guides for LRT-1, LRT-2, and MRT-3 in Metro Manila.",
         ),
         LegalSection(
             heading = "Fare & Gate Accuracy",
@@ -77,7 +77,7 @@ private fun sectionsFor(type: LegalDocumentType): List<LegalSection> = when (typ
     LegalDocumentType.PRIVACY -> listOf(
         LegalSection(
             heading = "100% Local Data Storage",
-            body = "Beep card labels, balances, trip logs, and home station preferences are stored strictly on-device via Room and Jetpack DataStore. TrenSit operates no backend user accounts and uploads zero personal or trip data.",
+            body = "Beep card labels, balances, trip logs, and home station preferences are stored strictly on-device via Room and Jetpack DataStore. Trensit operates no backend user accounts and uploads zero personal or trip data.",
         ),
         LegalSection(
             heading = "On-Device Location Usage",
@@ -92,11 +92,11 @@ private fun sectionsFor(type: LegalDocumentType): List<LegalSection> = when (typ
     LegalDocumentType.COPYRIGHT -> listOf(
         LegalSection(
             heading = "Copyright Notice",
-            body = "© 2026 TrenSit · Jeysi2405. All rights reserved.",
+            body = "© 2026 Trensit · Jeysi2405. All rights reserved.",
         ),
         LegalSection(
             heading = "Non-Affiliation Notice",
-            body = "TrenSit is an independent commuter utility and is not affiliated with, endorsed by, or officially connected to Light Rail Manila Corporation (LRMC), Light Rail Transit Authority (LRTA), Department of Transportation (DOTr), Metro Rail Transit Corporation (MRTC), or AF Payments Inc. (beep™). All transit agency logos and names belong to their respective owners and are used solely for commuter identification.",
+            body = "Trensit is an independent commuter utility and is not affiliated with, endorsed by, or officially connected to Light Rail Manila Corporation (LRMC), Light Rail Transit Authority (LRTA), Department of Transportation (DOTr), Metro Rail Transit Corporation (MRTC), or AF Payments Inc. (beep™). All transit agency logos and names belong to their respective owners and are used solely for commuter identification.",
         ),
     )
 }

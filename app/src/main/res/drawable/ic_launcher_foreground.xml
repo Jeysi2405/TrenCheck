@@ -1,248 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Soft 3D elevation shadow beneath the dark glass tile -->
-    <path android:pathData="M43,27 L65,27 A19,19 0 0 1 84,46 L84,68 A19,19 0 0 1 65,87 L43,87 A19,19 0 0 1 24,68 L24,46 A19,19 0 0 1 43,27 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="57"
-                android:gradientRadius="35"
-                android:type="radial">
-                <item
-                    android:color="#80000000"
-                    android:offset="0.65" />
-                <item
-                    android:color="#00000000"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- 3D Dark Smoked Glass Tile: 58dp x 58dp centered at (54,54), cornerRadius = 18dp -->
-    <path android:pathData="M43,25 L65,25 A18,18 0 0 1 83,43 L83,65 A18,18 0 0 1 65,83 L43,83 A18,18 0 0 1 25,65 L25,43 A18,18 0 0 1 43,25 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="83"
-                android:endY="83"
-                android:startX="25"
-                android:startY="25"
-                android:type="linear">
-                <item
-                    android:color="#FA181C24"
-                    android:offset="0.0" />
-                <item
-                    android:color="#F710131A"
-                    android:offset="0.5" />
-                <item
-                    android:color="#FC090B10"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Subtle top-left inner glass refraction sheen -->
-    <path android:pathData="M43,25.6 L65,25.6 A17.4,17.4 0 0 1 82.4,43 L82.4,50 C70,45 48,47 25.6,55 L25.6,43 A17.4,17.4 0 0 1 43,25.6 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="64"
-                android:endY="58"
-                android:startX="26"
-                android:startY="25"
-                android:type="linear">
-                <item
-                    android:color="#1FFFFFFF"
-                    android:offset="0.0" />
-                <item
-                    android:color="#08FFFFFF"
-                    android:offset="0.55" />
-                <item
-                    android:color="#00FFFFFF"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Crisp 1.2dp diagonal specular glass rim (#FFFFFF 40% top-left -> 10% bottom-right) -->
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M43,25.6 L65,25.6 A17.4,17.4 0 0 1 82.4,43 L82.4,65 A17.4,17.4 0 0 1 65,82.4 L43,82.4 A17.4,17.4 0 0 1 25.6,65 L25.6,43 A17.4,17.4 0 0 1 43,25.6 Z"
-        android:strokeWidth="1.2">
-        <aapt:attr name="android:strokeColor">
-            <gradient
-                android:endX="82.4"
-                android:endY="82.4"
-                android:startX="25.6"
-                android:startY="25.6"
-                android:type="linear">
-                <item
-                    android:color="#66FFFFFF"
-                    android:offset="0.0" />
-                <item
-                    android:color="#2EFFFFFF"
-                    android:offset="0.45" />
-                <item
-                    android:color="#1AFFFFFF"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Minimalist White Train + Commuter Seat Silhouette (Tren + Sit) -->
-    <!-- Upper metro train cab / ergonomic backrest shell -->
+    <!-- Pure flat 2D geometric modern front-facing metro train cab -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M47,32 L61,32 A6.5,6.5 0 0 1 67.5,38.5 L67.5,49.5 A3,3 0 0 1 64.5,52.5 L43.5,52.5 A3,3 0 0 1 40.5,49.5 L40.5,38.5 A6.5,6.5 0 0 1 47,32 Z" />
+        android:pathData="M35.40,34.86 A9.50,9.50 0 0 1 44.88,26.00 L63.12,26.00 A9.50,9.50 0 0 1 72.60,34.86 L74.35,60.98 A6.20,6.20 0 0 1 68.17,67.60 L39.83,67.60 A6.20,6.20 0 0 1 33.65,60.98 Z" />
 
-    <!-- Subtle inner windshield / ergonomic headrest cutout -->
+    <!-- Unified recessed dark front visor & lower headlight fascia -->
     <path
-        android:fillColor="#11151E"
-        android:pathData="M47.2,36.8 L60.8,36.8 A2.6,2.6 0 0 1 63.4,39.4 L63.4,44.4 A2.2,2.2 0 0 1 61.2,46.6 L46.8,46.6 A2.2,2.2 0 0 1 44.6,44.4 L44.6,39.4 A2.6,2.6 0 0 1 47.2,36.8 Z" />
+        android:fillColor="#05070A"
+        android:pathData="M38.98,36.25 A6.20,6.20 0 0 1 45.17,30.50 L62.83,30.50 A6.20,6.20 0 0 1 69.02,36.25 L70.42,55.54 A3.60,3.60 0 0 1 66.83,59.40 L41.17,59.40 A3.60,3.60 0 0 1 37.58,55.54 Z" />
 
-    <!-- Subtle #E2E8F0 headrest / windshield upper reflection bar inside cutout -->
+    <!-- Upper panoramic windshield (flat slate-navy) -->
     <path
-        android:fillColor="#E2E8F0"
-        android:fillAlpha="0.32"
-        android:pathData="M48,38.2 L60,38.2 A1.2,1.2 0 0 1 60,40.6 L48,40.6 A1.2,1.2 0 0 1 48,38.2 Z" />
+        android:fillColor="#162032"
+        android:pathData="M38.98,36.25 A6.20,6.20 0 0 1 45.17,30.50 L62.83,30.50 A6.20,6.20 0 0 1 69.02,36.25 L69.89,48.30 L38.11,48.30 Z" />
 
-    <!-- Top cab route / headrest indicator notch -->
+    <!-- Three flat tri-color headlight dots: LRT-1 Blue, LRT-2 Orange, MRT-3 Crimson -->
     <path
-        android:fillColor="#0D1017"
-        android:fillAlpha="0.55"
-        android:pathData="M50.5,33.7 L57.5,33.7 A0.9,0.9 0 0 1 57.5,35.5 L50.5,35.5 A0.9,0.9 0 0 1 50.5,33.7 Z" />
-
-    <!-- Dual crisp train headlights embedded in lower cab apron -->
+        android:fillColor="#3B82F6"
+        android:pathData="M41.15,53.85 A2.85,2.85 0 1 0 46.85,53.85 A2.85,2.85 0 1 0 41.15,53.85 Z" />
     <path
-        android:fillColor="#0D1017"
-        android:pathData="M44.5,48.6 L48.8,48.6 A1.1,1.1 0 0 1 48.8,50.8 L44.5,50.8 A1.1,1.1 0 0 1 44.5,48.6 Z" />
+        android:fillColor="#F97316"
+        android:pathData="M51.15,53.85 A2.85,2.85 0 1 0 56.85,53.85 A2.85,2.85 0 1 0 51.15,53.85 Z" />
     <path
-        android:fillColor="#0D1017"
-        android:pathData="M59.2,48.6 L63.5,48.6 A1.1,1.1 0 0 1 63.5,50.8 L59.2,50.8 A1.1,1.1 0 0 1 59.2,48.6 Z" />
+        android:fillColor="#F43F5E"
+        android:pathData="M61.15,53.85 A2.85,2.85 0 1 0 66.85,53.85 A2.85,2.85 0 1 0 61.15,53.85 Z" />
 
-    <!-- Ergonomic Commuter Seat Cushion & Side Armrests cradling the cab base -->
+    <!-- Lower apron center coupler slot -->
     <path
-        android:fillColor="#E2E8F0"
-        android:pathData="M37.8,45.5 A1.6,1.6 0 0 1 39.4,47.1 L39.4,52.6 A2,2 0 0 0 41.4,54.6 L66.6,54.6 A2,2 0 0 0 68.6,52.6 L68.6,47.1 A1.6,1.6 0 0 1 71.8,47.1 L71.8,53.2 A4.8,4.8 0 0 1 67,58 L41,58 A4.8,4.8 0 0 1 36.2,53.2 L36.2,47.1 A1.6,1.6 0 0 1 37.8,45.5 Z" />
+        android:fillColor="#2E2E2E"
+        android:pathData="M48.80,62.20 L59.20,62.20 A1.30,1.30 0 0 1 60.50,63.50 L60.50,63.50 A1.30,1.30 0 0 1 59.20,64.80 L48.80,64.80 A1.30,1.30 0 0 1 47.50,63.50 L47.50,63.50 A1.30,1.30 0 0 1 48.80,62.20 Z" />
 
-    <!-- Subtle tri-color ambient underglow beneath the rail tracks -->
-    <path android:pathData="M33,60.5 L75,60.5 A3,3 0 0 1 75,66.5 L33,66.5 A3,3 0 0 1 33,60.5 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="63.5"
-                android:gradientRadius="22"
-                android:type="radial">
-                <item
-                    android:color="#403B82F6"
-                    android:offset="0.0" />
-                <item
-                    android:color="#003B82F6"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M30,65.7 L78,65.7 A3,3 0 0 1 78,71.7 L30,71.7 A3,3 0 0 1 30,65.7 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="68.7"
-                android:gradientRadius="24"
-                android:type="radial">
-                <item
-                    android:color="#40F97316"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00F97316"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M28,70.9 L80,70.9 A3,3 0 0 1 80,76.9 L28,76.9 A3,3 0 0 1 28,70.9 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:centerX="54"
-                android:centerY="73.9"
-                android:gradientRadius="26"
-                android:type="radial">
-                <item
-                    android:color="#40F43F5E"
-                    android:offset="0.0" />
-                <item
-                    android:color="#00F43F5E"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Minimalist perspective rail tracks underneath -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42.40,70.00 L45.40,70.00 L40.20,81.80 L36.80,81.80 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62.60,70.00 L65.60,70.00 L71.20,81.80 L67.80,81.80 Z" />
 
-    <!-- Track 1 (Top): LRT-1 Cobalt Blue (#3B82F6 core, #60A5FA sheen, #1D4ED8 edge) -->
-    <path android:pathData="M38.6,61.9 L69.4,61.9 A1.6,1.6 0 0 1 69.4,65.1 L38.6,65.1 A1.6,1.6 0 0 1 38.6,61.9 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="71"
-                android:endY="65.1"
-                android:startX="37"
-                android:startY="61.9"
-                android:type="linear">
-                <item
-                    android:color="#60A5FA"
-                    android:offset="0.0" />
-                <item
-                    android:color="#3B82F6"
-                    android:offset="0.55" />
-                <item
-                    android:color="#1D4ED8"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Track 2 (Middle): LRT-2 Amber Orange (#F97316 core, #FB923C sheen, #EA580C edge) -->
-    <path android:pathData="M36.1,67.1 L71.9,67.1 A1.6,1.6 0 0 1 71.9,70.3 L36.1,70.3 A1.6,1.6 0 0 1 36.1,67.1 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="73.5"
-                android:endY="70.3"
-                android:startX="34.5"
-                android:startY="67.1"
-                android:type="linear">
-                <item
-                    android:color="#FB923C"
-                    android:offset="0.0" />
-                <item
-                    android:color="#F97316"
-                    android:offset="0.55" />
-                <item
-                    android:color="#EA580C"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
-
-    <!-- Track 3 (Bottom): MRT-3 DOTr Crimson-Ruby (#F43F5E core, #FB7185 sheen, #E11D48 edge) -->
-    <path android:pathData="M33.6,72.3 L74.4,72.3 A1.6,1.6 0 0 1 74.4,75.5 L33.6,75.5 A1.6,1.6 0 0 1 33.6,72.3 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:endX="76"
-                android:endY="75.5"
-                android:startX="32"
-                android:startY="72.3"
-                android:type="linear">
-                <item
-                    android:color="#FB7185"
-                    android:offset="0.0" />
-                <item
-                    android:color="#F43F5E"
-                    android:offset="0.55" />
-                <item
-                    android:color="#E11D48"
-                    android:offset="1.0" />
-            </gradient>
-        </aapt:attr>
-    </path>
+    <!-- Two flat horizontal rail sleepers / ties -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.20,72.80 L68.80,72.80 A0.80,0.80 0 0 1 69.60,73.60 L69.60,74.20 A0.80,0.80 0 0 1 68.80,75.00 L39.20,75.00 A0.80,0.80 0 0 1 38.40,74.20 L38.40,73.60 A0.80,0.80 0 0 1 39.20,72.80 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M36.60,77.50 L71.40,77.50 A0.80,0.80 0 0 1 72.20,78.30 L72.20,79.10 A0.80,0.80 0 0 1 71.40,79.90 L36.60,79.90 A0.80,0.80 0 0 1 35.80,79.10 L35.80,78.30 A0.80,0.80 0 0 1 36.60,77.50 Z" />
 
 </vector>

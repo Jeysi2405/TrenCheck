@@ -228,9 +228,9 @@ fun RideScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        TrenSitLogo(size = 28.dp, contentDescriptionText = "TrenSit")
+                        TrenSitLogo(size = 28.dp, contentDescriptionText = "Trensit")
                         Text(
-                            text = "TrenSit",
+                            text = "Trensit",
                             fontFamily = UrbanistFontFamily,
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp,
