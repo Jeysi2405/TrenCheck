@@ -126,7 +126,7 @@ fun TrenCheckFloatingNavBar(
                 .height(66.dp)
                 .clip(CircleShape)
                 .background(TrenCheckColors.PureBlack)
-                .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape),
+                .border(1.dp, TrenCheckColors.SoftCardBorder, CircleShape),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val tabWidth = maxWidth / tabs.size

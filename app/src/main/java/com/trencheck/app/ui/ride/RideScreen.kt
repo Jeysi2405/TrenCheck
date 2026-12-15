@@ -136,13 +136,10 @@ import kotlinx.coroutines.delay
 private val RideCardShape = RoundedCornerShape(20.dp)
 private val TripGlassCardShape = RoundedCornerShape(24.dp)
 private val TransferBreakdownShape = RoundedCornerShape(14.dp)
-private val FlatControlSurface = Color(0xFF141414)
-private val FlatCardControlSurface = Color(0xFF1A1A1A)
-private val FlatControlBorder = Color(0xFF2E2E2E)
-private val FlatDisabledFill = Color(0xFF161616)
-private val FlatDisabledBorder = Color(0xFF2A2A2A)
+private val FlatControlSurface = Color(0xFF1A1A1A)
+private val FlatCardControlSurface = Color(0xFF242424)
+private val FlatDisabledFill = Color(0xFF141414)
 private val FlatDisabledText = Color(0xFF666666)
-private val LowBalanceWarningColor = Color(0xFFFBBF24)
 private val DeepTrackSurfaceColor = Color(0xFF0A0A0A)
 private val RIDE_TRAIN_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 
@@ -216,16 +213,12 @@ fun RideScreen(
         label = "stop_alert_scale",
     )
     val alertBorderColor by animateColorAsState(
-        targetValue = when {
-            alertActive -> TrenCheckColors.PureWhite
-            canToggleAlert -> FlatControlBorder
-            else -> FlatDisabledBorder
-        },
+        targetValue = if (alertActive) TrenCheckColors.PureWhite else Color.Transparent,
         animationSpec = tween(200),
         label = "stop_alert_border_color",
     )
     val alertBorderWidth by animateDpAsState(
-        targetValue = if (alertActive) 1.5.dp else 1.dp,
+        targetValue = if (alertActive) 1.5.dp else 0.dp,
         animationSpec = tween(200),
         label = "stop_alert_border_width",
     )
@@ -293,8 +286,7 @@ fun RideScreen(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(FlatControlSurface)
-                                .border(1.dp, FlatControlBorder, CircleShape),
+                                .background(FlatControlSurface),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -348,7 +340,6 @@ fun RideScreen(
                     originPickerOpen = showOriginPicker,
                     destinationPickerOpen = showDestinationPicker,
                     onSelectLine = viewModel::onSelectLine,
-                    onToggleCommuterType = viewModel::onToggleCommuterType,
                     onPickOrigin = { showOriginPicker = true },
                     onPickDestination = { showDestinationPicker = true },
                     onSwap = viewModel::onSwapStations,
@@ -378,7 +369,13 @@ fun RideScreen(
                             }
                             .clip(CircleShape)
                             .background(alertFillColor)
-                            .border(alertBorderWidth, alertBorderColor, CircleShape)
+                            .then(
+                                if (alertActive) {
+                                    Modifier.border(alertBorderWidth, alertBorderColor, CircleShape)
+                                } else {
+                                    Modifier
+                                },
+                            )
                             .clickable(
                                 enabled = canToggleAlert,
                                 interactionSource = alertInteraction,
@@ -436,7 +433,6 @@ fun RideScreen(
                                     Modifier
                                         .clip(CircleShape)
                                         .background(FlatDisabledFill)
-                                        .border(1.dp, FlatDisabledBorder, CircleShape)
                                 },
                             )
                             .clickable(
@@ -764,7 +760,7 @@ private fun TicketStatusStrip(
                                     fontWeight = FontWeight.SemiBold,
                                     fontSize = 12.sp,
                                     lineHeight = 16.sp,
-                                    color = LowBalanceWarningColor,
+                                    color = TrenCheckColors.WarningAmber,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -807,8 +803,7 @@ private fun TicketStatusStrip(
                                         .height(28.dp)
                                         .clip(CircleShape)
                                         .background(FlatCardControlSurface)
-                                        .border(1.dp, FlatControlBorder, CircleShape)
-                                        .padding(horizontal = 11.dp),
+                                        .padding(horizontal = 12.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
@@ -901,7 +896,6 @@ private fun TripAndFareCard(
     originPickerOpen: Boolean,
     destinationPickerOpen: Boolean,
     onSelectLine: (String) -> Unit,
-    onToggleCommuterType: () -> Unit,
     onPickOrigin: () -> Unit,
     onPickDestination: () -> Unit,
     onSwap: () -> Unit,
@@ -924,21 +918,12 @@ private fun TripAndFareCard(
         label = "swap_icon_rotation",
     )
 
-    var discountFlipTarget by remember { mutableFloatStateOf(0f) }
-    val discountFlip by animateFloatAsState(
-        targetValue = discountFlipTarget,
-        animationSpec = TrenCheckMotion.TactileBounceSpring,
-        label = "discount_arrow_flip",
-    )
-
     var lastTransfer by remember { mutableStateOf<TransferRouteBreakdown?>(null) }
     val currentTransfer = resolvedFare?.transferBreakdown
     if (currentTransfer != null) {
         lastTransfer = currentTransfer
     }
     val isCrossLine = origin != null && destination != null && origin.lineCode != destination.lineCode
-
-    val flatInnerButtonBorder = remember { BorderStroke(1.dp, FlatControlBorder) }
 
     Column(
         modifier = Modifier
@@ -998,7 +983,6 @@ private fun TripAndFareCard(
                     modifier = Modifier.size(36.dp),
                     shape = CircleShape,
                     color = FlatCardControlSurface,
-                    border = flatInnerButtonBorder,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -1025,10 +1009,11 @@ private fun TripAndFareCard(
                 TicketMode.SJT -> "Single Journey"
             }
             val stopsLabel = "${resolvedFare.stopCount} ${if (resolvedFare.stopCount == 1) "stop" else "stops"}"
+            val discountSuffix = if (commuterType == CommuterType.DISCOUNTED) " · 50% Disc" else ""
             val fareSubtitle = if (isCrossLine) {
-                "$stopsLabel · 2 trains"
+                "$stopsLabel · 2 trains$discountSuffix"
             } else {
-                "$stopsLabel · $modeText"
+                "$stopsLabel · $modeText$discountSuffix"
             }
 
             Row(
@@ -1036,82 +1021,25 @@ private fun TripAndFareCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                AnimatedContent(
+                    targetState = resolvedFare.finalFareCentavos,
+                    transitionSpec = {
+                        TrenCheckMotion.rollingAmountTransitionSpec(targetState, initialState)
+                    },
+                    label = "ride_fare_roll",
                     modifier = Modifier.weight(1f),
-                ) {
-                    AnimatedContent(
-                        targetState = resolvedFare.finalFareCentavos,
-                        transitionSpec = {
-                            TrenCheckMotion.rollingAmountTransitionSpec(targetState, initialState)
-                        },
-                        label = "ride_fare_roll",
-                    ) { centavos ->
-                        Text(
-                            text = BeepCardEntity.formatPesoFromCentavos(centavos),
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp,
-                            lineHeight = 36.sp,
-                            letterSpacing = (-0.6).sp,
-                            color = RailGlassColors.PrimaryText,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-
-                    // Always-visible REGULAR ⇄ / 50% DISC ⇄ pill (30.dp height inside 48.dp touch target)
-                    Box(
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 48.dp)
-                            .tactileClickable(role = Role.Button) {
-                                discountFlipTarget += 180f
-                                onToggleCommuterType()
-                            },
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Surface(
-                            modifier = Modifier
-                                .height(30.dp)
-                                .animateContentSize(
-                                    animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
-                                ),
-                            shape = CircleShape,
-                            color = FlatCardControlSurface,
-                            border = flatInnerButtonBorder,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text = when (commuterType) {
-                                        CommuterType.REGULAR -> "REGULAR"
-                                        CommuterType.DISCOUNTED -> "50% DISC"
-                                    },
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    letterSpacing = 0.2.sp,
-                                    color = RailGlassColors.PrimaryText,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                                Text(
-                                    text = "⇄",
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.SemiBold,
-                                    fontSize = 11.sp,
-                                    color = RailGlassColors.PrimaryText,
-                                    modifier = Modifier.graphicsLayer {
-                                        rotationY = discountFlip
-                                    },
-                                )
-                            }
-                        }
-                    }
+                ) { centavos ->
+                    Text(
+                        text = BeepCardEntity.formatPesoFromCentavos(centavos),
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 32.sp,
+                        lineHeight = 36.sp,
+                        letterSpacing = (-0.6).sp,
+                        color = RailGlassColors.PrimaryText,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(6.dp))
@@ -1126,7 +1054,6 @@ private fun TripAndFareCard(
                     Surface(
                         shape = CircleShape,
                         color = FlatCardControlSurface,
-                        border = flatInnerButtonBorder,
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
@@ -1402,7 +1329,7 @@ private fun BorderlessStationRow(
                         lineHeight = 22.sp,
                         color = RailGlassColors.PrimaryText,
                         maxLines = 1,
-                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

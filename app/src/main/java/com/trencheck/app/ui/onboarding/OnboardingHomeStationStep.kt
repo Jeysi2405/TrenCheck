@@ -165,15 +165,10 @@ fun OnboardingHomeStationStep(
         if (saveError != null) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "! $saveError",
+                text = saveError,
                 style = MaterialTheme.typography.labelMedium,
-                color = TrenCheckColors.PureWhite,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(TrenCheckCardShape)
-                    .background(TrenCheckColors.CardSurface)
-                    .border(1.dp, TrenCheckColors.PureWhite, TrenCheckCardShape)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                color = TrenCheckColors.ErrorRed,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 
@@ -225,7 +220,7 @@ private fun StationRow(
     onClick: () -> Unit,
 ) {
     val borderColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.SoftCardBorder,
         animationSpec = tween(180),
         label = "onboarding_station_border",
     )

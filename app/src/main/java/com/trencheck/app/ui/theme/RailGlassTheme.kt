@@ -210,7 +210,7 @@ private fun rememberAnimatedGlassPaletteTarget(target: RailGlassPalette): RailGl
 fun Modifier.railGlassCard(
     palette: RailGlassPalette,
     shape: Shape = RoundedCornerShape(24.dp),
-    borderWidth: Dp = 1.25.dp,
+    borderWidth: Dp = 1.dp,
 ): Modifier = this
     .clip(shape)
     .background(
@@ -229,41 +229,24 @@ fun Modifier.railGlassCard(
         )
     }
     .border(
-        border = BorderStroke(
-            width = borderWidth,
-            brush = Brush.linearGradient(
-                colors = listOf(palette.specularBorderStart, palette.specularBorderEnd),
-            ),
-        ),
+        width = borderWidth,
+        color = TrenCheckColors.SoftCardBorder,
         shape = shape,
     )
 
 /**
- * Cross-line 2-leg transfer glass surface smoothly transitioning from
- * [originPalette] (Leg 1) to [destinationPalette] (Leg 2).
+ * Cross-line 2-leg transfer surface smoothly transitioning from
+ * [originPalette] (Leg 1) to [destinationPalette] (Leg 2) without an inner outline.
  */
 fun Modifier.railTransferGlassCard(
     originPalette: RailGlassPalette,
     destinationPalette: RailGlassPalette,
     shape: Shape = RoundedCornerShape(14.dp),
-    borderWidth: Dp = 1.dp,
 ): Modifier = this
     .clip(shape)
     .background(
         brush = Brush.linearGradient(
             colors = listOf(originPalette.innerSurface, destinationPalette.innerSurface),
-        ),
-        shape = shape,
-    )
-    .border(
-        border = BorderStroke(
-            width = borderWidth,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    originPalette.specularBorderStart,
-                    destinationPalette.specularBorderStart,
-                ),
-            ),
         ),
         shape = shape,
     )
@@ -298,14 +281,8 @@ fun Modifier.railGlassSheetSurface(
         )
     }
     .border(
-        border = BorderStroke(
-            width = borderWidth,
-            brush = Brush.verticalGradient(
-                0.0f to palette.specularBorderStart,
-                0.14f to palette.specularBorderEnd,
-                0.34f to Color.Transparent,
-            ),
-        ),
+        width = borderWidth,
+        color = TrenCheckColors.SoftCardBorder,
         shape = shape,
     )
 
@@ -401,7 +378,8 @@ fun Modifier.smokedDarkGlass(
             },
         )
         .border(
-            border = BorderStroke(width = borderWidth, brush = borderBrush),
+            width = 1.dp,
+            color = TrenCheckColors.SoftCardBorder,
             shape = shape,
         )
 }
@@ -412,13 +390,14 @@ fun Modifier.smokedDarkGlass(
  */
 fun Modifier.smokedDarkGlassSheet(
     shape: Shape,
-    borderWidth: Dp = 1.25.dp,
+    borderWidth: Dp = 1.dp,
 ): Modifier = this
     .clip(shape)
     .background(brush = RailGlassBrushes.SmokedSheetBase, shape = shape)
     .drawBehind { drawRect(brush = RailGlassBrushes.SmokedSheetSheen) }
     .border(
-        border = BorderStroke(width = borderWidth, brush = RailGlassBrushes.SmokedSheetBorder),
+        width = borderWidth,
+        color = TrenCheckColors.SoftCardBorder,
         shape = shape,
     )
 

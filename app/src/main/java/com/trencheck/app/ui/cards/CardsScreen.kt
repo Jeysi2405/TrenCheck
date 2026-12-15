@@ -110,8 +110,7 @@ private val CardsPrimaryCardShape = RoundedCornerShape(20.dp)
 private val CardsTripLogCardShape = RoundedCornerShape(16.dp)
 private val CardsTripBadgeBacking = Color(0xFF121419)
 private val CardsSheetDragHandle = Color(0x4DFFFFFF)
-private val FlatCardsControlFill = Color(0xFF1A1A1A)
-private val FlatCardsControlBorder = Color(0xFF2E2E2E)
+private val FlatCardsControlFill = Color(0xFF242424)
 
 @Composable
 fun CardsScreen(
@@ -637,46 +636,15 @@ private fun BeepCardItem(
     modifier: Modifier = Modifier,
 ) {
     val isLowBalance = card.isLowBalance
-    val lowBalancePulseAlpha = if (isLowBalance) {
-        val infiniteTransition = rememberInfiniteTransition(label = "low_balance_pulse_${card.id}")
-        infiniteTransition.animateFloat(
-            initialValue = 0.4f,
-            targetValue = 1.0f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "low_balance_alpha",
-        ).value
-    } else {
-        1.0f
-    }
-
-    val borderWidth = if (isActive || isLowBalance) 1.5.dp else 1.25.dp
-    val borderStart = when {
-        isLowBalance -> TrenCheckColors.PureWhite.copy(alpha = lowBalancePulseAlpha)
-        isActive -> Color(0xB3FFFFFF)
-        else -> Color(0x59FFFFFF)
-    }
-    val borderEnd = when {
-        isLowBalance -> TrenCheckColors.PureWhite.copy(alpha = lowBalancePulseAlpha * 0.55f)
-        isActive -> Color(0x40FFFFFF)
-        else -> Color(0x1AFFFFFF)
-    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .smokedDarkGlass(
-                shape = CardsPrimaryCardShape,
-                borderStart = borderStart,
-                borderEnd = borderEnd,
-                borderWidth = borderWidth,
-            )
+            .smokedDarkGlass(shape = CardsPrimaryCardShape)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSetActive)
             .padding(16.dp),
     ) {
-        // Top Card Row: Label + glass status pill on left; Edit + Delete glass circular buttons on right
+        // Top Card Row: Label + status on left; Edit + Delete circular buttons on right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -700,30 +668,21 @@ private fun BeepCardItem(
                 )
 
                 if (isActive) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(TrenCheckColors.PureWhite)
-                            .padding(horizontal = 9.dp, vertical = 3.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "ACTIVE",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            letterSpacing = 0.5.sp,
-                            color = TrenCheckColors.PureBlack,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                    Text(
+                        text = "ACTIVE",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.5.sp,
+                        color = RailGlassColors.SecondaryText,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 } else {
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(FlatCardsControlFill)
-                            .border(1.dp, FlatCardsControlBorder, CircleShape)
                             .padding(horizontal = 9.dp, vertical = 3.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -754,8 +713,7 @@ private fun BeepCardItem(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(FlatCardsControlFill)
-                            .border(1.dp, FlatCardsControlBorder, CircleShape),
+                            .background(FlatCardsControlFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -777,8 +735,7 @@ private fun BeepCardItem(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(FlatCardsControlFill)
-                            .border(1.dp, FlatCardsControlBorder, CircleShape),
+                            .background(FlatCardsControlFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -794,7 +751,7 @@ private fun BeepCardItem(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        // Bottom Card Row: Rolling 30.sp balance + alert line on left; glass Reload / Sync pill on right
+        // Bottom Card Row: Rolling 30.sp balance + alert line on left; Reload / Sync pill on right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -822,12 +779,16 @@ private fun BeepCardItem(
                 }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = "Low-balance alert ≤ ${BeepCardEntity.formatPesoFromCentavos(card.lowBalanceThresholdCentavos)}",
+                    text = if (isLowBalance) {
+                        "Low balance"
+                    } else {
+                        "Low-balance alert ≤ ${BeepCardEntity.formatPesoFromCentavos(card.lowBalanceThresholdCentavos)}"
+                    },
                     fontFamily = UrbanistFontFamily,
-                    fontWeight = if (isLowBalance) FontWeight.Medium else FontWeight.Normal,
+                    fontWeight = if (isLowBalance) FontWeight.SemiBold else FontWeight.Normal,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
-                    color = if (isLowBalance) TrenCheckColors.PureWhite else RailGlassColors.SecondaryText,
+                    color = if (isLowBalance) TrenCheckColors.WarningAmber else RailGlassColors.SecondaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -846,7 +807,6 @@ private fun BeepCardItem(
                         .height(40.dp)
                         .clip(CircleShape)
                         .background(FlatCardsControlFill)
-                        .border(1.dp, FlatCardsControlBorder, CircleShape)
                         .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -981,7 +941,6 @@ private fun UnifiedCommuterSettingsCard(
                 .fillMaxWidth()
                 .clip(CircleShape)
                 .background(FlatCardsControlFill)
-                .border(1.dp, FlatCardsControlBorder, CircleShape)
                 .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onPickHomeStation)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1244,8 +1203,7 @@ private fun UpdatePromptModalSheet(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(FlatCardsControlFill)
-                                .border(1.dp, FlatCardsControlBorder, CircleShape),
+                                .background(FlatCardsControlFill),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -1265,7 +1223,11 @@ private fun UpdatePromptModalSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MonochromeTag(text = "v$installedVersion → v${release.versionName}", inverted = true)
+                Text(
+                    text = "v$installedVersion → v${release.versionName}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TrenCheckColors.PureWhite,
+                )
                 release.fileSizeBytes?.let { bytes ->
                     Text(
                         text = ApkUpdateDownloader.formatBytesToMb(bytes),
@@ -1384,9 +1346,9 @@ private fun UpdatePromptModalSheet(
 
                 is ApkDownloadState.Failed -> {
                     Text(
-                        text = "! ${downloadState.message}",
+                        text = downloadState.message,
                         style = MaterialTheme.typography.labelMedium,
-                        color = TrenCheckColors.PureWhite,
+                        color = TrenCheckColors.ErrorRed,
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     MonochromePrimaryButton(
@@ -1441,7 +1403,6 @@ private fun UpdateSecondaryButton(
             .height(50.dp)
             .clip(CircleShape)
             .background(FlatCardsControlFill)
-            .border(1.dp, FlatCardsControlBorder, CircleShape)
             .tactileClickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

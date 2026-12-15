@@ -75,11 +75,9 @@ private val FARES_RAIL_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 private val ActiveOriginCardShape = RoundedCornerShape(16.dp)
 private val MapRouteCardShape = RoundedCornerShape(22.dp)
 private val OriginMicroLabelColor = Color(0xFF94A3B8)
-private val FlatFaresControlFill = Color(0xFF141414)
-private val FlatFaresControlBorder = Color(0xFF2E2E2E)
+private val FlatFaresControlFill = Color(0xFF1A1A1A)
+private val FlatFaresInnerButtonFill = Color(0xFF242424)
 private val MapRouteSubtitleColor = Color(0xFFA3A3A3)
-private val TransferPillFill = Color(0xFF141414)
-private val TransferPillBorder = Color(0xFF2E2E2E)
 
 @Composable
 fun FaresScreen(
@@ -377,8 +375,7 @@ private fun MapRouteGlassCard(
                         modifier = Modifier
                             .height(36.dp)
                             .clip(CircleShape)
-                            .background(FlatFaresControlFill)
-                            .border(1.dp, FlatFaresControlBorder, CircleShape)
+                            .background(FlatFaresInnerButtonFill)
                             .padding(horizontal = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -504,8 +501,7 @@ private fun MapRouteGlassCard(
                     modifier = Modifier
                         .height(42.dp)
                         .clip(CircleShape)
-                        .background(FlatFaresControlFill)
-                        .border(1.dp, FlatFaresControlBorder, CircleShape)
+                        .background(FlatFaresInnerButtonFill)
                         .tactileClickable(role = Role.Button, onClick = onClear)
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
@@ -559,7 +555,6 @@ private fun CompactOriginSelectorPill(
             .height(54.dp)
             .clip(CircleShape)
             .background(FlatFaresControlFill)
-            .border(1.dp, FlatFaresControlBorder, CircleShape)
             .tactileClickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -680,24 +675,16 @@ private fun ActiveOriginStationCard(
 
         Spacer(modifier = Modifier.width(10.dp))
 
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(TrenCheckColors.PureWhite)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = "ORIGIN",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.5.sp,
-                color = TrenCheckColors.PureBlack,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
+        Text(
+            text = "ORIGIN",
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            letterSpacing = 0.6.sp,
+            color = TrenCheckColors.PureWhite,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 
@@ -740,8 +727,17 @@ private fun DestinationFareRow(
                 overflow = TextOverflow.Ellipsis,
             )
             if (row.destination.transferNote != null) {
-                Spacer(modifier = Modifier.height(4.dp))
-                TransferHubPill(transferTarget = row.destination.transferNote)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "↔ ${row.destination.transferNote}",
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 11.sp,
+                    lineHeight = 15.sp,
+                    color = RailGlassColors.SecondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
 
@@ -770,31 +766,6 @@ private fun RollingFareText(
             fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             color = TrenCheckColors.PureWhite,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
-@Composable
-private fun TransferHubPill(
-    transferTarget: String,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(TransferPillFill)
-            .border(1.dp, TransferPillBorder, CircleShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    ) {
-        Text(
-            text = "↔ $transferTarget",
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            color = RailGlassColors.SecondaryText,
             maxLines = 1,
             softWrap = false,
         )

@@ -55,12 +55,10 @@ import java.util.Locale
 
 private val HistoryDragHandleColor = Color(0x4DFFFFFF)
 private val HistoryEmptyTextColor = Color(0xFF94A3B8)
-private val HistoryRowFillColor = Color(0x80121419)
-private val HistoryRowBorderColor = Color(0x24FFFFFF)
-private val HistoryRowBadgeBacking = Color(0xFF121419)
+private val HistoryRowFillColor = Color(0xFF1A1A1A)
+private val HistoryRowBadgeBacking = Color(0xFF1A1A1A)
 private val HistoryRowShape = RoundedCornerShape(16.dp)
-private val FlatHistoryControlFill = Color(0xFF1A1A1A)
-private val FlatHistoryControlBorder = Color(0xFF2E2E2E)
+private val FlatHistoryControlFill = Color(0xFF242424)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,7 +145,6 @@ fun TripHistorySheet(
                                     .height(34.dp)
                                     .clip(CircleShape)
                                     .background(FlatHistoryControlFill)
-                                    .border(1.dp, FlatHistoryControlBorder, CircleShape)
                                     .padding(horizontal = 13.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -175,8 +172,7 @@ fun TripHistorySheet(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(FlatHistoryControlFill)
-                                .border(1.dp, FlatHistoryControlBorder, CircleShape),
+                                .background(FlatHistoryControlFill),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -267,7 +263,6 @@ private fun TripHistoryItemRow(
             .fillMaxWidth()
             .clip(HistoryRowShape)
             .background(HistoryRowFillColor)
-            .border(1.dp, HistoryRowBorderColor, HistoryRowShape)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSelect)
             .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

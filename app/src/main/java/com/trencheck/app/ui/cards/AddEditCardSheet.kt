@@ -70,10 +70,9 @@ import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val CardSheetDragHandleColor = Color(0x4DFFFFFF)
-private val FlatInputFill = Color(0xFF111111)
-private val FlatChipFill = Color(0xFF141414)
-private val FlatIconControlFill = Color(0xFF1A1A1A)
-private val FlatControlBorder = Color(0xFF2E2E2E)
+private val FlatInputFill = Color(0xFF181818)
+private val FlatChipFill = Color(0xFF1E1E1E)
+private val FlatIconControlFill = Color(0xFF242424)
 private val QUICK_BALANCE_PESOS = listOf(50, 100, 200, 500)
 private val THRESHOLD_PRESETS_PESOS = listOf(15, 20, 30, 50)
 
@@ -120,27 +119,6 @@ fun AddEditCardSheet(
         onSave(cleanLabel, balanceCentavos, selectedThresholdCentavos)
         onDismiss()
     }
-
-    val labelBorderColor by animateColorAsState(
-        targetValue = if (isLabelFocused) TrenCheckColors.PureWhite else FlatControlBorder,
-        animationSpec = tween(160),
-        label = "card_label_border_color",
-    )
-    val labelBorderWidth by animateDpAsState(
-        targetValue = if (isLabelFocused) 1.5.dp else 1.dp,
-        animationSpec = tween(160),
-        label = "card_label_border_width",
-    )
-    val balanceBorderColor by animateColorAsState(
-        targetValue = if (isBalanceFocused) TrenCheckColors.PureWhite else FlatControlBorder,
-        animationSpec = tween(160),
-        label = "card_balance_border_color",
-    )
-    val balanceBorderWidth by animateDpAsState(
-        targetValue = if (isBalanceFocused) 1.5.dp else 1.dp,
-        animationSpec = tween(160),
-        label = "card_balance_border_width",
-    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -200,8 +178,7 @@ fun AddEditCardSheet(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(FlatIconControlFill)
-                            .border(1.dp, FlatControlBorder, CircleShape),
+                            .background(FlatIconControlFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -233,7 +210,13 @@ fun AddEditCardSheet(
                     .height(48.dp)
                     .clip(CircleShape)
                     .background(FlatInputFill)
-                    .border(labelBorderWidth, labelBorderColor, CircleShape)
+                    .then(
+                        if (isLabelFocused) {
+                            Modifier.border(1.5.dp, TrenCheckColors.PureWhite, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(start = 16.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -278,8 +261,7 @@ fun AddEditCardSheet(
                             modifier = Modifier
                                 .size(26.dp)
                                 .clip(CircleShape)
-                                .background(FlatIconControlFill)
-                                .border(1.dp, FlatControlBorder, CircleShape),
+                                .background(FlatIconControlFill),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -312,7 +294,13 @@ fun AddEditCardSheet(
                     .height(50.dp)
                     .clip(CircleShape)
                     .background(FlatInputFill)
-                    .border(balanceBorderWidth, balanceBorderColor, CircleShape)
+                    .then(
+                        if (isBalanceFocused) {
+                            Modifier.border(1.5.dp, TrenCheckColors.PureWhite, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -390,7 +378,6 @@ fun AddEditCardSheet(
                                     Modifier
                                         .clip(CircleShape)
                                         .background(FlatChipFill)
-                                        .border(1.dp, FlatControlBorder, CircleShape)
                                 },
                             )
                             .tactileClickable(role = Role.Button) {
@@ -450,7 +437,6 @@ fun AddEditCardSheet(
                                     Modifier
                                         .clip(CircleShape)
                                         .background(FlatChipFill)
-                                        .border(1.dp, FlatControlBorder, CircleShape)
                                 },
                             )
                             .tactileClickable(role = Role.RadioButton) {
@@ -474,11 +460,11 @@ fun AddEditCardSheet(
             if (errorText != null) {
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "! $errorText",
+                    text = errorText!!,
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
-                    color = TrenCheckColors.PureWhite,
+                    color = TrenCheckColors.ErrorRed,
                 )
             }
 

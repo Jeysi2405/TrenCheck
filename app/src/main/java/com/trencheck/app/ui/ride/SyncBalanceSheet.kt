@@ -75,10 +75,9 @@ import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val SyncDragHandleColor = Color(0x4DFFFFFF)
-private val FlatSyncInputFill = Color(0xFF111111)
-private val FlatSyncChipFill = Color(0xFF141414)
-private val FlatSyncIconFill = Color(0xFF1A1A1A)
-private val FlatSyncControlBorder = Color(0xFF2E2E2E)
+private val FlatSyncInputFill = Color(0xFF181818)
+private val FlatSyncChipFill = Color(0xFF1E1E1E)
+private val FlatSyncIconFill = Color(0xFF242424)
 private val QUICK_RELOAD_AMOUNTS_PESOS = listOf(50, 100, 200, 500)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,17 +115,6 @@ fun SyncBalanceSheet(
             onDismiss()
         }
     }
-
-    val inputBorderColor by animateColorAsState(
-        targetValue = if (isInputFocused) TrenCheckColors.PureWhite else FlatSyncControlBorder,
-        animationSpec = tween(160),
-        label = "sync_input_border_color",
-    )
-    val inputBorderWidth by animateDpAsState(
-        targetValue = if (isInputFocused) 1.5.dp else 1.dp,
-        animationSpec = tween(160),
-        label = "sync_input_border_width",
-    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -206,8 +194,7 @@ fun SyncBalanceSheet(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(FlatSyncIconFill)
-                            .border(1.dp, FlatSyncControlBorder, CircleShape),
+                            .background(FlatSyncIconFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -244,7 +231,6 @@ fun SyncBalanceSheet(
                             .height(44.dp)
                             .clip(CircleShape)
                             .background(FlatSyncChipFill)
-                            .border(1.dp, FlatSyncControlBorder, CircleShape)
                             .tactileClickable(role = Role.Button) {
                                 val current = parsePesoInputToCentavos(balanceText) ?: 0L
                                 val next = (current + pesos * 100L)
@@ -286,7 +272,13 @@ fun SyncBalanceSheet(
                     .height(52.dp)
                     .clip(CircleShape)
                     .background(FlatSyncInputFill)
-                    .border(inputBorderWidth, inputBorderColor, CircleShape)
+                    .then(
+                        if (isInputFocused) {
+                            Modifier.border(1.5.dp, TrenCheckColors.PureWhite, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(start = 18.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -353,8 +345,7 @@ fun SyncBalanceSheet(
                         modifier = Modifier
                             .size(30.dp)
                             .clip(CircleShape)
-                            .background(FlatSyncIconFill)
-                            .border(1.dp, FlatSyncControlBorder, CircleShape),
+                            .background(FlatSyncIconFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -370,11 +361,11 @@ fun SyncBalanceSheet(
             if (errorText != null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "! $errorText",
+                    text = errorText!!,
                     fontFamily = UrbanistFontFamily,
                     fontWeight = FontWeight.Medium,
                     fontSize = 12.sp,
-                    color = TrenCheckColors.PureWhite,
+                    color = TrenCheckColors.ErrorRed,
                 )
             }
 

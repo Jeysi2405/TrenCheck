@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -40,9 +39,8 @@ import com.trencheck.app.ui.theme.TrenCheckTheme
 import com.trencheck.app.ui.theme.UrbanistFontFamily
 import com.trencheck.app.ui.theme.tactileClickable
 
-private val FlatToggleTrackOnBlack = Color(0xFF121212)
-private val FlatToggleTrackOnGlass = Color(0x73000000)
-private val FlatToggleTrackBorder = Color(0xFF2A2A2A)
+private val FlatToggleTrackOnBlack = Color(0xFF181818)
+private val FlatToggleTrackOnGlass = Color(0x66000000)
 private val FlatToggleInactiveOnBlack = Color(0xFFA3A3A3)
 private val FlatToggleInactiveOnGlass = Color(0xFFFFFFFF)
 private val FlatToggleInset = 4.dp
@@ -92,14 +90,13 @@ fun SegmentedPillToggle(
             label = "segmented_pill_thumb_offset",
         )
 
-        // Flat outer track + 4.dp-inset solid white sliding pill thumb
+        // Flat outer track + 4.dp-inset solid white sliding pill thumb (no thin outline)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
                 .clip(CircleShape)
                 .background(trackFill)
-                .border(1.dp, FlatToggleTrackBorder, CircleShape)
                 .padding(FlatToggleInset),
         ) {
             Box(

@@ -102,7 +102,6 @@ fun MonochromeSheetCloseButton(
             modifier = Modifier.size(36.dp),
             shape = CircleShape,
             color = containerColor,
-            border = BorderStroke(1.dp, borderColor),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
@@ -195,14 +194,11 @@ fun MonochromeOutlinedButton(
                 scaleY = scale
             },
         shape = CircleShape,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (enabled) TrenCheckColors.HairlineBorder else TrenCheckColors.DisabledContent,
-        ),
+        border = null,
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = TrenCheckColors.CardSurface,
+            containerColor = TrenCheckColors.SelectedCardSurface,
             contentColor = TrenCheckColors.PureWhite,
-            disabledContainerColor = TrenCheckColors.PureBlack,
+            disabledContainerColor = TrenCheckColors.CardSurface,
             disabledContentColor = TrenCheckColors.DisabledContent,
         ),
         contentPadding = PaddingValues(horizontal = 18.dp),
@@ -228,7 +224,7 @@ fun MonochromeOptionCard(
     modifier: Modifier = Modifier,
 ) {
     val borderColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.SoftCardBorder,
         animationSpec = tween(180),
         label = "option_card_border",
     )
@@ -342,12 +338,7 @@ fun MonochromeTag(
     val bgColor = when {
         onLightSurface -> TrenCheckColors.PureBlack
         inverted -> TrenCheckColors.PureWhite
-        else -> TrenCheckColors.PureBlack
-    }
-    val borderColor = when {
-        onLightSurface -> TrenCheckColors.PureBlack
-        inverted -> TrenCheckColors.PureWhite
-        else -> TrenCheckColors.HairlineBorder
+        else -> TrenCheckColors.InnerControlSurface
     }
     val textColor = when {
         onLightSurface -> TrenCheckColors.PureWhite
@@ -359,11 +350,6 @@ fun MonochromeTag(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(bgColor)
-            .border(
-                width = 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(4.dp),
-            )
             .padding(horizontal = 6.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -384,14 +370,9 @@ fun MonochromeChip(
     leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val bgColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.CardSurface,
+        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.SelectedCardSurface,
         animationSpec = tween(180),
         label = "chip_bg",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureWhite else TrenCheckColors.HairlineBorder,
-        animationSpec = tween(180),
-        label = "chip_border",
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) TrenCheckColors.PureBlack else TrenCheckColors.SecondaryText,
@@ -404,11 +385,6 @@ fun MonochromeChip(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clip(CircleShape)
             .background(bgColor)
-            .border(
-                width = 1.dp,
-                color = borderColor,
-                shape = CircleShape,
-            )
             .semantics { this.selected = selected }
             .tactileClickable(role = Role.Button, onClick = onClick)
             .padding(

@@ -150,15 +150,10 @@ fun OnboardingBeepCardStep(
         if (errorMessage != null) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "! $errorMessage",
+                text = errorMessage,
                 style = MaterialTheme.typography.labelMedium,
-                color = TrenCheckColors.PureWhite,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(TrenCheckCardShape)
-                    .background(TrenCheckColors.CardSurface)
-                    .border(1.dp, TrenCheckColors.PureWhite, TrenCheckCardShape)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                color = TrenCheckColors.ErrorRed,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
 

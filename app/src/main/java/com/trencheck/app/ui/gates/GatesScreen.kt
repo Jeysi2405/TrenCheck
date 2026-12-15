@@ -78,12 +78,9 @@ import com.trencheck.app.ui.theme.tactileClickable
 private val GateCardShape = RoundedCornerShape(18.dp)
 private val DirectionSubCardShape = RoundedCornerShape(12.dp)
 private val TransferStepBodyText = Color(0xFFE5E5E5)
-private val FlatSearchBarFill = Color(0xFF111111)
-private val FlatChipFill = Color(0xFF141414)
-private val FlatCardInnerPillFill = Color(0xFF1A1A1A)
-private val FlatControlBorder = Color(0xFF2E2E2E)
-private val FlatSubCardFill = Color(0x73000000)
-private val FlatSubCardBorder = Color(0xFF2A2A2A)
+private val FlatSearchBarFill = Color(0xFF181818)
+private val FlatChipFill = Color(0xFF1A1A1A)
+private val FlatSubCardFill = Color(0x66000000)
 
 @Composable
 fun GatesScreen(
@@ -273,16 +270,6 @@ private fun GatesPillSearchBar(
     modifier: Modifier = Modifier,
 ) {
     var isFocused by remember { mutableStateOf(false) }
-    val borderColor by animateColorAsState(
-        targetValue = if (isFocused) TrenCheckColors.PureWhite else FlatControlBorder,
-        animationSpec = tween(160),
-        label = "gates_search_border_color",
-    )
-    val borderWidth by animateDpAsState(
-        targetValue = if (isFocused) 1.5.dp else 1.dp,
-        animationSpec = tween(160),
-        label = "gates_search_border_width",
-    )
 
     Row(
         modifier = modifier
@@ -290,7 +277,13 @@ private fun GatesPillSearchBar(
             .height(46.dp)
             .clip(CircleShape)
             .background(FlatSearchBarFill)
-            .border(borderWidth, borderColor, CircleShape)
+            .then(
+                if (isFocused) {
+                    Modifier.border(1.5.dp, TrenCheckColors.PureWhite, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
             .padding(start = 14.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -422,7 +415,6 @@ private fun GateFilterPill(
                     Modifier
                         .clip(CircleShape)
                         .background(FlatChipFill)
-                        .border(1.dp, FlatControlBorder, CircleShape)
                 },
             )
             .semantics { this.selected = selected }
@@ -686,38 +678,19 @@ private fun StationGateRowItem(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (gate.isTransferHub) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(TrenCheckColors.PureWhite)
-                            .padding(horizontal = 6.dp, vertical = 2.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "TRANSFER",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 9.sp,
-                            letterSpacing = 0.4.sp,
-                            color = TrenCheckColors.PureBlack,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
+                    Text(
+                        text = "Transfer",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 11.sp,
+                        color = RailGlassColors.SecondaryText,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
                 }
-
-                Text(
-                    text = gate.lineCode,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 11.sp,
-                    color = RailGlassColors.SecondaryText,
-                    maxLines = 1,
-                    softWrap = false,
-                )
 
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -767,35 +740,16 @@ private fun StationGateRowItem(
                 )
 
                 if (landmarkList.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        landmarkList.forEach { landmark ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(FlatCardInnerPillFill)
-                                    .border(1.dp, FlatControlBorder, CircleShape)
-                                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = landmark,
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Normal,
-                                    fontSize = 11.sp,
-                                    lineHeight = 14.sp,
-                                    color = RailGlassColors.SecondaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
+                    Text(
+                        text = "Near: ${landmarkList.joinToString(" · ")}",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = RailGlassColors.SecondaryText,
+                    )
                 }
             }
         }
@@ -812,7 +766,6 @@ private fun DirectionEntranceSubCard(
             .fillMaxWidth()
             .clip(DirectionSubCardShape)
             .background(FlatSubCardFill)
-            .border(1.dp, FlatSubCardBorder, DirectionSubCardShape)
             .padding(10.dp),
     ) {
         Text(

@@ -71,10 +71,9 @@ import com.trencheck.app.ui.theme.tactileClickable
 import java.util.Locale
 
 private val LINE_FILTERS = listOf(null, "LRT-1", "LRT-2", "MRT-3")
-private val FlatSheetSearchFill = Color(0xFF111111)
-private val FlatSheetControlFill = Color(0xFF1A1A1A)
-private val FlatSheetChipFill = Color(0xFF141414)
-private val FlatSheetControlBorder = Color(0xFF2E2E2E)
+private val FlatSheetSearchFill = Color(0xFF181818)
+private val FlatSheetControlFill = Color(0xFF242424)
+private val FlatSheetChipFill = Color(0xFF1E1E1E)
 private val SmokedSheetDragHandleColor = Color(0x4DFFFFFF)
 private val SelectedRowShape = RoundedCornerShape(14.dp)
 
@@ -94,24 +93,19 @@ fun CompactSheetSearchBar(
         TrenCheckColors.SecondaryText
     }
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isFocused) TrenCheckColors.PureWhite else FlatSheetControlBorder,
-        animationSpec = tween(160),
-        label = "search_bar_border_color",
-    )
-    val borderWidth by animateDpAsState(
-        targetValue = if (isFocused) 1.5.dp else 1.dp,
-        animationSpec = tween(160),
-        label = "search_bar_border_width",
-    )
-
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(46.dp)
             .clip(CircleShape)
             .background(FlatSheetSearchFill)
-            .border(borderWidth, borderColor, CircleShape)
+            .then(
+                if (isFocused) {
+                    Modifier.border(1.5.dp, TrenCheckColors.PureWhite, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -165,8 +159,7 @@ fun CompactSheetSearchBar(
                     modifier = Modifier
                         .size(26.dp)
                         .clip(CircleShape)
-                        .background(FlatSheetControlFill)
-                        .border(1.dp, FlatSheetControlBorder, CircleShape),
+                        .background(FlatSheetControlFill),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -196,11 +189,9 @@ fun FlatStationSheetRow(
         isSelected && useSmokedDarkGlass -> Modifier
             .clip(SelectedRowShape)
             .background(FlatSheetControlFill)
-            .border(1.dp, FlatSheetControlBorder, SelectedRowShape)
         isSelected && glassPalette != null -> Modifier
             .clip(SelectedRowShape)
             .background(glassPalette.glassBaseTop)
-            .border(1.dp, glassPalette.specularBorderStart, SelectedRowShape)
         isSelected -> Modifier
             .clip(SelectedRowShape)
             .background(TrenCheckColors.SelectedCardSurface)
@@ -211,8 +202,6 @@ fun FlatStationSheetRow(
     } else {
         TrenCheckColors.SecondaryText
     }
-    val pillFill = FlatSheetControlFill
-    val pillBorder = FlatSheetControlBorder
 
     Row(
         modifier = Modifier
@@ -269,24 +258,14 @@ fun FlatStationSheetRow(
 
         if (showLinePill || showLineTag) {
             Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(pillFill)
-                    .border(1.dp, pillBorder, CircleShape)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = station.lineCode,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    letterSpacing = 0.5.sp,
-                    color = subtitleColor,
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = station.lineCode,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 11.sp,
+                color = subtitleColor,
+                maxLines = 1,
+            )
         }
 
         if (isSelected) {
@@ -387,7 +366,6 @@ fun OriginLineStationPickerSheet(
                     MonochromeSheetCloseButton(
                         onClick = onDismiss,
                         containerColor = FlatSheetControlFill,
-                        borderColor = FlatSheetControlBorder,
                     )
                 }
 
@@ -558,7 +536,6 @@ fun DestinationStationPickerSheet(
                     MonochromeSheetCloseButton(
                         onClick = onDismiss,
                         containerColor = FlatSheetControlFill,
-                        borderColor = FlatSheetControlBorder,
                     )
                 }
 
@@ -715,7 +692,6 @@ fun StationPickerModalSheet(
                     MonochromeSheetCloseButton(
                         onClick = onDismiss,
                         containerColor = FlatSheetControlFill,
-                        borderColor = FlatSheetControlBorder,
                     )
                 }
 
@@ -759,7 +735,6 @@ fun StationPickerModalSheet(
                                         Modifier
                                             .clip(CircleShape)
                                             .background(FlatSheetChipFill)
-                                            .border(1.dp, FlatSheetControlBorder, CircleShape)
                                     },
                                 )
                                 .tactileClickable(role = Role.Tab) { selectedLine = lineCode }
@@ -795,7 +770,6 @@ fun StationPickerModalSheet(
                             .height(38.dp)
                             .clip(CircleShape)
                             .background(FlatSheetControlFill)
-                            .border(1.dp, FlatSheetControlBorder, CircleShape)
                             .tactileClickable(role = Role.Button) {
                                 onClearSelection()
                                 onDismiss()
