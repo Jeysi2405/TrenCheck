@@ -54,9 +54,8 @@ private data class LegalSection(
 
 private val LegalDragHandleColor = Color(0x4DFFFFFF)
 private val LegalSectionShape = RoundedCornerShape(16.dp)
-private val LegalSectionFill = Color(0x80121419)
-private val FlatLegalCloseFill = Color(0xFF1A1A1A)
-private val FlatLegalCloseBorder = Color(0xFF2E2E2E)
+private val LegalSectionFill = Color(0xFF1C1C1C)
+private val FlatLegalCloseFill = Color(0xFF242424)
 
 private fun sectionsFor(type: LegalDocumentType): List<LegalSection> = when (type) {
     LegalDocumentType.TERMS -> listOf(
@@ -114,8 +113,9 @@ fun LegalInfoSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(
@@ -165,8 +165,7 @@ fun LegalInfoSheet(
                         modifier = Modifier
                             .size(38.dp)
                             .clip(CircleShape)
-                            .background(FlatLegalCloseFill)
-                            .border(1.dp, FlatLegalCloseBorder, CircleShape),
+                            .background(FlatLegalCloseFill),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

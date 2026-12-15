@@ -259,27 +259,10 @@ fun Modifier.railTransferGlassCard(
 fun Modifier.railGlassSheetSurface(
     palette: RailGlassPalette,
     shape: Shape,
-    borderWidth: Dp = 1.25.dp,
+    borderWidth: Dp = 1.dp,
 ): Modifier = this
     .clip(shape)
-    .background(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                palette.glassBaseTop.copy(alpha = 0.94f),
-                palette.glassBaseBottom.copy(alpha = 0.96f),
-            ),
-        ),
-        shape = shape,
-    )
-    .drawBehind {
-        drawRect(
-            brush = Brush.radialGradient(
-                colors = listOf(palette.ambientGlow, Color.Transparent),
-                center = Offset(0f, 0f),
-                radius = 650f,
-            ),
-        )
-    }
+    .background(color = TrenCheckColors.FlatCardSurface, shape = shape)
     .border(
         width = borderWidth,
         color = TrenCheckColors.SoftCardBorder,
@@ -324,77 +307,39 @@ private object RailGlassBrushes {
 }
 
 /**
- * Monochrome smoked dark frosted glass modifier for Ride screen cards, secondary/disabled CTAs,
- * icon circles, and the floating bottom navigation capsule. Reuses cached static [Brush] shaders
- * whenever default tokens are used so Compose avoids per-frame shader allocations.
+ * Flat solid dark gray card surface with a uniform soft dark gray border.
  */
 fun Modifier.smokedDarkGlass(
     shape: Shape,
     isDisabled: Boolean = false,
-    topColor: Color = if (isDisabled) Color(0xA6131418) else Color(0xDB181A20),
-    bottomColor: Color = if (isDisabled) Color(0xBF0A0B0D) else Color(0xE80B0C0F),
-    borderStart: Color = if (isDisabled) Color(0x26FFFFFF) else Color(0x59FFFFFF),
-    borderEnd: Color = if (isDisabled) Color(0x0DFFFFFF) else Color(0x1AFFFFFF),
-    borderWidth: Dp = if (isDisabled) 1.dp else 1.25.dp,
-    topSheenColor: Color = Color(0x16FFFFFF),
-    sheenRadius: Float = 520f,
-): Modifier {
-    val fillBrush = when {
-        !isDisabled && topColor == Color(0xDB181A20) && bottomColor == Color(0xE80B0C0F) ->
-            RailGlassBrushes.SmokedDarkBaseEnabled
-        isDisabled && topColor == Color(0xA6131418) && bottomColor == Color(0xBF0A0B0D) ->
-            RailGlassBrushes.SmokedDarkBaseDisabled
-        else -> Brush.linearGradient(colors = listOf(topColor, bottomColor))
-    }
-    val borderBrush = when {
-        !isDisabled && borderStart == Color(0x59FFFFFF) && borderEnd == Color(0x1AFFFFFF) ->
-            RailGlassBrushes.SmokedDarkBorderEnabled
-        isDisabled && borderStart == Color(0x26FFFFFF) && borderEnd == Color(0x0DFFFFFF) ->
-            RailGlassBrushes.SmokedDarkBorderDisabled
-        else -> Brush.linearGradient(colors = listOf(borderStart, borderEnd))
-    }
-    val sheenBrush = if (!isDisabled) {
-        if (topSheenColor == Color(0x16FFFFFF) && sheenRadius == 520f) {
-            RailGlassBrushes.SmokedDarkSheenDefault
-        } else {
-            Brush.radialGradient(
-                colors = listOf(topSheenColor, Color.Transparent),
-                center = Offset(0f, 0f),
-                radius = sheenRadius,
-            )
-        }
-    } else {
-        null
-    }
-
-    return this
-        .clip(shape)
-        .background(brush = fillBrush, shape = shape)
-        .then(
-            if (sheenBrush != null) {
-                Modifier.drawBehind { drawRect(brush = sheenBrush) }
-            } else {
-                Modifier
-            },
-        )
-        .border(
-            width = 1.dp,
-            color = TrenCheckColors.SoftCardBorder,
-            shape = shape,
-        )
-}
+    topColor: Color = TrenCheckColors.FlatCardSurface,
+    bottomColor: Color = TrenCheckColors.FlatCardSurface,
+    borderStart: Color = TrenCheckColors.SoftCardBorder,
+    borderEnd: Color = TrenCheckColors.SoftCardBorder,
+    borderWidth: Dp = 1.dp,
+    topSheenColor: Color = Color.Transparent,
+    sheenRadius: Float = 0f,
+): Modifier = this
+    .clip(shape)
+    .background(
+        color = if (isDisabled) TrenCheckColors.CardSurface else TrenCheckColors.FlatCardSurface,
+        shape = shape,
+    )
+    .border(
+        width = 1.dp,
+        color = TrenCheckColors.SoftCardBorder,
+        shape = shape,
+    )
 
 /**
- * Dark smoked glassmorphic bottom sheet surface (~94% frosted opacity) backed by cached static
- * brushes for zero per-frame shader allocations.
+ * Flat solid dark gray bottom sheet surface used across all modal bottom sheets.
  */
 fun Modifier.smokedDarkGlassSheet(
     shape: Shape,
     borderWidth: Dp = 1.dp,
 ): Modifier = this
     .clip(shape)
-    .background(brush = RailGlassBrushes.SmokedSheetBase, shape = shape)
-    .drawBehind { drawRect(brush = RailGlassBrushes.SmokedSheetSheen) }
+    .background(color = TrenCheckColors.FlatCardSurface, shape = shape)
     .border(
         width = borderWidth,
         color = TrenCheckColors.SoftCardBorder,

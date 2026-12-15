@@ -126,8 +126,9 @@ fun StationFlowSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = TrenCheckColors.CardSurface,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = { MonochromeSheetDragHandle() },
     ) {
         Column(

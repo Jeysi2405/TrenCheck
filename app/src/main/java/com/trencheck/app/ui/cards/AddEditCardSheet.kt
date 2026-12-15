@@ -124,8 +124,9 @@ fun AddEditCardSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(

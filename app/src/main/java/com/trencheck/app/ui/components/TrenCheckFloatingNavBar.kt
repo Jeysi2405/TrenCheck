@@ -43,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -115,7 +116,6 @@ fun TrenCheckFloatingNavBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(TrenCheckColors.PureBlack)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -124,6 +124,11 @@ fun TrenCheckFloatingNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(66.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = CircleShape,
+                    clip = false,
+                )
                 .clip(CircleShape)
                 .background(TrenCheckColors.PureBlack)
                 .border(1.dp, TrenCheckColors.SoftCardBorder, CircleShape),

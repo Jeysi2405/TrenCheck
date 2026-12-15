@@ -181,21 +181,17 @@ fun FlatStationSheetRow(
     showLineTag: Boolean,
     onClick: () -> Unit,
     showLinePill: Boolean = false,
+    showLineIcon: Boolean = true,
     glassPalette: RailGlassPalette? = null,
     useSmokedDarkGlass: Boolean = false,
     applyOuterPadding: Boolean = true,
 ) {
-    val rowSurfaceModifier = when {
-        isSelected && useSmokedDarkGlass -> Modifier
+    val rowSurfaceModifier = if (isSelected) {
+        Modifier
             .clip(SelectedRowShape)
             .background(FlatSheetControlFill)
-        isSelected && glassPalette != null -> Modifier
-            .clip(SelectedRowShape)
-            .background(glassPalette.glassBaseTop)
-        isSelected -> Modifier
-            .clip(SelectedRowShape)
-            .background(TrenCheckColors.SelectedCardSurface)
-        else -> Modifier.clip(SelectedRowShape)
+    } else {
+        Modifier.clip(SelectedRowShape)
     }
     val subtitleColor = if (useSmokedDarkGlass || glassPalette != null) {
         RailGlassColors.SecondaryText
@@ -219,12 +215,14 @@ fun FlatStationSheetRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrainLineIcon(
-            lineCode = station.lineCode,
-            size = 28.dp,
-        )
+        if (showLineIcon) {
+            TrainLineIcon(
+                lineCode = station.lineCode,
+                size = 28.dp,
+            )
 
-        Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
@@ -316,32 +314,20 @@ fun OriginLineStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f)
-                .then(
-                    if (useSmokedDarkGlass) {
-                        Modifier.smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
-                    } else {
-                        Modifier.railGlassSheetSurface(
-                            palette = glassPalette,
-                            shape = TrenCheckBottomSheetShape,
-                        )
-                    },
-                )
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .imePadding(),
         ) {
             MonochromeSheetDragHandle(
-                handleColor = if (useSmokedDarkGlass) {
-                    SmokedSheetDragHandleColor
-                } else {
-                    glassPalette.specularBorderStart.copy(alpha = 0.55f)
-                },
+                handleColor = SmokedSheetDragHandleColor,
             )
 
             Column(
@@ -413,6 +399,7 @@ fun OriginLineStationPickerSheet(
                             station = station,
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
+                            showLineIcon = false,
                             glassPalette = if (useSmokedDarkGlass) null else glassPalette,
                             useSmokedDarkGlass = useSmokedDarkGlass,
                             applyOuterPadding = false,
@@ -496,22 +483,20 @@ fun DestinationStationPickerSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f)
-                .railGlassSheetSurface(
-                    palette = glassPalette,
-                    shape = TrenCheckBottomSheetShape,
-                )
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .imePadding(),
         ) {
             MonochromeSheetDragHandle(
-                handleColor = glassPalette.specularBorderStart.copy(alpha = 0.55f),
+                handleColor = SmokedSheetDragHandleColor,
             )
 
             Column(
@@ -600,6 +585,7 @@ fun DestinationStationPickerSheet(
                             isSelected = station.id == selectedStationId,
                             showLineTag = false,
                             showLinePill = isCrossLineView,
+                            showLineIcon = isCrossLineView,
                             glassPalette = glassPalette,
                             applyOuterPadding = false,
                             onClick = {
@@ -648,26 +634,20 @@ fun StationPickerModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.84f)
-                .railGlassSheetSurface(
-                    palette = activeGlassPalette,
-                    shape = TrenCheckBottomSheetShape,
-                )
+                .smokedDarkGlassSheet(shape = TrenCheckBottomSheetShape)
                 .imePadding(),
         ) {
             MonochromeSheetDragHandle(
-                handleColor = if (selectedLine == null) {
-                    SmokedSheetDragHandleColor
-                } else {
-                    activeGlassPalette.specularBorderStart.copy(alpha = 0.55f)
-                },
+                handleColor = SmokedSheetDragHandleColor,
             )
 
             Column(
@@ -818,7 +798,8 @@ fun StationPickerModalSheet(
                         FlatStationSheetRow(
                             station = station,
                             isSelected = station.id == selectedStationId,
-                            showLineTag = true,
+                            showLineTag = selectedLine == null,
+                            showLineIcon = selectedLine == null,
                             glassPalette = activeGlassPalette,
                             applyOuterPadding = false,
                             onClick = {

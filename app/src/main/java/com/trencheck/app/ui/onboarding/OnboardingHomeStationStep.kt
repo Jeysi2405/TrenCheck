@@ -205,6 +205,7 @@ fun OnboardingHomeStationStep(
                     StationRow(
                         station = station,
                         selected = station.id == selectedStationId,
+                        showLineInfo = selectedLineFilter == null,
                         onClick = { onStationSelected(station.id) },
                     )
                 }
@@ -217,6 +218,7 @@ fun OnboardingHomeStationStep(
 private fun StationRow(
     station: RailStation,
     selected: Boolean,
+    showLineInfo: Boolean,
     onClick: () -> Unit,
 ) {
     val borderColor by animateColorAsState(
@@ -237,12 +239,14 @@ private fun StationRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrainLineIcon(
-            line = station.line,
-            size = 28.dp,
-        )
+        if (showLineInfo) {
+            TrainLineIcon(
+                line = station.line,
+                size = 28.dp,
+            )
 
-        Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+        }
 
         Column(modifier = Modifier.weight(1f)) {
             Row(
@@ -254,10 +258,13 @@ private fun StationRow(
                     style = MaterialTheme.typography.titleSmall,
                     color = TrenCheckColors.PureWhite,
                 )
-                MonochromeTag(
-                    text = station.line.code,
-                    inverted = selected,
-                )
+                if (showLineInfo) {
+                    Text(
+                        text = station.line.code,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TrenCheckColors.SecondaryText,
+                    )
+                }
             }
             val secondaryNote = station.transferNote ?: station.segmentNote
             if (secondaryNote != null) {

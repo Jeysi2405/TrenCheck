@@ -344,48 +344,7 @@ fun CardsScreen(
                 }
             }
 
-            // 6. RECENT TRIP LOGS Section (Divider-Free Translucent Glass Cards)
-            item(key = "section_recent_trips", contentType = "recent_trips") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionMicroHeader(text = "RECENT TRIP LOGS (${uiState.recentTrips.size})")
-
-                    if (uiState.recentTrips.isEmpty()) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .smokedDarkGlass(shape = CardsPrimaryCardShape)
-                                .padding(14.dp),
-                        ) {
-                            Text(
-                                text = "No trips logged yet.",
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
-                                color = TrenCheckColors.PureWhite,
-                            )
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = "Trips logged from the Ride tab appear here.",
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 12.sp,
-                                color = RailGlassColors.SecondaryText,
-                            )
-                        }
-                    } else {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            uiState.recentTrips.forEach { trip ->
-                                CardsTripLogRow(trip = trip)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 6. Simple App Update Text & Copyright Footer
+            // 5. Simple App Update Text & Copyright Footer
             item(key = "cards_copyright_footer", contentType = "copyright_footer") {
                 Column(
                     modifier = Modifier
@@ -1047,94 +1006,6 @@ private fun SimpleAppUpdateFooter(
     }
 }
 
-@Composable
-private fun CardsTripLogRow(trip: TripLogEntity) {
-    val lineParts = remember(trip.lineSummary) {
-        trip.lineSummary.split("→").map { it.trim() }.filter { it.isNotEmpty() }
-    }
-    val originLine = lineParts.firstOrNull() ?: "LRT-1"
-    val destinationLine = lineParts.getOrNull(1)?.takeIf { it != originLine }
-
-    val formattedTimestamp = remember(trip.loggedAtEpochMillis) {
-        SimpleDateFormat("MMM d, h:mm a", Locale.US).format(Date(trip.loggedAtEpochMillis))
-    }
-    val modeLabel = if (trip.ticketMode == TicketMode.BEEP_CARD.name) "Beep Card" else "SJT"
-    val commuterLabel = if (trip.commuterType == CommuterType.DISCOUNTED.name) "50% Disc" else "Regular"
-    val formattedFare = BeepCardEntity.formatPesoFromCentavos(trip.fareCentavos)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .smokedDarkGlass(shape = CardsTripLogCardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (destinationLine != null) {
-            Box(modifier = Modifier.size(width = 32.dp, height = 30.dp)) {
-                TrainLineIcon(
-                    lineCode = originLine,
-                    size = 22.dp,
-                    modifier = Modifier.align(Alignment.TopStart),
-                )
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .clip(CircleShape)
-                        .background(CardsTripBadgeBacking)
-                        .border(1.dp, CardsTripBadgeBacking, CircleShape),
-                ) {
-                    TrainLineIcon(lineCode = destinationLine, size = 22.dp)
-                }
-            }
-        } else {
-            Box(
-                modifier = Modifier.width(32.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                TrainLineIcon(lineCode = originLine, size = 26.dp)
-            }
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "${trip.originStationName} → ${trip.destinationStationName}",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                color = TrenCheckColors.PureWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "$formattedTimestamp · $modeLabel · $commuterLabel",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = TrenCheckColors.SecondaryText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        Text(
-            text = formattedFare,
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            color = TrenCheckColors.PureWhite,
-            maxLines = 1,
-            softWrap = false,
-        )
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UpdatePromptModalSheet(
@@ -1153,8 +1024,9 @@ private fun UpdatePromptModalSheet(
         onDismissRequest = { if (!isDownloading) onDismiss() },
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(

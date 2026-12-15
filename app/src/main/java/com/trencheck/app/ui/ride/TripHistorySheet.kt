@@ -16,13 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -55,9 +55,10 @@ import java.util.Locale
 
 private val HistoryDragHandleColor = Color(0x4DFFFFFF)
 private val HistoryEmptyTextColor = Color(0xFF94A3B8)
-private val HistoryRowFillColor = Color(0xFF1A1A1A)
-private val HistoryRowBadgeBacking = Color(0xFF1A1A1A)
-private val HistoryRowShape = RoundedCornerShape(16.dp)
+private val HistoryCardFillColor = Color(0xFF1C1C1C)
+private val HistoryDividerColor = Color(0xFF282828)
+private val HistoryRowBadgeBacking = Color(0xFF1C1C1C)
+private val HistoryCardShape = RoundedCornerShape(18.dp)
 private val FlatHistoryControlFill = Color(0xFF242424)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,8 +77,9 @@ fun TripHistorySheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = TrenCheckBottomSheetShape,
-        containerColor = Color.Transparent,
+        containerColor = TrenCheckColors.FlatCardSurface,
         contentColor = TrenCheckColors.PureWhite,
+        scrimColor = TrenCheckColors.SheetScrim,
         dragHandle = null,
     ) {
         Column(
@@ -216,21 +218,32 @@ fun TripHistorySheet(
                         top = 4.dp,
                         bottom = 48.dp,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(
-                        items = trips,
-                        key = { trip -> trip.id },
-                        contentType = { "trip_history_row" },
-                    ) { trip ->
-                        TripHistoryItemRow(
-                            trip = trip,
-                            onSelect = {
-                                onSelectTrip(trip)
-                                onDismiss()
-                            },
-                            onDelete = { onDeleteTrip(trip.id) },
-                        )
+                    item(key = "trip_history_card") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(HistoryCardShape)
+                                .background(HistoryCardFillColor),
+                        ) {
+                            trips.forEachIndexed { index, trip ->
+                                TripHistoryItemRow(
+                                    trip = trip,
+                                    onSelect = {
+                                        onSelectTrip(trip)
+                                        onDismiss()
+                                    },
+                                    onDelete = { onDeleteTrip(trip.id) },
+                                )
+                                if (index < trips.lastIndex) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = HistoryDividerColor,
+                                        modifier = Modifier.padding(horizontal = 14.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -261,8 +274,6 @@ private fun TripHistoryItemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(HistoryRowShape)
-            .background(HistoryRowFillColor)
             .tactileClickable(role = Role.Button, pressedScale = 0.985f, onClick = onSelect)
             .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
