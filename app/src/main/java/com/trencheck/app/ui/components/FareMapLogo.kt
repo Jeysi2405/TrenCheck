@@ -99,7 +99,7 @@ private const val VIEWBOX_TOP = 30.0f
 private const val VIEWBOX_SPAN = 48.0f
 
 /**
- * Ultra-minimal pure OLED flat 2D vector Trensit bullet train emblem on a transparent canvas:
+ * Ultra-minimal pure OLED flat 2D vector FareMap bullet train emblem on a transparent canvas:
  * - Aerodynamic solid #FFFFFF high-speed train silhouette with negative-space wrap-around visor
  *   and sleek angular LED headlights
  * - Minimalist perspective white rails underneath
@@ -107,10 +107,10 @@ private const val VIEWBOX_SPAN = 48.0f
  *   and MRT-3 DOTr Crimson-Ruby (#F43F5E)
  */
 @Composable
-fun TrenSitLogo(
+fun FareMapLogo(
     size: Dp = 28.dp,
     modifier: Modifier = Modifier,
-    contentDescriptionText: String? = "Trensit logo",
+    contentDescriptionText: String? = "FareMap logo",
 ) {
     val cabCutoutPath = remember {
         PathParser().parsePathString(CAB_CUTOUT_PATH_DATA).toPath().apply {
@@ -157,15 +157,15 @@ fun TrenSitLogo(
 }
 
 /**
- * Backward-compatible alias delegating to [TrenSitLogo].
+ * Backward-compatible alias delegating to [FareMapLogo].
  */
 @Composable
 fun TrenCheckLogo(
     size: Dp = 28.dp,
     modifier: Modifier = Modifier,
-    contentDescriptionText: String? = "Trensit logo",
+    contentDescriptionText: String? = "FareMap logo",
 ) {
-    TrenSitLogo(
+    FareMapLogo(
         size = size,
         modifier = modifier,
         contentDescriptionText = contentDescriptionText,
@@ -174,7 +174,7 @@ fun TrenCheckLogo(
 
 @Preview(showBackground = true, backgroundColor = 0xFF000000)
 @Composable
-private fun TrenSitLogoPreview() {
+private fun FareMapLogoPreview() {
     TrenCheckTheme {
         Box(
             modifier = Modifier
@@ -182,7 +182,7 @@ private fun TrenSitLogoPreview() {
                 .background(TrenCheckColors.PureBlack),
             contentAlignment = Alignment.Center,
         ) {
-            TrenSitLogo(size = 88.dp)
+            FareMapLogo(size = 88.dp)
         }
     }
 }

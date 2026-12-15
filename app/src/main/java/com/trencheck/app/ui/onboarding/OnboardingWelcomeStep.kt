@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.trencheck.app.ui.components.TrenCheckCardShape
-import com.trencheck.app.ui.components.TrenSitLogo
+import com.trencheck.app.ui.components.FareMapLogo
 import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckTheme
 
@@ -50,15 +50,15 @@ fun OnboardingWelcomeStep(
                 .padding(top = 20.dp),
             horizontalAlignment = Alignment.Start,
         ) {
-            TrenSitLogo(
+            FareMapLogo(
                 size = 88.dp,
-                contentDescriptionText = "Trensit logo",
+                contentDescriptionText = "FareMap logo",
             )
 
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Welcome to Trensit",
+                text = "Welcome to FareMap",
                 style = MaterialTheme.typography.displaySmall,
                 color = TrenCheckColors.PureWhite,
             )
