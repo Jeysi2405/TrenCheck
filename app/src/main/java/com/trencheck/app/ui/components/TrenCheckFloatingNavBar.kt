@@ -5,6 +5,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,9 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,15 +58,9 @@ import com.trencheck.app.ui.theme.TrenCheckColors
 import com.trencheck.app.ui.theme.TrenCheckMotion
 import com.trencheck.app.ui.theme.TrenCheckTheme
 import com.trencheck.app.ui.theme.UrbanistFontFamily
-import com.trencheck.app.ui.theme.smokedDarkGlass
 import com.trencheck.app.ui.theme.tactileClickable
 
-private val NavGlassTopColor = Color(0xD916181D)
-private val NavGlassBottomColor = Color(0xE60A0B0E)
-private val NavGlassBorderStart = Color(0x61FFFFFF)
-private val NavGlassBorderEnd = Color(0x1AFFFFFF)
-private val NavGlassTopEdgeSheen = Color(0x18FFFFFF)
-private val NavInactiveGlassContent = Color(0xFF8A909C)
+private val NavInactiveContent = Color(0xFF8A909C)
 
 enum class TrenCheckTab(
     val route: String,
@@ -123,6 +115,7 @@ fun TrenCheckFloatingNavBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(TrenCheckColors.PureBlack)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .padding(horizontal = 20.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center,
@@ -131,27 +124,9 @@ fun TrenCheckFloatingNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(66.dp)
-                .shadow(
-                    elevation = 12.dp,
-                    shape = CircleShape,
-                    clip = false,
-                )
-                .smokedDarkGlass(
-                    shape = CircleShape,
-                    topColor = NavGlassTopColor,
-                    bottomColor = NavGlassBottomColor,
-                    borderStart = NavGlassBorderStart,
-                    borderEnd = NavGlassBorderEnd,
-                    borderWidth = 1.25.dp,
-                )
-                .drawBehind {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0.0f to NavGlassTopEdgeSheen,
-                            0.45f to Color.Transparent,
-                        ),
-                    )
-                },
+                .clip(CircleShape)
+                .background(TrenCheckColors.PureBlack)
+                .border(1.dp, TrenCheckColors.HairlineBorder, CircleShape),
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val tabWidth = maxWidth / tabs.size
@@ -203,7 +178,7 @@ private fun FloatingNavItem(
     modifier: Modifier = Modifier,
 ) {
     val contentColor by animateColorAsState(
-        targetValue = if (selected) TrenCheckColors.PureBlack else NavInactiveGlassContent,
+        targetValue = if (selected) TrenCheckColors.PureBlack else NavInactiveContent,
         animationSpec = tween(180),
         label = "nav_pill_content",
     )

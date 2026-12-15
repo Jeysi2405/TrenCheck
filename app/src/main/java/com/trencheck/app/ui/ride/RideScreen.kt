@@ -142,7 +142,7 @@ private val FlatControlBorder = Color(0xFF2E2E2E)
 private val FlatDisabledFill = Color(0xFF161616)
 private val FlatDisabledBorder = Color(0xFF2A2A2A)
 private val FlatDisabledText = Color(0xFF666666)
-private val FlatLowBalanceFill = Color(0x73000000)
+private val LowBalanceWarningColor = Color(0xFFFBBF24)
 private val DeepTrackSurfaceColor = Color(0xFF0A0A0A)
 private val RIDE_TRAIN_LINES = listOf("LRT-1", "LRT-2", "MRT-3")
 
@@ -198,6 +198,48 @@ fun RideScreen(
         }
     }
 
+    val resolved = uiState.resolvedFare
+    val fareLabel = resolved?.let {
+        BeepCardEntity.formatPesoFromCentavos(it.finalFareCentavos)
+    } ?: "₱0.00"
+    val needsBeepCard = uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD &&
+        uiState.activeBeepCard == null
+    val alertActive = uiState.stopAlertState.isActive || uiState.stopAlertState.alertTriggered
+    val canToggleAlert = uiState.canStartStopAlert || alertActive
+    val canLogEnabled = !needsBeepCard && uiState.canLogTrip
+
+    val alertInteraction = remember { MutableInteractionSource() }
+    val alertPressed by alertInteraction.collectIsPressedAsState()
+    val alertScale by animateFloatAsState(
+        targetValue = if (alertPressed && canToggleAlert) 0.96f else 1.0f,
+        animationSpec = TrenCheckMotion.TactileBounceSpring,
+        label = "stop_alert_scale",
+    )
+    val alertBorderColor by animateColorAsState(
+        targetValue = when {
+            alertActive -> TrenCheckColors.PureWhite
+            canToggleAlert -> FlatControlBorder
+            else -> FlatDisabledBorder
+        },
+        animationSpec = tween(200),
+        label = "stop_alert_border_color",
+    )
+    val alertBorderWidth by animateDpAsState(
+        targetValue = if (alertActive) 1.5.dp else 1.dp,
+        animationSpec = tween(200),
+        label = "stop_alert_border_width",
+    )
+    val alertFillColor = if (canToggleAlert) FlatControlSurface else FlatDisabledFill
+    val alertContentColor = if (canToggleAlert) TrenCheckColors.PureWhite else FlatDisabledText
+
+    val logInteraction = remember { MutableInteractionSource() }
+    val logPressed by logInteraction.collectIsPressedAsState()
+    val logScale by animateFloatAsState(
+        targetValue = if (logPressed && canLogEnabled) 0.96f else 1.0f,
+        animationSpec = TrenCheckMotion.TactileBounceSpring,
+        label = "log_trip_scale",
+    )
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -211,7 +253,7 @@ fun RideScreen(
                 start = 20.dp,
                 end = 20.dp,
                 top = 6.dp,
-                bottom = 160.dp,
+                bottom = 108.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -288,7 +330,6 @@ fun RideScreen(
                 TicketStatusStrip(
                     ticketMode = uiState.preferences.defaultTicketMode,
                     activeCard = uiState.activeBeepCard,
-                    onToggleTicketMode = viewModel::onToggleTicketMode,
                     onSyncBalance = { showBalanceSheet = true },
                     onAddCard = { showQuickAddCardSheet = true },
                 )
@@ -316,196 +357,149 @@ fun RideScreen(
                     },
                 )
             }
-        }
 
-        // 4. Bottom Action Buttons anchored above 66.dp floating nav bar with clear HCI visual hierarchy
-        val resolved = uiState.resolvedFare
-        val fareLabel = resolved?.let {
-            BeepCardEntity.formatPesoFromCentavos(it.finalFareCentavos)
-        } ?: "₱0.00"
-        val needsBeepCard = uiState.preferences.defaultTicketMode == TicketMode.BEEP_CARD &&
-            uiState.activeBeepCard == null
-        val alertActive = uiState.stopAlertState.isActive || uiState.stopAlertState.alertTriggered
-        val canToggleAlert = uiState.canStartStopAlert || alertActive
-        val canLogEnabled = !needsBeepCard && uiState.canLogTrip
-
-        val alertInteraction = remember { MutableInteractionSource() }
-        val alertPressed by alertInteraction.collectIsPressedAsState()
-        val alertScale by animateFloatAsState(
-            targetValue = if (alertPressed && canToggleAlert) 0.96f else 1.0f,
-            animationSpec = TrenCheckMotion.TactileBounceSpring,
-            label = "stop_alert_scale",
-        )
-        val alertBorderColor by animateColorAsState(
-            targetValue = when {
-                alertActive -> TrenCheckColors.PureWhite
-                canToggleAlert -> FlatControlBorder
-                else -> FlatDisabledBorder
-            },
-            animationSpec = tween(200),
-            label = "stop_alert_border_color",
-        )
-        val alertBorderWidth by animateDpAsState(
-            targetValue = if (alertActive) 1.5.dp else 1.dp,
-            animationSpec = tween(200),
-            label = "stop_alert_border_width",
-        )
-        val alertFillColor = if (canToggleAlert) FlatControlSurface else FlatDisabledFill
-        val alertContentColor = if (canToggleAlert) TrenCheckColors.PureWhite else FlatDisabledText
-
-        val logInteraction = remember { MutableInteractionSource() }
-        val logPressed by logInteraction.collectIsPressedAsState()
-        val logScale by animateFloatAsState(
-            targetValue = if (logPressed && canLogEnabled) 0.96f else 1.0f,
-            animationSpec = TrenCheckMotion.TactileBounceSpring,
-            label = "log_trip_scale",
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .background(TrenCheckColors.PureBlack)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 92.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert (Flat matte dark pill)
-                Box(
+            // 4. Action Buttons directly below the Trip & Fare Card
+            item {
+                Row(
                     modifier = Modifier
-                        .weight(0.95f)
-                        .height(50.dp)
-                        .graphicsLayer {
-                            scaleX = alertScale
-                            scaleY = alertScale
-                        }
-                        .clip(CircleShape)
-                        .background(alertFillColor)
-                        .border(alertBorderWidth, alertBorderColor, CircleShape)
-                        .clickable(
-                            enabled = canToggleAlert,
-                            interactionSource = alertInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (alertActive) {
-                                    viewModel.onCancelStopAlert()
-                                } else {
-                                    viewModel.onStartStopAlertClicked()
-                                }
-                            },
-                        )
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        StopAlertPulsingIcon(
-                            isActive = alertActive,
-                            tint = alertContentColor,
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (alertActive) "Cancel Alert" else "Stop Alert",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp,
-                            letterSpacing = 0.2.sp,
-                            color = alertContentColor,
-                            maxLines = 1,
-                            softWrap = false,
-                        )
-                    }
-                }
-
-                // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX (Flat solid white / Disabled flat matte)
-                Box(
-                    modifier = Modifier
-                        .weight(1.35f)
-                        .height(50.dp)
-                        .graphicsLayer {
-                            scaleX = logScale
-                            scaleY = logScale
-                        }
-                        .then(
-                            if (canLogEnabled) {
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(TrenCheckColors.PureWhite)
-                            } else {
-                                Modifier
-                                    .clip(CircleShape)
-                                    .background(FlatDisabledFill)
-                                    .border(1.dp, FlatDisabledBorder, CircleShape)
-                            },
-                        )
-                        .clickable(
-                            enabled = canLogEnabled,
-                            interactionSource = logInteraction,
-                            indication = null,
-                            role = Role.Button,
-                            onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                logConfirmPulseId++
-                                viewModel.onLogTrip()
-                            },
-                        )
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AnimatedContent(
-                        targetState = showLoggedCheck && canLogEnabled,
-                        transitionSpec = {
-                            fadeIn(tween(140)) togetherWith fadeOut(tween(100))
-                        },
-                        label = "log_trip_check_confirm",
-                    ) { isConfirmed ->
-                        if (isConfirmed) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = null,
-                                    tint = TrenCheckColors.PureBlack,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Text(
-                                    text = "Logged",
-                                    fontFamily = UrbanistFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    letterSpacing = 0.2.sp,
-                                    color = TrenCheckColors.PureBlack,
-                                    maxLines = 1,
-                                )
+                    // Secondary CTA (weight 0.95f): Stop Alert / Cancel Alert (Flat matte dark pill)
+                    Box(
+                        modifier = Modifier
+                            .weight(0.95f)
+                            .height(50.dp)
+                            .graphicsLayer {
+                                scaleX = alertScale
+                                scaleY = alertScale
                             }
-                        } else {
+                            .clip(CircleShape)
+                            .background(alertFillColor)
+                            .border(alertBorderWidth, alertBorderColor, CircleShape)
+                            .clickable(
+                                enabled = canToggleAlert,
+                                interactionSource = alertInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (alertActive) {
+                                        viewModel.onCancelStopAlert()
+                                    } else {
+                                        viewModel.onStartStopAlertClicked()
+                                    }
+                                },
+                            )
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            StopAlertPulsingIcon(
+                                isActive = alertActive,
+                                tint = alertContentColor,
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = if (needsBeepCard) "Link Beep Card" else "Log Trip · $fareLabel",
+                                text = if (alertActive) "Cancel Alert" else "Stop Alert",
                                 fontFamily = UrbanistFontFamily,
-                                fontWeight = if (canLogEnabled) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp,
                                 letterSpacing = 0.2.sp,
-                                color = if (canLogEnabled) TrenCheckColors.PureBlack else FlatDisabledText,
+                                color = alertContentColor,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false,
                             )
+                        }
+                    }
+
+                    // Primary CTA (weight 1.35f): Log Trip · ₱XX.XX (Flat solid white / Disabled flat matte)
+                    Box(
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .height(50.dp)
+                            .graphicsLayer {
+                                scaleX = logScale
+                                scaleY = logScale
+                            }
+                            .then(
+                                if (canLogEnabled) {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(TrenCheckColors.PureWhite)
+                                } else {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .background(FlatDisabledFill)
+                                        .border(1.dp, FlatDisabledBorder, CircleShape)
+                                },
+                            )
+                            .clickable(
+                                enabled = canLogEnabled,
+                                interactionSource = logInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    logConfirmPulseId++
+                                    viewModel.onLogTrip()
+                                },
+                            )
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        AnimatedContent(
+                            targetState = showLoggedCheck && canLogEnabled,
+                            transitionSpec = {
+                                fadeIn(tween(140)) togetherWith fadeOut(tween(100))
+                            },
+                            label = "log_trip_check_confirm",
+                        ) { isConfirmed ->
+                            if (isConfirmed) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = TrenCheckColors.PureBlack,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = "Logged",
+                                        fontFamily = UrbanistFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 14.sp,
+                                        letterSpacing = 0.2.sp,
+                                        color = TrenCheckColors.PureBlack,
+                                        maxLines = 1,
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = if (needsBeepCard) "Link Beep Card" else "Log Trip · $fareLabel",
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = if (canLogEnabled) FontWeight.Bold else FontWeight.Medium,
+                                    fontSize = 14.sp,
+                                    letterSpacing = 0.2.sp,
+                                    color = if (canLogEnabled) TrenCheckColors.PureBlack else FlatDisabledText,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Monochrome Undo + History Snackbar above bottom action row
+        // Monochrome Undo + History Snackbar above floating nav bar
         val activeSnackbarMeta = uiState.snackbar
         SnackbarHost(
             hostState = snackbarHostState,
@@ -513,7 +507,7 @@ fun RideScreen(
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars)
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 154.dp),
+                .padding(bottom = 96.dp),
         ) { data ->
             val showHistory = activeSnackbarMeta?.showHistoryAction == true
             val actionLabel = data.visuals.actionLabel
@@ -726,17 +720,9 @@ private fun PulsingAlertStatusDot() {
 private fun TicketStatusStrip(
     ticketMode: TicketMode,
     activeCard: BeepCardEntity?,
-    onToggleTicketMode: (TicketMode) -> Unit,
     onSyncBalance: () -> Unit,
     onAddCard: () -> Unit,
 ) {
-    val modeOptions = remember {
-        listOf(
-            SegmentedPillOption(label = "Beep Card"),
-            SegmentedPillOption(label = "SJT (No Card)"),
-        )
-    }
-
     val isBeepMode = ticketMode == TicketMode.BEEP_CARD
 
     Column(
@@ -745,45 +731,45 @@ private fun TicketStatusStrip(
             .smokedDarkGlass(shape = RideCardShape)
             .animateContentSize(animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f))
             .padding(
-                start = 12.dp,
-                end = 12.dp,
-                // 3.dp built-in top touch margin on the 42.dp toggle inside its 48.dp touch target = 12.dp visual top padding
-                top = 9.dp,
-                // Preserve 12.dp visual bottom padding when a 48.dp touch target wraps a 28.dp pill (10.dp built-in bottom touch padding)
-                bottom = if (isBeepMode) 2.dp else 12.dp,
+                horizontal = 14.dp,
+                vertical = if (isBeepMode) 4.dp else 12.dp,
             ),
     ) {
-        // Top Row: Standardized 42.dp flat floating-capsule segmented switcher (Beep Card | SJT (No Card))
-        SegmentedPillToggle(
-            options = modeOptions,
-            selectedIndex = if (isBeepMode) 0 else 1,
-            onSelect = { idx ->
-                onToggleTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
-            },
-            modifier = Modifier.fillMaxWidth(),
-            onGlassSurface = true,
-            height = 42.dp,
-        )
-
         when (ticketMode) {
             TicketMode.BEEP_CARD -> {
                 if (activeCard != null) {
-                    // Bottom Status Row: ~8.dp visual top margin above 28.dp pill inside 48.dp touch target
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = activeCard.label,
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            color = RailGlassColors.SecondaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = activeCard.label,
+                                fontFamily = UrbanistFontFamily,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = RailGlassColors.SecondaryText,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            AnimatedVisibility(
+                                visible = activeCard.isLowBalance,
+                                enter = expandVertically(tween(180)) + fadeIn(tween(160)),
+                                exit = shrinkVertically(tween(150)) + fadeOut(tween(120)),
+                            ) {
+                                Text(
+                                    text = "Low balance",
+                                    fontFamily = UrbanistFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = LowBalanceWarningColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
 
                         Spacer(modifier = Modifier.width(8.dp))
 
@@ -839,29 +825,6 @@ private fun TicketStatusStrip(
                             }
                         }
                     }
-
-                    AnimatedVisibility(
-                        visible = activeCard.isLowBalance,
-                        enter = expandVertically(tween(180)) + fadeIn(tween(160)),
-                        exit = shrinkVertically(tween(150)) + fadeOut(tween(120)),
-                    ) {
-                        Text(
-                            text = "! Low balance (≤ ${BeepCardEntity.formatPesoFromCentavos(activeCard.lowBalanceThresholdCentavos)}) · Reload before entering",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp,
-                            color = TrenCheckColors.PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 10.dp)
-                                .clip(CircleShape)
-                                .background(FlatLowBalanceFill)
-                                .border(1.dp, FlatDisabledBorder, CircleShape)
-                                .padding(horizontal = 10.dp, vertical = 5.dp),
-                        )
-                    }
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -911,7 +874,6 @@ private fun TicketStatusStrip(
             }
 
             TicketMode.SJT -> {
-                Spacer(modifier = Modifier.height(5.dp))
                 Text(
                     text = "SJT mode · Teller rate active (no card deduction)",
                     fontFamily = UrbanistFontFamily,
@@ -1421,7 +1383,7 @@ private fun BorderlessStationRow(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (targetStation != null) "$microLabel · ${targetStation.lineCode}" else microLabel,
+                        text = microLabel,
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Medium,
                         fontSize = 11.sp,

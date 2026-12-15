@@ -136,11 +136,11 @@ fun GatesScreen(
         Spacer(modifier = Modifier.height(6.dp))
 
         // 1. Compact Header (48.dp min height)
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp),
-            verticalArrangement = Arrangement.Center,
+            contentAlignment = Alignment.CenterStart,
         ) {
             Text(
                 text = "Gates & Transfers",
@@ -149,16 +149,6 @@ fun GatesScreen(
                 fontSize = 20.sp,
                 lineHeight = 24.sp,
                 color = TrenCheckColors.PureWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "Street-side entrances and line interchange walks",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = TrenCheckColors.SecondaryText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -473,11 +463,6 @@ private fun InterchangeGuideCard(
         label = "interchange_chevron_${guide.id}",
     )
 
-    val lineCodes = remember(guide.linesLabel) {
-        guide.linesLabel.split("↔").map { it.trim() }.filter { it.isNotEmpty() }
-    }
-    val lineA = lineCodes.getOrNull(0) ?: "LRT-1"
-    val lineB = lineCodes.getOrNull(1) ?: "LRT-2"
     val formattedTitle = remember(guide.title) {
         guide.title.replace("Center-Cubao", "Center–Cubao")
     }
@@ -502,72 +487,39 @@ private fun InterchangeGuideCard(
             }
             .padding(14.dp),
     ) {
-        // Top Row: Dual rail line glass badge on left, glass walk-time pill + 180° chevron on right
+        // Top Row: Transfer hub title on left, plain-text walk time + 180° chevron on right
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(FlatCardInnerPillFill)
-                    .border(1.dp, FlatControlBorder, CircleShape)
-                    .padding(horizontal = 9.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                TrainLineIcon(lineCode = lineA, size = 14.dp)
-                Text(
-                    text = lineA,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = TrenCheckColors.PureWhite,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                Text(
-                    text = "↔",
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = RailGlassColors.SecondaryText,
-                )
-                TrainLineIcon(lineCode = lineB, size = 14.dp)
-                Text(
-                    text = lineB,
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 11.sp,
-                    color = TrenCheckColors.PureWhite,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
+            Text(
+                text = formattedTitle,
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                color = TrenCheckColors.PureWhite,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(FlatCardInnerPillFill)
-                        .border(1.dp, FlatControlBorder, CircleShape)
-                        .padding(horizontal = 9.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = formattedWalkTime,
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp,
-                        color = RailGlassColors.SecondaryText,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
-                }
+                Text(
+                    text = formattedWalkTime,
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 12.sp,
+                    color = RailGlassColors.SecondaryText,
+                    maxLines = 1,
+                    softWrap = false,
+                )
                 Icon(
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = if (expanded) "Collapse" else "Expand",
@@ -578,19 +530,6 @@ private fun InterchangeGuideCard(
                 )
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = formattedTitle,
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 16.sp,
-            lineHeight = 20.sp,
-            color = TrenCheckColors.PureWhite,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
 
         AnimatedVisibility(
             visible = !expanded,

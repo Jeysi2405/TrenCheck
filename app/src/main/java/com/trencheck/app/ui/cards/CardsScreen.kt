@@ -211,7 +211,7 @@ fun CardsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // 1. Header Row (48.dp min height): Title + Subtitle on left, + Add Card pill on right
+            // 1. Header Row (48.dp min height): Title on left, + Add Card pill on right
             item(key = "cards_header") {
                 Row(
                     modifier = Modifier
@@ -220,28 +220,17 @@ fun CardsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Cards & Settings",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            lineHeight = 24.sp,
-                            color = TrenCheckColors.PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = "Manage Beep cards, fare class, and preferences",
-                            fontFamily = UrbanistFontFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            color = TrenCheckColors.SecondaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        text = "Cards & Settings",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp,
+                        lineHeight = 24.sp,
+                        color = TrenCheckColors.PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
 
                     Spacer(modifier = Modifier.width(8.dp))
 
@@ -345,16 +334,7 @@ fun CardsScreen(
                 }
             }
 
-            // 4. Compact APP UPDATE Row
-            item(key = "section_app_update", contentType = "app_update") {
-                CompactAppUpdateRow(
-                    updateState = uiState.updateState,
-                    onCheckForUpdate = viewModel::onCheckForUpdate,
-                    onOpenUpdatePrompt = viewModel::onOpenAvailableUpdatePrompt,
-                )
-            }
-
-            // 5. LEGAL & ABOUT Section
+            // 4. LEGAL & ABOUT Section
             item(key = "section_legal_about", contentType = "legal_about") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionMicroHeader(text = "LEGAL & ABOUT")
@@ -406,19 +386,29 @@ fun CardsScreen(
                 }
             }
 
-            // 7. Subtle Copyright Footer
+            // 6. Simple App Update Text & Copyright Footer
             item(key = "cards_copyright_footer", contentType = "copyright_footer") {
-                Text(
-                    text = "© 2026 FareMap · Jeysi2405. All rights reserved.",
-                    fontFamily = UrbanistFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 12.sp,
-                    color = TrenCheckColors.InactiveNavContent,
-                    textAlign = TextAlign.Center,
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 8.dp),
-                )
+                        .padding(top = 4.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    SimpleAppUpdateFooter(
+                        updateState = uiState.updateState,
+                        onCheckForUpdate = viewModel::onCheckForUpdate,
+                        onOpenUpdatePrompt = viewModel::onOpenAvailableUpdatePrompt,
+                    )
+                    Text(
+                        text = "© 2026 FareMap · Jeysi2405. All rights reserved.",
+                        fontFamily = UrbanistFontFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 12.sp,
+                        color = TrenCheckColors.InactiveNavContent,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
 
@@ -911,28 +901,14 @@ private fun UnifiedCommuterSettingsCard(
             .padding(14.dp),
     ) {
         // Row 1: Commuter Profile
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "COMMUTER PROFILE",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                letterSpacing = 0.6.sp,
-                color = RailGlassColors.MicroLabelText,
-            )
-            Text(
-                text = if (commuterType == CommuterType.DISCOUNTED) "50% OFF" else "100% RATE",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.5.sp,
-                color = TrenCheckColors.PureWhite,
-            )
-        }
+        Text(
+            text = "COMMUTER PROFILE",
+            fontFamily = UrbanistFontFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 10.sp,
+            letterSpacing = 0.6.sp,
+            color = RailGlassColors.MicroLabelText,
+        )
 
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -947,22 +923,19 @@ private fun UnifiedCommuterSettingsCard(
             height = 44.dp,
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Text(
-            text = if (commuterType == CommuterType.REGULAR) {
-                "Standard stored-value and SJT fare."
-            } else {
-                "Student, Senior Citizen, or PWD with valid ID."
-            },
-            fontFamily = UrbanistFontFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = 12.sp,
-            lineHeight = 16.sp,
-            color = RailGlassColors.SecondaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (commuterType == CommuterType.DISCOUNTED) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Student, Senior Citizen, or PWD with valid ID.",
+                fontFamily = UrbanistFontFamily,
+                fontWeight = FontWeight.Normal,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                color = RailGlassColors.SecondaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
 
         Spacer(modifier = Modifier.height(14.dp))
 
@@ -1071,95 +1044,47 @@ private fun UnifiedCommuterSettingsCard(
 }
 
 @Composable
-private fun CompactAppUpdateRow(
+private fun SimpleAppUpdateFooter(
     updateState: AppUpdateUiState,
     onCheckForUpdate: () -> Unit,
     onOpenUpdatePrompt: () -> Unit,
 ) {
-    val subtitle = when {
-        updateState.isChecking -> "Checking GitHub..."
-        !updateState.statusMessage.isNullOrBlank() -> updateState.statusMessage
-        else -> "Installed: v${updateState.installedVersion}"
+    val availableRelease = updateState.availableRelease
+    val hasAvailableRelease = availableRelease != null && !updateState.isChecking
+    val label = when {
+        updateState.isChecking -> "Checking for updates..."
+        hasAvailableRelease -> "Update available (v${availableRelease!!.versionName}) · Tap to view"
+        !updateState.statusMessage.isNullOrBlank() -> "v${updateState.installedVersion} · ${updateState.statusMessage}"
+        else -> "v${updateState.installedVersion} · Check for updates"
     }
-    val hasAvailableRelease = updateState.availableRelease != null && !updateState.isChecking
 
-    Row(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .smokedDarkGlass(shape = CardsPrimaryCardShape)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "App Update",
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp,
-                lineHeight = 19.sp,
-                color = TrenCheckColors.PureWhite,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                fontFamily = UrbanistFontFamily,
-                fontWeight = FontWeight.Normal,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = RailGlassColors.SecondaryText,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Spacer(modifier = Modifier.width(10.dp))
-
-        Box(
-            modifier = Modifier
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .tactileClickable(
-                    enabled = !updateState.isChecking,
-                    role = Role.Button,
-                ) {
-                    if (hasAvailableRelease) {
-                        onOpenUpdatePrompt()
-                    } else {
-                        onCheckForUpdate()
-                    }
-                },
-            contentAlignment = Alignment.CenterEnd,
-        ) {
-            Box(
-                modifier = Modifier
-                    .height(38.dp)
-                    .clip(CircleShape)
-                    .background(TrenCheckColors.PureWhite)
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
+            .defaultMinSize(minHeight = 44.dp)
+            .tactileClickable(
+                enabled = !updateState.isChecking,
+                role = Role.Button,
             ) {
-                if (updateState.isChecking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = TrenCheckColors.PureBlack,
-                        trackColor = TrenCheckColors.HairlineBorder,
-                        strokeWidth = 2.dp,
-                    )
+                if (hasAvailableRelease) {
+                    onOpenUpdatePrompt()
                 } else {
-                    Text(
-                        text = if (hasAvailableRelease) "View Update" else "Check for Update",
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        color = TrenCheckColors.PureBlack,
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    onCheckForUpdate()
                 }
-            }
-        }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            fontFamily = UrbanistFontFamily,
+            fontWeight = if (hasAvailableRelease) FontWeight.SemiBold else FontWeight.Medium,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            color = if (hasAvailableRelease) TrenCheckColors.PureWhite else TrenCheckColors.SecondaryText,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -42,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,13 +91,6 @@ fun FaresScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showOriginPickerSheet by remember { mutableStateOf(false) }
 
-    var discountFlipTarget by remember { mutableFloatStateOf(0f) }
-    val discountFlip by animateFloatAsState(
-        targetValue = discountFlipTarget,
-        animationSpec = TrenCheckMotion.TactileBounceSpring,
-        label = "fares_discount_arrow_flip",
-    )
-
     val viewModeOptions = remember {
         listOf(
             SegmentedPillOption(label = "List"),
@@ -116,12 +106,6 @@ fun FaresScreen(
         }
     }
     val selectedLineIndex = FARES_RAIL_LINES.indexOf(uiState.selectedLineCode).coerceAtLeast(0)
-    val ticketOptions = remember {
-        listOf(
-            SegmentedPillOption(label = "Stored Value"),
-            SegmentedPillOption(label = "Single Journey"),
-        )
-    }
 
     val isMapMode = uiState.viewMode == FaresViewMode.MAP
     val displayedOrigin = if (isMapMode) {
@@ -152,32 +136,17 @@ fun FaresScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Fares & Line Map",
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        lineHeight = 24.sp,
-                        color = TrenCheckColors.PureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = if (isMapMode) {
-                            "Tap stations on map to plan route"
-                        } else {
-                            "Tap any station to set origin"
-                        },
-                        fontFamily = UrbanistFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 12.sp,
-                        lineHeight = 16.sp,
-                        color = TrenCheckColors.SecondaryText,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = "Fares & Line Map",
+                    fontFamily = UrbanistFontFamily,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    lineHeight = 24.sp,
+                    color = TrenCheckColors.PureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -211,83 +180,9 @@ fun FaresScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // 3. Fare Type & Ticket Mode Flat Filter Row (42.dp visual height, 8.dp horizontal gap)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // Left Pill (REGULAR ⇄ / 50% DISC ⇄): 42.dp visual height inside 48.dp min touch target
-                Box(
-                    modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
-                        .tactileClickable(role = Role.Button) {
-                            discountFlipTarget += 180f
-                            viewModel.onToggleCommuterType()
-                        },
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .height(42.dp)
-                            .clip(CircleShape)
-                            .background(FlatFaresControlFill)
-                            .border(1.dp, FlatFaresControlBorder, CircleShape)
-                            .animateContentSize(
-                                animationSpec = spring(dampingRatio = 0.80f, stiffness = 460f),
-                            )
-                            .padding(horizontal = 13.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            Text(
-                                text = when (uiState.commuterType) {
-                                    CommuterType.REGULAR -> "REGULAR"
-                                    CommuterType.DISCOUNTED -> "50% DISC"
-                                },
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                letterSpacing = 0.2.sp,
-                                color = TrenCheckColors.PureWhite,
-                                maxLines = 1,
-                                softWrap = false,
-                            )
-                            Text(
-                                text = "⇄",
-                                fontFamily = UrbanistFontFamily,
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp,
-                                color = TrenCheckColors.PureWhite,
-                                modifier = Modifier.graphicsLayer {
-                                    rotationY = discountFlip
-                                },
-                            )
-                        }
-                    }
-                }
-
-                // Right Toggle (Stored Value | Single Journey): 42.dp height flat floating-capsule toggle
-                SegmentedPillToggle(
-                    options = ticketOptions,
-                    selectedIndex = if (uiState.ticketMode == TicketMode.BEEP_CARD) 0 else 1,
-                    onSelect = { idx ->
-                        viewModel.onSelectTicketMode(if (idx == 0) TicketMode.BEEP_CARD else TicketMode.SJT)
-                    },
-                    modifier = Modifier.weight(1f),
-                    height = 42.dp,
-                )
-            }
-
-            // 3.dp bottom touch margin + 5.dp spacer = 8.dp visual top gap above ORIGIN selector pill
-            Spacer(modifier = Modifier.height(5.dp))
-
-            // 4. ORIGIN Station Selector Flat Pill (54.dp height)
+            // 3. ORIGIN Station Selector Flat Pill (54.dp height)
             CompactOriginSelectorPill(
                 selectedLineCode = displayedOrigin?.lineCode ?: uiState.selectedLineCode,
                 origin = displayedOrigin,
@@ -757,13 +652,6 @@ private fun ActiveOriginStationCard(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrainLineIcon(
-            lineCode = station.lineCode,
-            size = 26.dp,
-        )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = station.name,
@@ -829,13 +717,6 @@ private fun DestinationFareRow(
             .padding(horizontal = 4.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TrainLineIcon(
-            lineCode = row.destination.lineCode,
-            size = 26.dp,
-        )
-
-        Spacer(modifier = Modifier.width(12.dp))
-
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = row.destination.name,
