@@ -45,10 +45,12 @@ import com.trencheck.app.ui.gates.GatesScreen
 import com.trencheck.app.ui.gates.GatesViewModel
 import com.trencheck.app.ui.ride.RideScreen
 import com.trencheck.app.ui.ride.RideViewModel
+import com.trencheck.app.ui.ride.TripHistoryScreen
 import com.trencheck.app.ui.theme.TrenCheckColors
 import kotlinx.coroutines.launch
 
 private const val TAB_NAV_GUARD_WINDOW_MS = 220L
+private const val TRIP_HISTORY_ROUTE = "trip_history"
 
 private val TabSlideSpring = spring<IntOffset>(
     dampingRatio = 0.86f,
@@ -177,6 +179,24 @@ fun TrenCheckNavGraph(
                     onOpenCardsSettings = {
                         onSelectTab(TrenCheckTab.CARDS)
                     },
+                    onOpenTripHistory = {
+                        navController.navigate(TRIP_HISTORY_ROUTE) {
+                            launchSingleTop = true
+                        }
+                    },
+                )
+            }
+            composable(TRIP_HISTORY_ROUTE) {
+                val rideUiState by rideViewModel.uiState.collectAsStateWithLifecycle()
+                TripHistoryScreen(
+                    trips = rideUiState.recentTrips,
+                    onSelectTrip = { trip ->
+                        rideViewModel.onLoadTripFromHistory(trip)
+                        navController.popBackStack()
+                    },
+                    onDeleteTrip = rideViewModel::onDeleteTrip,
+                    onClearAll = rideViewModel::onClearAllTrips,
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable(TrenCheckTab.FARES.route) {
@@ -209,11 +229,13 @@ fun TrenCheckNavGraph(
             }
         }
 
-        TrenCheckFloatingNavBar(
-            currentTab = currentTab,
-            onSelectTab = onSelectTab,
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        if (currentDestination?.route != TRIP_HISTORY_ROUTE) {
+            TrenCheckFloatingNavBar(
+                currentTab = currentTab,
+                onSelectTab = onSelectTab,
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
 
         if (showTutorialOverlay) {
             AppTutorialOverlay(

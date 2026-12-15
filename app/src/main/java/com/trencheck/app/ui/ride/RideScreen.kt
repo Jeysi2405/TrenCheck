@@ -148,6 +148,7 @@ fun RideScreen(
     viewModel: RideViewModel,
     onViewDestinationGate: (String) -> Unit,
     onOpenCardsSettings: () -> Unit,
+    onOpenTripHistory: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -159,7 +160,6 @@ fun RideScreen(
     var showDestinationPicker by remember { mutableStateOf(false) }
     var showBalanceSheet by remember { mutableStateOf(false) }
     var showQuickAddCardSheet by remember { mutableStateOf(false) }
-    var showTripHistorySheet by remember { mutableStateOf(false) }
 
     // Brief 450ms "✓ Logged" confirmation inside the Log Trip button
     var logConfirmPulseId by remember { mutableIntStateOf(0) }
@@ -278,7 +278,7 @@ fun RideScreen(
                         modifier = Modifier
                             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             .tactileClickable(role = Role.Button) {
-                                showTripHistorySheet = true
+                                onOpenTripHistory()
                             },
                         contentAlignment = Alignment.CenterEnd,
                     ) {
@@ -549,7 +549,7 @@ fun RideScreen(
                                         .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                         .tactileClickable(role = Role.Button) {
                                             data.dismiss()
-                                            showTripHistorySheet = true
+                                            onOpenTripHistory()
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -628,16 +628,6 @@ fun RideScreen(
                 showQuickAddCardSheet = false
             },
             onDismiss = { showQuickAddCardSheet = false },
-        )
-    }
-
-    if (showTripHistorySheet) {
-        TripHistorySheet(
-            trips = uiState.recentTrips,
-            onSelectTrip = viewModel::onLoadTripFromHistory,
-            onDeleteTrip = viewModel::onDeleteTrip,
-            onClearAll = viewModel::onClearAllTrips,
-            onDismiss = { showTripHistorySheet = false },
         )
     }
 }

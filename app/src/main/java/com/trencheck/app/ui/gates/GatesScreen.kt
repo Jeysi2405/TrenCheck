@@ -98,6 +98,9 @@ fun GatesScreen(
             isSearching
         ) && uiState.interchangeGuides.isNotEmpty()
     val autoExpandTransfers = uiState.selectedFilter == GateFilter.TRANSFERS || isSearching
+    val showStationLineLogo = uiState.selectedFilter == GateFilter.ALL ||
+        uiState.selectedFilter == GateFilter.TRANSFERS ||
+        isSearching
 
     fun isStationExpanded(stationId: String): Boolean {
         return if (isSearching) {
@@ -237,6 +240,7 @@ fun GatesScreen(
                         gate = gate,
                         formerName = uiState.formerNamesByStationId[gate.stationId],
                         expanded = expanded,
+                        showLineLogo = showStationLineLogo,
                         onToggle = { toggleStationExpanded(gate.stationId) },
                         modifier = Modifier.animateItem(),
                     )
@@ -594,6 +598,7 @@ private fun StationGateRowItem(
     gate: GateGuideEntity,
     formerName: String?,
     expanded: Boolean,
+    showLineLogo: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -642,12 +647,14 @@ private fun StationGateRowItem(
                 .defaultMinSize(minHeight = if (expanded) 34.dp else 38.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TrainLineIcon(
-                lineCode = gate.lineCode,
-                size = 26.dp,
-            )
+            if (showLineLogo) {
+                TrainLineIcon(
+                    lineCode = gate.lineCode,
+                    size = 26.dp,
+                )
 
-            Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+            }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -657,7 +664,7 @@ private fun StationGateRowItem(
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
                     color = TrenCheckColors.PureWhite,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (formerName != null) {
@@ -743,12 +750,14 @@ private fun StationGateRowItem(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Near: ${landmarkList.joinToString(" · ")}",
+                        text = "Near: ${landmarkList.take(4).joinToString(" · ")}",
                         fontFamily = UrbanistFontFamily,
                         fontWeight = FontWeight.Normal,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
                         color = RailGlassColors.SecondaryText,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
